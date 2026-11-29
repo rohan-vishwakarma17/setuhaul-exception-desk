@@ -1,4 +1,4 @@
-# 10 · Evaluation (Milestone 4)
+# 10 · Evaluation
 
 Every number below comes from a real execution; the file it comes from is linked. Live-model results use OpenRouter's
 free tier (`google/gemma-4-31b-it:free` primary, NVIDIA Nemotron free fallbacks); replays use scripted model words with

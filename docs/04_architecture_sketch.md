@@ -1,6 +1,6 @@
-# 4 · Architecture sketch (Milestone 1, proposed)
+# 4 · Architecture overview
 
-One container serves the built React app and the FastAPI API. One Postgres database (local: Homebrew PostgreSQL 16; hosted: Supabase Free). SQLite stays the reproducible source; an idempotent importer copies it into a read-only `source` schema and builds runtime tables in `ops`.
+Locally, FastAPI serves the built React app and API. The hosted deployment uses Vercel static assets and a FastAPI function; see [deployment architecture](architecture.md). One Postgres database (local: Homebrew PostgreSQL 16; hosted: Supabase Free). SQLite stays the reproducible source; an idempotent importer copies it into a read-only `source` schema and builds runtime tables in `ops`.
 
 ```mermaid
 flowchart LR
@@ -9,10 +9,10 @@ flowchart LR
     C[Coordinator workbench<br/>React]
     W[Sandbox warehouse inbox<br/>simulated, labelled]
   end
-  subgraph App["FastAPI (one container)"]
+  subgraph App["FastAPI service"]
     AUTH[Auth: verify Supabase JWT<br/>role + driver/facility scope]
     CONV[Conversation service<br/>turn state, limits, PII mask]
-    GW[Model gateway<br/>Gemini free tier · replay adapter]
+    GW[Model gateway<br/>OpenRouter free tier · replay adapter]
     TOOLS[Typed tools<br/>resolve_trip · get_context · record_eta<br/>get_options · select_option · get_status · hand_off]
     FEAS[check_feasibility<br/>one function, per-rule results]
     BOOK[Booking service<br/>quote → hold → confirm/await → supersede]
@@ -47,7 +47,7 @@ flowchart LR
 - A shipment may own one `APPOINTMENT` claim (current) **and** one `HOLD` claim for a replacement at the same time; both contend for dock time through the same constraint. The per-shipment rule ("one current active appointment") stays a separate unique index on `ops.appointments`.
 - Legacy conflicts (A06 weight, A07 spill, A09 history) are imported as-is with a `quarantine_reason`; where two legacy claims physically overlap (APT1014A spill into APT1017), the later-booked one is imported as `state = 'QUARANTINED'` (not an active claim, visible to coordinators) so the constraint can be created without deleting or "fixing" evidence.
 
-## Booking state diagram (draft)
+## Booking state diagram
 
 ```mermaid
 stateDiagram-v2
@@ -65,13 +65,9 @@ stateDiagram-v2
   CONFIRMED --> CANCELLED: authorised release
 ```
 
-Open item feeding this diagram: facility authority (problem definition §1.10).
+Facility authority is configurable: Jaipur confirms immediately; Gurugram requires warehouse approval (problem definition §1.10).
 
-## Environment notes found in Milestone 1
+## Runtime and deployment
 
-| Need | Found on this Mac | Consequence |
-|---|---|---|
-| Python | 3.14.6 (Anaconda) | pin 3.12 in the container; local venv in M2 |
-| PostgreSQL | Homebrew `postgresql@16` 16.16 | local Postgres for migrations and race tests without Docker |
-| Docker | not installed | Supabase **local** stack (needs Docker) and the one-container build can't run yet |
-| Node / npm | not installed | React build blocked until Node is installed |
+Python 3.12, PostgreSQL 16 and Node 22 are used for the reproducible local build. Hosted services are Vercel and Supabase.
+See [clean-checkout reproduction](12_reproduction.md) and [README library versions](../README.md#stack-and-library-versions).

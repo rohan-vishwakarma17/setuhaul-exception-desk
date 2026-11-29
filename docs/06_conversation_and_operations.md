@@ -1,12 +1,12 @@
-# 6 · Conversation, hand-off and operations (Milestone 3)
+# 6 · Conversation, hand-off and operations
 
-Status: **built and tested locally; live-model run pending a key** · `make test` → 42 passed · transcripts: `evidence/conversations/*.md` (REPLAY) · live: `evidence/live/smoke.json` (PENDING).
+Verification: [replay transcripts](../evidence/conversations/), [live-model evaluation](../evidence/eval/metrics_live.md), and [clean-checkout test results](12_reproduction.md).
 
 ## 6.1 Where the model sits
 
 | Step | Who does it | Guard rail |
 |---|---|---|
-| Read the driver's words, decide which tool to call, phrase the reply | LLM (Gemini via `app/llm.py`) | only tools valid for this state are bound; ≤ 6 tool calls per turn; ≤ 60 model calls per chat; 500-char input; 30 turns |
+| Read the driver's words, decide which tool to call, phrase the reply | LLM (OpenRouter via `app/llm.py`) | only tools valid for this state are bound; ≤ 6 tool calls per turn; ≤ 60 model calls per chat; 500-char input; 30 turns |
 | Trip resolution, ETA meaning, time parsing ("after 7" → 19:00), constraints | `app/conversation.py` tools | backend validates arguments, ownership and state; a repair time is refused as an arrival |
 | Options, selection, booking, refusal text | booking service (`app/booking.py`) | revalidation under locks; DB constraints |
 | Facts in the reply | reply guard | any clock time not returned by a tool in this conversation → reply replaced by a template built from tool output (`TIMES_NOT_FROM_TOOLS`) |
@@ -63,10 +63,10 @@ Coordinator actions (`take-over`, `message`, `resolve`) go through the outbox in
 1. **SHP1006, phone viewport, no model key:** chose trip ORD-260804-006 (DRV006 also holds SHP1021 - audit A11), sent "Tyre damaged near Shahpura, around 90 minutes late" → honest *Assistant unavailable* reply with buttons → Show options → D1/D2/D3 13:00–13:45 (12:00 windows correctly excluded) → Choose 2 → *Confirmed: D2, 13:00–13:45 today. Your earlier booking APT1006 is released.* + outbox notification.
 2. **SHP1015 escalation:** evening fixture, no safe reefer window → case CASE-235C66, owner Jaipur coordinator, reply by 17:00, booking kept.
 3. **Coordinator action → driver view:** coordinator workbench showed the case first, ETA provenance (plan 17:30 → ETA010 18:30 from MSG009), rejected D5 windows with the maintenance reason, transcript and audit; *Take over* and a message were sent from the UI and appeared in DRV015's chat as "SetuHaul coordinator" turns, with the pill *A coordinator is working on this*.
-4. **Multi-turn LLM behaviour** (clarify repair vs arrival → "after 7" → compare → "the second one, but I must leave by 9" with re-quote → changed preference → re-book): proven with REPLAY scripts through the real tools (`evidence/conversations/SHP1006.md`), **not yet with the live model**.
+4. **Multi-turn LLM behaviour** (clarify repair vs arrival → "after 7" → compare → "the second one, but I must leave by 9" with re-quote → changed preference → re-book): proven with REPLAY scripts through the real tools (`evidence/conversations/SHP1006.md`), with separate [live-model evaluation results](../evidence/eval/metrics_live.md).
 
 Bugs found during the browser run and fixed: driver with two trips had no way to choose without the model (added trip buttons); a handed-off chat re-opened as a new empty chat (now reopens the hand-off); night routing ignored the recorded ETA when the chat state had none; stale "Choose" buttons after a booking; at-risk list showed bookings already in the past; `last_batch` rendered "undefined".
 
-## 6.7 Not done yet
+## 6.7 Verification and remaining limits
 
-Live model run (needs your key in `.env`), sign-in against your hosted Supabase project (code ready, docs/07), screenshots saved into the repo, browser smoke tests in CI, load test (M4), deployment (M5).
+Hosted sign-in and browser journeys are recorded in [browser smoke evidence](../evidence/browser/smoke_hosted.json). Screenshots are in [docs/screenshots](screenshots/); load tests and live-model results are in [evaluation](10_evaluation.md). Browser smoke tests are run separately from CI. Free-model availability, real SMS delivery and the absence of an always-on hosted worker remain limitations.

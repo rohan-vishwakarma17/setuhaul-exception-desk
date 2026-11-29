@@ -1,6 +1,6 @@
 # 1 · Problem Definition Sheet and data audit
 
-Status: **Milestone 1 draft for review** · Scenario day: 4 Aug 2026, Asia/Kolkata · Evidence regenerates with `make audit`.
+Scenario day: 4 Aug 2026, Asia/Kolkata · Evidence regenerates with `make audit`.
 
 Labels used throughout: **[F]** fact from the official seed or brief · **[E]** estimate · **[A]** assumption or proposed policy (configurable, not a client fact) · **[U]** unknown.
 
@@ -19,7 +19,7 @@ SetuHaul drivers report delays in free text. Today a coordinator turns each mess
 
 | Layer | Does | Must not |
 |---|---|---|
-| LLM (Gemini free tier, behind a gateway) | Read "around 90 min late", "anything after 7", "the second one, but I must leave by 9"; ask one focused question; resolve references to shown options; explain tool results | Decide feasibility, priority, or whether a booking committed |
+| LLM (OpenRouter free tier, behind a gateway) | Read "around 90 min late", "anything after 7", "the second one, but I must leave by 9"; ask one focused question; resolve references to shown options; explain tool results | Decide feasibility, priority, or whether a booking committed |
 | Typed tools + backend services | Resolve the trip from the authenticated driver, record a validated ETA, compute ranked options, place/confirm holds, hand off | Interpret raw text |
 | Scheduler (deterministic) | Rank competing requests per facility, protect fixed work | Create a confirmed booking by itself |
 | Postgres | Enforce one claimant per dock-time interval and one current active appointment per shipment, in a transaction | Accept a write that bypasses the service |
@@ -36,7 +36,7 @@ SetuHaul drivers report delays in free text. Today a coordinator turns each mess
 | CSV data dictionary | `inputs/setuhaul_data_dictionary.csv` | `04611db3b329` | column inventory |
 | Core ER diagram | `inputs/setuhaul_er_diagram_core.png` | `09eec408899` | relationships |
 
-`SetuHaul_Stage_1_Audit.sql` was **not found** anywhere under `~/Downloads`; this audit is written from scratch. No previous attempt was used. `inputs/` holds the academy's files and is not committed; `inputs/MANIFEST.sha256` is, and every rebuild verifies it.
+`inputs/` holds the academy's files and is not committed; `inputs/MANIFEST.sha256` is, and every rebuild verifies it.
 
 ## 1.4 Rebuild and inventory - verified
 
@@ -119,28 +119,28 @@ Full SQL, asserted expectation and result rows: [`evidence/audit/audit_results.m
 |---|---|---|---|
 | X1 | Guide: index gives "race condition protection" - but slots are not physical capacity (A07, A22) | A test that only proves slot-ID uniqueness passes while D4 is double-booked | Integrity proof asserts interval non-overlap per dock |
 | X2 | Guide: APT1012A/APT1016A show replacement history via `replaced_appointment_id` - column is never set (A10) | "Old booking retained" cannot be shown from seed | Runtime replacement links; seed gap documented |
-| X3 | Facilities are SetuHaul-named with `@setuhaul.example` contacts (company-operated?) yet APT1013A/APT1014A wait on warehouse email and every planner booking has a `WH-JAI-…` warehouse ref | Choosing wrong makes drivers wait 30 min needlessly, or auto-confirms docks we don't own | **Needs your decision** (§1.10) |
+| X3 | Facilities are SetuHaul-named with `@setuhaul.example` contacts (company-operated?) yet APT1013A/APT1014A wait on warehouse email and every planner booking has a `WH-JAI-…` warehouse ref | Choosing wrong makes drivers wait 30 min needlessly, or auto-confirms docks we don't own | Configurable prototype policy (§1.10); production authority needs client confirmation |
 | X4 | DEVT003 reason "prior shift" vs SHP1002 started 08:08 the same shift (A17) | Wrong root cause in coordinator view | Show both, flag as contradictory material data |
 | X5 | RULE005 "no new start after 21:00" vs five 21:00 slots | 21:00 offered or refused inconsistently | [A] 21:00 allowed; configurable |
 | X6 | Proposed 30-min warehouse window vs APT1014A pending since 09:52 in a 16:30 snapshot | Import would silently expire a legacy request | Import preserves; expiry evaluated only on the runtime clock |
 | X7 | Brief: "ten drivers want the same slot" vs seed max 4 contenders (A21) | Race test impossible on raw seed | Tagged synthetic fixture with documented differences |
 | X8 | Driver assignments overlap physically (A11) | Wrong trip resolved for DRV006/DRV007 | Thread binding + driver selection; flag in coordinator view |
 
-## 1.10 Most consequential unresolved policy - warehouse authority (decision 6)
+## 1.10 Warehouse authority policy (decision 6)
 
 **Question:** at Jaipur DC, may an authorised SetuHaul action confirm a replacement immediately, or must the warehouse accept it?
 
 - Evidence for *company-operated*: facility names "SetuHaul Jaipur Distribution Centre", contacts `@setuhaul.example`, customer field `SetuHaul Jaipur DC` on SHP1003/SHP1018.
 - Evidence for *third-party approval*: APT1013A/APT1014A `PENDING_CONFIRMATION` after emails to the warehouse coordinator; every planner booking carries a `WH-JAI-*` warehouse reference; MSG008 "I will not treat it as confirmed until the scheduling system accepts it".
-- **Proposed default [A]:** `FAC-JAI-01 = COMPANY_OPERATED` (immediate confirm inside published open capacity, by a SetuHaul principal), `FAC-GGN-01 = THIRD_PARTY` (≤ 30 min sandbox warehouse approval), unknown → coordinator. Legacy pendings stay as imported evidence. This gives the direct-confirmation race required for decision 13 at Jaipur and still exercises approve / reject / expire / delivery failure at Gurugram, at the cost of a synthetic GGN demo booking that is labelled as such.
+- **Prototype default [A]:** `FAC-JAI-01 = COMPANY_OPERATED` (immediate confirm inside published open capacity, by a SetuHaul principal), `FAC-GGN-01 = THIRD_PARTY` (≤ 30 min sandbox warehouse approval), unknown → coordinator. Legacy pendings stay as imported evidence. This gives the direct-confirmation race required for decision 13 at Jaipur and still exercises approve / reject / expire / delivery failure at Gurugram, at the cost of a synthetic GGN demo booking that is labelled as such.
 
-## 1.11 Proposed product cut
+## 1.11 Product scope
 
-In: Jaipur scenario day 06:00–22:00 with every seeded Jaipur case; Gurugram imported and used only for the third-party approval path and the "rules don't leak across facilities" check; mobile driver chat; coordinator workbench (exceptions-first, dock timeline, case detail); one shared feasibility function; quote → hold → confirm / await-approval → supersede lifecycle; FCFS baseline + priority-and-ageing heuristic; durable job queue and outbox; sandbox warehouse inbox; Gemini free-tier gateway + deterministic replay adapter; Postgres with migrations.
+In: Jaipur scenario day 06:00–22:00 with every seeded Jaipur case; Gurugram imported and used only for the third-party approval path and the "rules don't leak across facilities" check; mobile driver chat; coordinator workbench (exceptions-first, dock timeline, case detail); one shared feasibility function; quote → hold → confirm / await-approval → supersede lifecycle; FCFS baseline + priority-and-ageing heuristic; durable job queue and outbox; sandbox warehouse inbox; OpenRouter free-tier gateway + deterministic replay adapter; Postgres with migrations.
 
 Out (documented as production gaps): live GPS/tolls, real email/SMS/WhatsApp, multi-day horizon, automatic displacement, driver hours-of-service, CP-SAT (unless the benchmark shows a specific allocation failure), customs/hazmat, penalties/compensation, national route optimisation.
 
-## 1.12 Source-versus-assumption ledger (Milestone 1)
+## 1.12 Source-versus-assumption ledger
 
 | Item | Value used | Label | Source / owner |
 |---|---|---|---|

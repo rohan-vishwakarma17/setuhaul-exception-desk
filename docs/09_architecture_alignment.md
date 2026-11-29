@@ -6,7 +6,7 @@ Principle: probabilistic LLM reasoning is decoupled from deterministic business 
 |---|---|---|
 | Mobile web app, not WhatsApp Business API | Done | React driver chat, one-handed phone layout (`web/src/pages/Driver.tsx`). Telegram: not built. |
 | Edge / DDoS protection (Cloudflare) | Partial | Vercel's edge network fronts the app (platform DDoS mitigation). A Cloudflare proxy in front is optional and not configured. |
-| Size up for the 4–5-user load run, down for the demo | Planned (M4) | Serverless scales per request; the load run is an M4 item. |
+| Size up for the 4–5-user load run, down for the demo | Verified locally | Five-user load results are recorded in [evaluation](10_evaluation.md); hosted serverless scaling has not been load-tested. |
 | Real identity (Cognito / Supabase), not static OTP | Done | Supabase Auth, ES256 JWTs verified against the project JWKS (`app/auth.py`). |
 | No per-user IAM; one backend identity | Done | Users authenticate to the API; the API alone talks to the database as `setuhaul_app` (least privilege, no `source.*`). Owner credentials only for migrations, the daily reload and the seed feed. |
 | Verify an active trip right after login; Session + Trip scoping | Done | `conversation.start` resolves the driver's eligible trips server-side (0 / 1 / several → ask). History is keyed by principal + conversation + shipment; other drivers get 403 without row content. |
@@ -23,4 +23,4 @@ Principle: probabilistic LLM reasoning is decoupled from deterministic business 
 | Data hygiene (double bookings, anomalies) | Done | Legacy conflicts quarantined/flagged on import, never deleted; invariants asserted after every race test. |
 | Company-owned instant booking vs third-party 30-min email flow | Done | JAI confirms immediately; GGN holds `AWAITING_WAREHOUSE` up to 30 min via the labelled sandbox inbox. |
 | GPS / FastTag ETA sources | Not built | Absent from the seed. ETA model already stores source, precision and confidence; telematics would be a new `source_kind` with priority over driver-declared ETAs. |
-| Traces, unnecessary-tool-call metrics, LLM-as-judge | Partial (M4) | Every turn stores its tool trace, guard and mode; audit log for every command. Metrics and an optional LLM judge with human spot checks are the remaining M4 items. |
+| Traces, unnecessary-tool-call metrics, LLM-as-judge | Partial | Every turn stores its tool trace, guard and mode; audit log for every command. Measured tool-call metrics are in [evaluation](10_evaluation.md). An independent LLM judge is not part of the reported results. |

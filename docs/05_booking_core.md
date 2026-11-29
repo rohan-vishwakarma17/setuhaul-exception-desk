@@ -1,4 +1,4 @@
-# 5 · Booking core (Milestone 2): import, feasibility, lifecycle, scheduling, integrity
+# 5 · Booking core: import, feasibility, lifecycle, scheduling, integrity
 
 Status: **built and tested locally** · Last full run: `make test` → 24 passed (3 consecutive clean runs) · Evidence regenerates with `make race`.
 
@@ -39,7 +39,7 @@ Status: **built and tested locally** · Last full run: `make test` → 24 passed
 | HELD/AWAITING → STALE | coordinator outage | outage overlaps the hold | - | "D1 just became unavailable; please pick another window" | unchanged |
 | QUOTED → refused | system | revalidation fails | - | STALE_OPTION / INCOMPATIBLE_DOCK / NOT_FEASIBLE + next option | unchanged |
 
-Unknown authority → ASSIGNED_TO_COORDINATOR (hold kept; coordinator flow is Milestone 3).
+Unknown authority → ASSIGNED_TO_COORDINATOR (hold kept; see [coordinator flow](06_conversation_and_operations.md)).
 
 ## 5.4 Scheduling policies (decisions 7 and 8)
 
@@ -58,7 +58,7 @@ Unknown authority → ASSIGNED_TO_COORDINATOR (hold kept; coordinator flow is Mi
 
 **Regression found and fixed:** pure priority-greedy (no lookahead) dropped SHP1012 (latest 13:30) in the what-if - 3/4 served - while FCFS served 4/4. The lookahead restored 4/4.
 
-**Counterexample / trade-off:** to protect SHP1012's 13:30 limit, HIGH SHP1006 yields its 13:00 window and waits until 14:00 (`YIELDED_TO_PROTECT_LATER_DEADLINE`). But SHP1012's 13:00 start is only feasible if "leave before 1:30" means *unloading starts by* 13:30; as a gate-out time it is infeasible under any window. The scheduler is protecting a deadline the driver hasn't confirmed - the right product move is to ask SHP1012's driver first (decision 1), which the conversation layer will do in Milestone 3. Also: ageing lifted NORMAL SHP1013 (waited 36 min) to effective 3, level with HIGH SHP1006 (waited 21 min); the wait tie-break put SHP1013 first.
+**Counterexample / trade-off:** to protect SHP1012's 13:30 limit, HIGH SHP1006 yields its 13:00 window and waits until 14:00 (`YIELDED_TO_PROTECT_LATER_DEADLINE`). But SHP1012's 13:00 start is only feasible if "leave before 1:30" means *unloading starts by* 13:30; as a gate-out time it is infeasible under any window. The scheduler is protecting a deadline the driver hasn't confirmed - the right product move is to ask SHP1012's driver first (decision 1), which the conversation layer handles by clarifying the constraint. Also: ageing lifted NORMAL SHP1013 (waited 36 min) to effective 3, level with HIGH SHP1006 (waited 21 min); the wait tie-break put SHP1013 first.
 
 CP-SAT is **not** introduced: on these workloads the transparent heuristic matches or beats the baseline and every result is explainable row by row. Revisit only if the M4 benchmark shows drops the lookahead cannot avoid.
 
@@ -77,7 +77,7 @@ CP-SAT is **not** introduced: on these workloads the transparent heuristic match
 - Stale: *"The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged."* (+ next option D1 14:00–14:45)
 - Incompatible: *"D1 takes vehicles up to 20,000 kg and your load alone is 21,000 kg, so it can't be used. Your current booking is unchanged."*
 
-## 5.6 Assumptions added in Milestone 2
+## 5.6 Booking-policy assumptions
 
 | Item | Value | Label |
 |---|---|---|
