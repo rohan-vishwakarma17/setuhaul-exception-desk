@@ -1,0 +1,215 @@
+{
+  "ran_at_utc": "2026-11-29T13:45:24+00:00",
+  "summary": {
+    "users": 5,
+    "wall_s": 69.6,
+    "errors": 0,
+    "http_5xx": 0,
+    "latency_ms": {
+      "open chat": {
+        "median": 11,
+        "max": 12
+      },
+      "message": {
+        "median": 23238,
+        "max": 34038
+      },
+      "show options": {
+        "median": 17703,
+        "max": 40889
+      },
+      "choose 1": {
+        "median": 5463,
+        "max": 8409
+      }
+    },
+    "assistant_turns": 15,
+    "live_turns": 15,
+    "degraded_turns": 0,
+    "outcomes": {
+      "DRV013": "CONFIRMED",
+      "DRV012": "CONFIRMED",
+      "DRV014": "REFUSED",
+      "DRV001": "REFUSED",
+      "DRV006": "REFUSED"
+    },
+    "confirmed_bookings": 2,
+    "invariants": {
+      "overlapping_active_claims": 0,
+      "multiple_current_bookings": 0
+    },
+    "pass": true
+  },
+  "journeys": [
+    {
+      "driver": "DRV013",
+      "shipment": "SHP1013",
+      "steps": [
+        {
+          "step": "open chat",
+          "ms": 11,
+          "status": 200
+        },
+        {
+          "step": "message",
+          "ms": 19212,
+          "status": 200
+        },
+        {
+          "step": "show options",
+          "ms": 10125,
+          "status": 200
+        },
+        {
+          "step": "choose 1",
+          "ms": 3576,
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "modes": [
+        "LIVE",
+        "LIVE",
+        "LIVE"
+      ],
+      "outcome": "CONFIRMED",
+      "last_reply": "Confirmed: **D2, 13:00–14:00 today**. Your earlier booking **APT1013A** is released. Safe unloading!"
+    },
+    {
+      "driver": "DRV012",
+      "shipment": "SHP1012",
+      "steps": [
+        {
+          "step": "open chat",
+          "ms": 11,
+          "status": 200
+        },
+        {
+          "step": "message",
+          "ms": 34038,
+          "status": 200
+        },
+        {
+          "step": "show options",
+          "ms": 6052,
+          "status": 200
+        },
+        {
+          "step": "choose 1",
+          "ms": 5656,
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "modes": [
+        "LIVE",
+        "LIVE",
+        "LIVE"
+      ],
+      "outcome": "CONFIRMED",
+      "last_reply": "Confirmed: D1, 13:00–13:45 today. Your earlier booking APT1012A is released."
+    },
+    {
+      "driver": "DRV014",
+      "shipment": "SHP1014",
+      "steps": [
+        {
+          "step": "open chat",
+          "ms": 7,
+          "status": 200
+        },
+        {
+          "step": "message",
+          "ms": 22597,
+          "status": 200
+        },
+        {
+          "step": "show options",
+          "ms": 17703,
+          "status": 200
+        },
+        {
+          "step": "choose 1",
+          "ms": 8409,
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "modes": [
+        "LIVE",
+        "LIVE",
+        "LIVE"
+      ],
+      "outcome": "REFUSED",
+      "last_reply": "The 13:00 slot on D2 just got taken. Still available after 1 pm today:\n\n1. **D4** – 13:00–14:15  \n2. **D2** – 14:00–15:15  \n\nBoth still need your gross weight. Which one would you like?"
+    },
+    {
+      "driver": "DRV001",
+      "shipment": "SHP1017",
+      "steps": [
+        {
+          "step": "open chat",
+          "ms": 12,
+          "status": 200
+        },
+        {
+          "step": "message",
+          "ms": 29330,
+          "status": 200
+        },
+        {
+          "step": "show options",
+          "ms": 26996,
+          "status": 200
+        },
+        {
+          "step": "choose 1",
+          "ms": 5438,
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "modes": [
+        "LIVE",
+        "LIVE",
+        "LIVE"
+      ],
+      "outcome": "REFUSED",
+      "last_reply": "The 13:00 slot on D1 just got taken. The next open one is **D3 at 13:00–13:50** (still needs gross weight). Want me to grab that for you?"
+    },
+    {
+      "driver": "DRV006",
+      "shipment": "SHP1006",
+      "steps": [
+        {
+          "step": "open chat",
+          "ms": 6,
+          "status": 200
+        },
+        {
+          "step": "message",
+          "ms": 23238,
+          "status": 200
+        },
+        {
+          "step": "show options",
+          "ms": 40889,
+          "status": 200
+        },
+        {
+          "step": "choose 1",
+          "ms": 5463,
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "modes": [
+        "LIVE",
+        "LIVE",
+        "LIVE"
+      ],
+      "outcome": "REFUSED",
+      "last_reply": "The 13:00 slot on D1 is gone. D3 at 13:00–13:45 is still open — want that one?"
+    }
+  ]
+}
