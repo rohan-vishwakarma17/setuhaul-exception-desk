@@ -23,9 +23,19 @@ export default function Phases() {
 
   useEffect(() => { api("/api/coordinator/docs").then((r) => setIdx(r.docs)).catch((e) => setErr(e.message)); }, []);
   useEffect(() => {
+    const onHashChange = () => setKey(location.hash.split("/")[2] || "decisions");
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+  useEffect(() => {
+    let cancelled = false;
     setDoc(null);
-    api(`/api/coordinator/docs/${key}`).then(setDoc).catch((e) => setErr(e.message));
+    setErr(null);
+    api(`/api/coordinator/docs/${key}`)
+      .then((value) => { if (!cancelled) setDoc(value); })
+      .catch((e) => { if (!cancelled) setErr(e.message); });
     history.replaceState(null, "", `#/phases/${key}`);
+    return () => { cancelled = true; };
   }, [key]);
 
   const fileToKey = Object.fromEntries(idx.map((d) => [d.file, d.key]));
@@ -66,7 +76,7 @@ export default function Phases() {
           </ul>
         </nav>
         <article className="prose-doc min-w-0 border bg-card p-5 sm:p-8">
-          {!doc ? <p className="text-sm text-muted-foreground">Loading…</p> : (
+          {!doc ? <p className="text-sm text-muted-foreground">{err ? "This document could not be loaded. Choose another document or reload the page." : "Loading…"}</p> : (
             <ReactMarkdown remarkPlugins={[remarkGfm]}
               components={{
                 pre: ({ children }) => {

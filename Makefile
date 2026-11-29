@@ -1,3 +1,6 @@
+# Put flags in SHELL for compatibility with macOS's bundled GNU Make 3.81.
+SHELL := /bin/bash -eu -o pipefail
+
 PY ?= python3
 PY312 ?= $(shell command -v python3.12 || echo python3)
 VENV := .venv/bin/python

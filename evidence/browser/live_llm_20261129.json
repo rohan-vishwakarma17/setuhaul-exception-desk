@@ -1,0 +1,350 @@
+{
+  "site": "https://setuhaul-exception-desk.vercel.app",
+  "recorded_at": "2026-11-29 22:45:08",
+  "messages": [
+    {
+      "input": "Shahpura ke paas traffic jam hai. Main total 50 minute late pahunchunga. Aaj 2 baje ke baad kaunse slots mil sakte hain?",
+      "response_seconds": 48.2,
+      "responses": [
+        {
+          "turn_id": 29,
+          "role": "ASSISTANT",
+          "text": "Aaj 2 baje ke baad ye slots available hain:\n\n1. **D2** – aaj 14:00–15:00 (facility ki pehli pasand)\n2. **D4** – aaj 14:00–15:00\n3. **D2** – aaj 15:00–16:00\n\nKaunsa slot pasand hai? (1, 2 ya 3)",
+          "mode": "LIVE",
+          "at": "10:35",
+          "cards": [
+            {
+              "type": "options",
+              "checked_at": "10:34",
+              "options": [
+                {
+                  "n": 1,
+                  "dock": "D2",
+                  "local": "14:00–15:00",
+                  "day": "today",
+                  "committable": true,
+                  "needs": [],
+                  "plan": true
+                },
+                {
+                  "n": 2,
+                  "dock": "D4",
+                  "local": "14:00–15:00",
+                  "day": "today",
+                  "committable": true,
+                  "needs": [],
+                  "plan": false
+                },
+                {
+                  "n": 3,
+                  "dock": "D2",
+                  "local": "15:00–16:00",
+                  "day": "today",
+                  "committable": true,
+                  "needs": [],
+                  "plan": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "input": "Plan change: I can only arrive after 3 pm, and I must leave the gate by 5 pm. Please check which options actually fit. Do not book yet.",
+      "response_seconds": 19.1,
+      "responses": [
+        {
+          "turn_id": 31,
+          "role": "ASSISTANT",
+          "text": "Aapke constraints (3 baje ke baad aana, 5 baje gate se nikalna) ke hisaab se ye 2 slots fit hote hain:\n\n1. **D2** – aaj 15:00–16:00  \n2. **D4** – aaj 15:00–16:00\n\nDono abhi confirm kiye ja sakte hain. Kaunsa book karna hai? (1 ya 2)",
+          "mode": "LIVE",
+          "at": "10:35",
+          "cards": [
+            {
+              "type": "options",
+              "checked_at": "10:35",
+              "options": [
+                {
+                  "n": 1,
+                  "dock": "D2",
+                  "local": "15:00–16:00",
+                  "day": "today",
+                  "committable": true,
+                  "needs": [],
+                  "plan": false
+                },
+                {
+                  "n": 2,
+                  "dock": "D4",
+                  "local": "15:00–16:00",
+                  "day": "today",
+                  "committable": true,
+                  "needs": [],
+                  "plan": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "input": "Please connect me to a coordinator. My arrival is uncertain and I need a person to help decide. Do not confirm a new booking.",
+      "response_seconds": 13.1,
+      "responses": [
+        {
+          "turn_id": 33,
+          "role": "ASSISTANT",
+          "text": "Coordinator se baat karne ke liye case bana diya gaya hai:\n\n**Case ID:** CASE-AC4165  \n**Assigned to:** Jaipur operations coordinator  \n**Expected reply by:** 11:05 (local time)  \n**Status:** OPEN  \n\nAapka current booking waisa hi rahega. Coordinator aapse jald hi sampark karenge.",
+          "mode": "LIVE",
+          "at": "10:36",
+          "cards": [
+            {
+              "type": "case",
+              "case_id": "CASE-AC4165",
+              "status": "OPEN",
+              "due_local": "11:05",
+              "owner_text": "the Jaipur operations coordinator"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "recording": "Real-time hosted browser capture; no mocked responses or scripted model adapter.",
+  "driver": "DRV013",
+  "shipment": "SHP1013",
+  "conversation_id": "CONV-10261e2a5d",
+  "driver_final": {
+    "status": "HANDED_OFF",
+    "case": {
+      "case_id": "CASE-AC4165",
+      "status": "OPEN",
+      "due_local": "11:05"
+    },
+    "state": {
+      "eta": {
+        "local": "11:50",
+        "end_local": null,
+        "precision": "POINT",
+        "confidence": "MEDIUM"
+      },
+      "confirmed": null
+    }
+  },
+  "verification": {
+    "model_calls": 10,
+    "tool_calls": 7,
+    "turns": [
+      {
+        "turn_id": 28,
+        "role": "DRIVER",
+        "text": "Shahpura ke paas traffic jam hai. Main total 50 minute late pahunchunga. Aaj 2 baje ke baad kaunse slots mil sakte hain?",
+        "mode": "DRIVER",
+        "model": null,
+        "guard": null,
+        "cards": [],
+        "at": "29 Nov 10:34",
+        "tools": []
+      },
+      {
+        "turn_id": 29,
+        "role": "ASSISTANT",
+        "text": "Aaj 2 baje ke baad ye slots available hain:\n\n1. **D2** – aaj 14:00–15:00 (facility ki pehli pasand)\n2. **D4** – aaj 14:00–15:00\n3. **D2** – aaj 15:00–16:00\n\nKaunsa slot pasand hai? (1, 2 ya 3)",
+        "mode": "LIVE",
+        "model": "google/gemma-4-31b-it:free",
+        "guard": null,
+        "cards": [
+          {
+            "type": "options",
+            "options": [
+              {
+                "n": 1,
+                "day": "today",
+                "dock": "D2",
+                "plan": true,
+                "local": "14:00–15:00",
+                "needs": [],
+                "committable": true
+              },
+              {
+                "n": 2,
+                "day": "today",
+                "dock": "D4",
+                "plan": false,
+                "local": "14:00–15:00",
+                "needs": [],
+                "committable": true
+              },
+              {
+                "n": 3,
+                "day": "today",
+                "dock": "D2",
+                "plan": false,
+                "local": "15:00–16:00",
+                "needs": [],
+                "committable": true
+              }
+            ],
+            "checked_at": "10:34"
+          }
+        ],
+        "at": "29 Nov 10:35",
+        "tools": [
+          {
+            "tool": "get_trip_context",
+            "args": {},
+            "error": null,
+            "by": null
+          },
+          {
+            "tool": "record_eta",
+            "args": {
+              "kind": "DELAY_MINUTES",
+              "cause": "TRAFFIC",
+              "hedged": false,
+              "minutes": 50,
+              "minutes_meaning": "TOTAL_DELAY"
+            },
+            "error": null,
+            "by": null
+          },
+          {
+            "tool": "set_constraints",
+            "args": {
+              "earliest_local": "14:00"
+            },
+            "error": null,
+            "by": null
+          },
+          {
+            "tool": "get_options",
+            "args": {
+              "limit": 3
+            },
+            "error": null,
+            "by": null
+          }
+        ]
+      },
+      {
+        "turn_id": 30,
+        "role": "DRIVER",
+        "text": "Plan change: I can only arrive after 3 pm, and I must leave the gate by 5 pm. Please check which options actually fit. Do not book yet.",
+        "mode": "DRIVER",
+        "model": null,
+        "guard": null,
+        "cards": [],
+        "at": "29 Nov 10:35",
+        "tools": []
+      },
+      {
+        "turn_id": 31,
+        "role": "ASSISTANT",
+        "text": "Aapke constraints (3 baje ke baad aana, 5 baje gate se nikalna) ke hisaab se ye 2 slots fit hote hain:\n\n1. **D2** – aaj 15:00–16:00  \n2. **D4** – aaj 15:00–16:00\n\nDono abhi confirm kiye ja sakte hain. Kaunsa book karna hai? (1 ya 2)",
+        "mode": "LIVE",
+        "model": "google/gemma-4-31b-it:free",
+        "guard": null,
+        "cards": [
+          {
+            "type": "options",
+            "options": [
+              {
+                "n": 1,
+                "day": "today",
+                "dock": "D2",
+                "plan": false,
+                "local": "15:00–16:00",
+                "needs": [],
+                "committable": true
+              },
+              {
+                "n": 2,
+                "day": "today",
+                "dock": "D4",
+                "plan": false,
+                "local": "15:00–16:00",
+                "needs": [],
+                "committable": true
+              }
+            ],
+            "checked_at": "10:35"
+          }
+        ],
+        "at": "29 Nov 10:35",
+        "tools": [
+          {
+            "tool": "set_constraints",
+            "args": {
+              "latest_local": "17:00",
+              "earliest_local": "15:00",
+              "latest_meaning": "GATE_OUT"
+            },
+            "error": null,
+            "by": null
+          },
+          {
+            "tool": "get_options",
+            "args": {
+              "limit": 3
+            },
+            "error": null,
+            "by": null
+          }
+        ]
+      },
+      {
+        "turn_id": 32,
+        "role": "DRIVER",
+        "text": "Please connect me to a coordinator. My arrival is uncertain and I need a person to help decide. Do not confirm a new booking.",
+        "mode": "DRIVER",
+        "model": null,
+        "guard": null,
+        "cards": [],
+        "at": "29 Nov 10:35",
+        "tools": []
+      },
+      {
+        "turn_id": 33,
+        "role": "ASSISTANT",
+        "text": "Coordinator se baat karne ke liye case bana diya gaya hai:\n\n**Case ID:** CASE-AC4165  \n**Assigned to:** Jaipur operations coordinator  \n**Expected reply by:** 11:05 (local time)  \n**Status:** OPEN  \n\nAapka current booking waisa hi rahega. Coordinator aapse jald hi sampark karenge.",
+        "mode": "LIVE",
+        "model": "google/gemma-4-31b-it:free",
+        "guard": null,
+        "cards": [
+          {
+            "type": "case",
+            "status": "OPEN",
+            "case_id": "CASE-AC4165",
+            "due_local": "11:05",
+            "owner_text": "the Jaipur operations coordinator"
+          }
+        ],
+        "at": "29 Nov 10:36",
+        "tools": [
+          {
+            "tool": "hand_off",
+            "args": {
+              "summary": "Driver requests coordinator due to uncertain arrival, needs human assistance to decide on slot",
+              "trigger": "DRIVER_REQUESTED_HUMAN"
+            },
+            "error": null,
+            "by": null
+          }
+        ]
+      }
+    ],
+    "case": {
+      "case_id": "CASE-AC4165",
+      "status": "OPEN",
+      "trigger": "DRIVER_REQUESTED_HUMAN",
+      "owner_role": "FACILITY_COORDINATOR",
+      "owner_principal": "coord:FAC-JAI-01",
+      "due_local": "11:05",
+      "next_action": "review and reply to the driver",
+      "notification_status": "WAREHOUSE_COORDINATOR (CON001): DELIVERED to sandbox inbox",
+      "reason": "Driver requests coordinator due to uncertain arrival, needs human assistance to decide on slot"
+    }
+  }
+}

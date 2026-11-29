@@ -116,9 +116,13 @@ def vercel() -> None:
     for k, v in values.items():
         subprocess.run([*vc, "env", "rm", k, "production", "--yes"], cwd=ROOT, capture_output=True)
         r = subprocess.run([*vc, "env", "add", k, "production"], cwd=ROOT, input=v, text=True, capture_output=True)
-        print(f"  env {k}: {'set' if r.returncode == 0 else 'FAILED: ' + r.stderr.strip()[-200:]}")
+        if r.returncode:
+            raise SystemExit(f"Failed to set Vercel environment variable {k}; deployment stopped.")
+        print(f"  env {k}: set")
     r = subprocess.run([*vc, "deploy", "--prod", "--yes"], cwd=ROOT, capture_output=True, text=True)
     print(r.stdout[-800:] if r.returncode == 0 else f"deploy failed:\n{r.stderr[-1500:]}")
+    if r.returncode:
+        raise SystemExit(r.returncode)
 
 
 if __name__ == "__main__":

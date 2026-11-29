@@ -59,7 +59,7 @@ rubric and boundaries) is [docs/13](docs/13_rubric_map.md).
 
 0 double bookings (race 5 × 10, 5 concurrent chats, every test, live check); live assistant 6/6 labelled conversations
 correct with 0 model errors; priority violations 3 → 0 against first-come-first-served in the disruption replay; failure
-drills 4/4; 117 automated tests, green in CI from a clean checkout.
+drills 4/4; 120 automated tests, green in CI from a clean checkout.
 
 ## Open, stated plainly
 

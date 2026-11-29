@@ -26,8 +26,8 @@ decision, every driver chat as it happens, and who owns each open case.
 - Failure drills pass: database outage (clean "try again", no partial bookings), model timeout (buttons still work), worker
   crash (no lost or doubled batch).
 
-**Human control.** The assistant never invents a time or a booking status: times it states must come from the system, or the
-reply is rewritten. Coordinators own cases (no safe slot, unresponsive driver after two reminders, suspected no-show,
+**Human control.** Booking status comes from the backend. A reply check rejects unsupported clock times; it does not prove
+all natural-language claims correct. Coordinators own cases (no safe slot, unresponsive driver after two reminders, suspected no-show,
 emergencies) with a due time; they confirm no-shows and can take over any chat. Displacing a confirmed truck is never
 automatic.
 
@@ -37,7 +37,8 @@ automatic.
 - Free-tier model: replies take ~20–60 s and depend on free-tier availability; the honest fallback keeps the booking
   path working.
 - No GPS/FASTag feed yet - arrival times come from drivers and gate events.
-- Names written in non-Latin scripts are not yet masked before the model call.
+- Known names and supported name phrases are masked across Indian scripts; unknown names without a cue can be missed.
+- Language switching is imperfect: the recorded browser test retained Hinglish after an English follow-up.
 - Hosted on free tiers (Vercel + Supabase): no always-on worker; due work runs on requests and a nightly job.
 
 **Policies requiring client confirmation.** Confirm the gate-to-dock allowance and no-show grace per site; whether the 21:00 last-start

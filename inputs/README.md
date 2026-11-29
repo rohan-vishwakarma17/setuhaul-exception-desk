@@ -1,6 +1,6 @@
 # Official inputs (not committed)
 
-Copy the five official SetuHaul inputs here, unmodified, then run `make m1`.
+Copy the six official SetuHaul inputs here, unmodified, then run `make m1`.
 The rebuild refuses to continue if any SHA-256 differs from `MANIFEST.sha256`.
 
 - 21182870-SetuHaul_Logistics_FDE_Challenge_Project_Brief.pdf

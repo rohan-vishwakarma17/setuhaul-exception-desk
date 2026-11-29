@@ -1,7 +1,7 @@
-"""Narrow model gateway. One provider (Gemini REST), one test adapter (scripted replay).
+"""Model gateway: OpenRouter, optional Gemini REST, and a labelled scripted-replay adapter.
 
 * Model id, key and caps come from the environment; there is no paid fallback and no retry storm.
-* Requests contain only masked text and tool results (the free tier lets Google use submitted content).
+* Requests contain masked text and tool results; provider data policies still apply.
 * Every reply is tagged with its mode: LIVE (a real model call) or REPLAY (scripted, for CI and evidence).
   A REPLAY reply must never be presented as LIVE; chat_turns.mode records which one produced each turn.
 """

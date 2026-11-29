@@ -29,6 +29,13 @@ export default function Manage() {
 
   return (
     <div className="manage">
+      <header className="mb-5">
+        <h1 className="text-4xl leading-none">Manage operations</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {me.role === "REVIEWER" ? "Browse shipments, drivers, vehicles and facility settings. Editing is disabled for reviewer accounts."
+            : "Maintain shipments, drivers, vehicles and facility settings."}
+        </p>
+      </header>
       <div className="tabs" role="tablist">
         {(["shipments", "drivers", "vehicles", "facility"] as Tab[]).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "tab active" : "tab"} onClick={() => setTab(t)}>

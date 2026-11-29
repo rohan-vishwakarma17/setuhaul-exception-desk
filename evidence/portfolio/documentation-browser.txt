@@ -1,0 +1,5 @@
+PASS: architecture
+PASS: 04_architecture_sketch
+PASS: invalid
+PASS: late responses cannot replace the selected document
+PASS: hash navigation and recovery after a failed document request

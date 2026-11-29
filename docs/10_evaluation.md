@@ -68,3 +68,18 @@ Plus two from a privacy/data-flow audit: the driver's chat view exposed internal
 escalation contacts, owner ids, guard verdicts) → allow-list projection; a driver's chat ETA and time limits never reached
 the board, Manage or the scheduler's request → propagated. Each has a test that fails on the pre-fix code. Also found on the hosted site: the coordinator board took 6–9 s because the
 function ran in Mumbai and the database in Tokyo; moving the function next to the database brought it to 0.3 s.
+
+## 10.6 Additional live browser test — 29 November 2026
+
+[Captured response and tool evidence](../evidence/browser/live_llm_20261129.json): a fresh conversation for DRV013 /
+SHP1013 on the hosted site. Three new messages reported a traffic delay in Hinglish, changed the arrival and gate-out
+constraints in English, then requested a coordinator without booking. All three assistant turns were logged as `LIVE`,
+with ten model calls and seven tool calls. Observed reply waits were 48.2 s, 19.1 s and 13.1 s.
+
+The first reply returned three windows after 14:00; the changed constraints returned two windows at 15:00–16:00.
+The final turn called `hand_off` and created case CASE-AC4165 (`DRIVER_REQUESTED_HUMAN`). No `select_option` call was made.
+The read-only coordinator view confirmed the turn modes, tools and case.
+
+Observed limitations: replies stayed in Hinglish after the driver switched to English, and the model asked which window
+to book despite the instruction to avoid booking yet. It did not execute a booking. This is a single additional
+interaction, separate from the six labelled evaluation conversations above; it is not a new aggregate success rate.

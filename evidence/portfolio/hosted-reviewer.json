@@ -1,0 +1,33 @@
+{
+  "checks": [
+    {
+      "page": "tower",
+      "passed": true
+    },
+    {
+      "page": "escalations",
+      "passed": true
+    },
+    {
+      "page": "conversations",
+      "passed": true
+    },
+    {
+      "page": "scheduler",
+      "passed": true
+    },
+    {
+      "page": "manage",
+      "passed": true
+    },
+    {
+      "page": "phases/architecture",
+      "passed": true
+    },
+    {
+      "page": "architecture mobile width",
+      "passed": true
+    }
+  ],
+  "page_errors": []
+}

@@ -69,4 +69,4 @@ Bugs found during the browser run and fixed: driver with two trips had no way to
 
 ## 6.7 Verification and remaining limits
 
-Hosted sign-in and browser journeys are recorded in [browser smoke evidence](../evidence/browser/smoke_hosted.json). Screenshots are in [docs/screenshots](screenshots/); load tests and live-model results are in [evaluation](10_evaluation.md). Browser smoke tests are run separately from CI. Free-model availability, real SMS delivery and the absence of an always-on hosted worker remain limitations.
+Hosted sign-in and browser journeys are recorded in [browser smoke evidence](../evidence/browser/smoke_hosted.json). Screenshots are in [docs/screenshots](screenshots/); load tests and live-model results are in [evaluation](10_evaluation.md). Hosted browser smoke tests are run separately; documentation rendering and navigation checks run in CI. Free-model availability, real SMS delivery and the absence of an always-on hosted worker remain limitations.

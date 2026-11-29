@@ -17,7 +17,7 @@ type View = {
 type Trip = { shipment_id: string; order_reference: string; facility_name: string; eligible: boolean; in_yard: boolean; planned_local?: string; dock_type?: string; reefer?: boolean };
 
 const WHO: Record<string, string> = {
-  LIVE: "SetuHaul Assistant", REPLAY: "Assistant · replay (scripted)", TEMPLATE: "SetuHaul Assistant",
+  LIVE: "SetuHaul Assistant · live", REPLAY: "Assistant · replay (scripted)", TEMPLATE: "SetuHaul Assistant · fallback",
   DEGRADED: "Assistant unavailable", HUMAN: "SetuHaul coordinator",
 };
 

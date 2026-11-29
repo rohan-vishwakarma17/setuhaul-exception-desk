@@ -11,3 +11,6 @@ audit/
 tests/
 .claude/
 .vscode/
+output/
+CLAUDE.md
+PROGRESS.md

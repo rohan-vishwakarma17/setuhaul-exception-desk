@@ -20,7 +20,7 @@ from app.booking import Ctx, DomainError
 from app.feasibility import Constraints
 from app.settings import pg_kwargs, settings
 
-app = FastAPI(title="SetuHaul driver exception desk", version="0.2.0-m2")
+app = FastAPI(title="SetuHaul driver exception desk", version="0.3.0")
 SERVERLESS = os.environ.get("VERCEL") == "1" or os.environ.get("SETUHAUL_SERVERLESS") == "1"
 pool = ConnectionPool(settings.database_url, min_size=0 if SERVERLESS else 2, max_size=4 if SERVERLESS else 20, open=SERVERLESS, timeout=8,
                       kwargs={"application_name": "setuhaul-api", **pg_kwargs(settings.database_url)})
