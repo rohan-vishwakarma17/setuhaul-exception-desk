@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { isValidElement, useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { BookOpen, FileText } from "lucide-react";
 import { api } from "../api";
 import { Alert, Eyebrow } from "../components/ui";
 import { cn } from "../lib/utils";
+import Diagram from "../components/Diagram";
 
 const PHASES = [
   { n: 1, name: "Frame", what: "Data audit with runnable queries, the manual process, what the snapshot cannot tell us.", doc: "problem" },
@@ -68,6 +69,13 @@ export default function Phases() {
           {!doc ? <p className="text-sm text-muted-foreground">Loading…</p> : (
             <ReactMarkdown remarkPlugins={[remarkGfm]}
               components={{
+                pre: ({ children }) => {
+                  if (isValidElement<{ className?: string; children?: React.ReactNode }>(children)
+                    && children.props.className === "language-mermaid") {
+                    return <Diagram source={String(children.props.children).trim()} />;
+                  }
+                  return <pre>{children}</pre>;
+                },
                 a: ({ href, children }) => {
                   const file = href?.split("/").pop()?.split("#")[0] ?? "";
                   if (fileToKey[file]) return <a href={`#/phases/${fileToKey[file]}`} onClick={(e) => { e.preventDefault(); setKey(fileToKey[file]); }}>{children}</a>;

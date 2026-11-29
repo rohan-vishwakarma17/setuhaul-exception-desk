@@ -162,6 +162,7 @@ with real drivers. Details and denominators: [evaluation](docs/10_evaluation.md)
 | Styling | Tailwind CSS | 4.3.5 |
 | Sign-in | @supabase/supabase-js | 2.119.2 |
 | Icons, docs | lucide-react / react-markdown | 1.84.0 / 10.1.0 |
+| Documentation diagrams | Mermaid (loaded on demand) | 12.4.0 |
 | Model | OpenRouter free tier (`google/gemma-4-31b-it:free`, NVIDIA Nemotron fallbacks) | set in `.env` |
 | Tests | pytest, Playwright (Chromium) | pinned in `requirements-dev.txt` |
 

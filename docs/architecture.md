@@ -219,7 +219,7 @@ sequenceDiagram
   API->>DB: idempotency lookup (same key + same body → stored reply)
   API->>DB: lock shipment row (one command per truck at a time)
   API->>DB: lock the dock row (one claim per dock at a time)
-  API->>DB: sweep expired holds; reject if a warehouse request is pending
+  API->>DB: sweep expired holds, reject if a warehouse request is pending
   API->>DB: Snapshot.check again on committed state
   alt a rule fails
     API->>DB: audit + stored refusal (409, reason, next option)
@@ -248,8 +248,8 @@ sequenceDiagram
   participant M as Model
   participant DB as PostgreSQL
   Dr->>API: "tyre phat gaya, dedh ghanta late, 1 baje ke baad kuch milega?"
-  API->>DB: authorise principal + conversation; dedupe resend; store turn
-  API->>API: mask PII (names, phones, plates, licences, addresses; any script)
+  API->>DB: authorise principal + conversation, dedupe resend, store turn
+  API->>API: mask PII (names, phones, plates, licences, addresses, any script)
   API->>M: system rules + masked history + tools bound to this state
   M-->>API: record_eta(...), set_constraints(earliest 13:00)
   API->>DB: validated commands (permissions, arguments, state)
