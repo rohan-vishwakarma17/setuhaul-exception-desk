@@ -335,8 +335,9 @@ def board(fid: str, request: Request, authorization: str | None = Header(None)):
                                  JOIN ops.docks d USING (dock_id) WHERE h.facility_id = %s AND h.state = 'AWAITING_WAREHOUSE' AND h.expires_at > %s""", fid, now)
         docks = rows(conn, "SELECT dock_id, dock_code, dock_type, max_vehicle_weight_kg FROM ops.docks WHERE facility_id = %s ORDER BY dock_code", fid)
         claims = rows(conn, """SELECT c.dock_id, c.kind, c.state, c.shipment_id, c.appointment_id, c.hold_id, s.priority_code,
+                               s.order_reference, dr.display_name AS driver_name, s.required_dock_type, s.load_weight_kg,
                                a.status AS appt_status, a.at_risk_reason, h.state AS hold_state, lower(c.during) AS s, upper(c.during) AS e
-                               FROM ops.claims c LEFT JOIN ops.shipments s USING (shipment_id)
+                               FROM ops.claims c LEFT JOIN ops.shipments s USING (shipment_id) LEFT JOIN ops.drivers dr ON dr.driver_id = s.driver_id
                                LEFT JOIN ops.appointments a ON a.appointment_id = c.appointment_id LEFT JOIN ops.holds h ON h.hold_id = c.hold_id
                                WHERE c.facility_id = %s AND c.state IN ('ACTIVE','QUARANTINED')""", fid)
         outs = rows(conn, """SELECT o.dock_id, o.outage_id, o.kind, o.reason, lower(o.during) AS s, upper(o.during) AS e FROM ops.outages o
@@ -349,7 +350,8 @@ def board(fid: str, request: Request, authorization: str | None = Header(None)):
             for j in last[0]["result"]["priority_ageing"]["jobs"]:
                 if j.get("outcome") == "PROPOSED":
                     proposals.append({"shipment_id": j["shipment_id"], "dock": j["dock"], "local": j["local"], "reason_codes": j["reason_codes"]})
-        ser = lambda x: {**x, **{k: hm(x[k]) for k in ("s", "e") if k in x and x[k]}}  # noqa: E731
+        ser = lambda x: {**x, **{k: hm(x[k]) for k in ("s", "e") if k in x and x[k]},  # noqa: E731
+                         **{f"{k}_at": x[k].isoformat() for k in ("s", "e") if k in x and x[k]}}
         return {"facility_id": fid, "now_local": hm(now), "now": now.isoformat(),
                 "clock_mode": conn.execute("SELECT mode FROM ops.clock WHERE id = 1").fetchone()[0],
                 "needs_decision": [{"kind": "CASE", "case_id": k["case_id"], "shipment_id": k["shipment_id"], "priority": k["priority_code"],
@@ -359,7 +361,7 @@ def board(fid: str, request: Request, authorization: str | None = Header(None)):
                     "start_local": h["start_local"], "expires_local": hm(h["expires_at"])} for h in awaiting]
                 + [{"kind": "AT_RISK", **a} for a in at_risk],
                 "docks": docks, "claims": [ser(x) for x in claims], "outages": [ser(x) for x in outs],
-                "in_progress": [ser(x) for x in inprog], "proposals": proposals,
+                "in_progress": [ser(x) for x in inprog], "proposals": proposals, "slots": tower.slot_grid(conn, fid, now),
                 "proposals_window": last[0]["w"] if last else None, "ops": worker.ops_status(conn)}
 
 
@@ -411,6 +413,59 @@ def case_confirm_no_show(case_id: str, request: Request, authorization: str | No
         out = cases.confirm_no_show(conn, c, case_id)
     worker.tick(pool)
     return out
+
+
+# ====================================================================== Workbench pages (Control Tower, Escalations, Scheduler, Phases)
+from app import tower  # noqa: E402
+
+
+class SlotCheckIn(BaseModel):
+    shipment_id: str = Field(min_length=3, max_length=40)
+
+
+@app.post("/api/coordinator/facilities/{fid}/slots/{slot_id}/check")
+def slot_check(fid: str, slot_id: str, body: SlotCheckIn, request: Request, authorization: str | None = Header(None)):
+    """Feasibility of one shipment in one window (same check the commit uses). A pass returns a quote to book."""
+    c = ctx(request, authorization)
+    booking.facility_scope(c, fid, ("COORDINATOR", "DEMO_ADMIN"))
+    with pool.connection() as conn:
+        return tower.check_slot(conn, c, fid, slot_id, body.shipment_id.strip().upper())
+
+
+@app.get("/api/coordinator/facilities/{fid}/cases")
+def cases_index(fid: str, request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    booking.facility_scope(c, fid, ("COORDINATOR", "DEMO_ADMIN"))
+    maybe_tick()
+    with pool.connection() as conn:
+        return {"cases": tower.cases_list(conn, fid, clock_now(conn))}
+
+
+@app.get("/api/coordinator/facilities/{fid}/integrity")
+def integrity(fid: str, request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    booking.facility_scope(c, fid, ("COORDINATOR", "DEMO_ADMIN"))
+    with pool.connection() as conn:
+        return tower.integrity(conn, fid)
+
+
+def _staff(request: Request, authorization: str | None):
+    c = ctx(request, authorization)
+    if c.principal["role"] not in ("COORDINATOR", "DEMO_ADMIN"):
+        raise DomainError("FORBIDDEN", 403, "Coordinator only")
+    return c
+
+
+@app.get("/api/coordinator/docs")
+def docs_index(request: Request, authorization: str | None = Header(None)):
+    _staff(request, authorization)
+    return {"docs": tower.doc_index()}
+
+
+@app.get("/api/coordinator/docs/{key}")
+def docs_read(key: str, request: Request, authorization: str | None = Header(None)):
+    _staff(request, authorization)
+    return tower.doc(key)
 
 
 # ====================================================================== Live operation: add and manage data

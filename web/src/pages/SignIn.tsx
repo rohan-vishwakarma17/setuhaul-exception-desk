@@ -1,5 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
+import { Truck } from "lucide-react";
 import { api, Config, loadConfig, Principal, saveSession, supabase } from "../api";
+import { Alert, Button, Input } from "../components/ui";
 
 const BLURB: Record<string, string> = {
   "driver:DRV006": "SHP1006 · inbound to Jaipur, booked D4 10:00",
@@ -18,7 +20,7 @@ const BLURB: Record<string, string> = {
 };
 
 function route(p: Principal) {
-  location.hash = p.role === "DRIVER" ? "#/driver" : p.role === "WAREHOUSE" ? "#/warehouse" : "#/coordinator";
+  location.hash = p.role === "DRIVER" ? "#/driver" : p.role === "WAREHOUSE" ? "#/warehouse" : "#/tower";
 }
 
 export default function SignIn() {
@@ -77,50 +79,62 @@ export default function SignIn() {
 
   const groups: [string, string][] = [["COORDINATOR", "Coordinators"], ["WAREHOUSE", "Warehouse sandbox"], ["DEMO_ADMIN", "Demo"]];
   return (
-    <main className="signin">
-      <h1>SetuHaul coordinator portal</h1>
-      <p className="lede">Drivers report delays in plain language; coordinators see who needs a decision. Every booking is decided by code and checked by the database.</p>
-      {err && <p className="error" role="alert">{err}</p>}
-      {!cfg && !err && <p className="muted">Loading…</p>}
+    <div className="min-h-screen bg-background px-4 py-10 text-foreground">
+      <main className="mx-auto max-w-4xl">
+        <div className="mb-6 flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground"><Truck className="h-5 w-5" /></span>
+          <span className="font-display text-2xl font-semibold">SetuHaul</span>
+        </div>
+        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">Coordinator portal</p>
+        <h1 className="mt-1 text-4xl leading-none sm:text-5xl">Dock &amp; driver exception desk</h1>
+        <p className="mt-3 max-w-2xl text-sm text-muted-foreground">Drivers report delays in plain language; coordinators see who needs a decision. Every booking is decided by code and checked by the database.</p>
+        {err && <Alert className="mt-4 max-w-md">{err}</Alert>}
+        {!cfg && !err && <p className="mt-4 text-sm text-muted-foreground">Loading…</p>}
 
-      {cfg?.auth_mode === "supabase" && (
-        <section aria-labelledby="sb">
-          <h2 id="sb">{creating ? "Create account" : "Sign in"}</h2>
-          {info && <p className="notice" role="status">{info}</p>}
-          <form className="signin-form" onSubmit={creating ? signUpSupabase : signInSupabase}>
-            <label htmlFor="em">E-mail</label>
-            <input id="em" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
-            <label htmlFor="pw">Password</label>
-            <input id="pw" type="password" autoComplete={creating ? "new-password" : "current-password"} required minLength={creating ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} />
-            <button type="submit" disabled={!!busy}>{busy === "supabase" ? "Please wait…" : creating ? "Create account" : "Sign in"}</button>
-          </form>
-          <p className="muted small">Coordinator and warehouse accounts are set up by the administrator. <strong>Drivers:</strong> use the <a href="/driver">driver app</a> with your phone number.</p>
-        </section>
-      )}
+        {cfg?.auth_mode === "supabase" && (
+          <section aria-labelledby="sb" className="mt-6 max-w-md border bg-card/90 p-7 shadow-[var(--shadow-surface)]">
+            <h2 id="sb" className="text-lg font-semibold">{creating ? "Create account" : "Sign in"}</h2>
+            {info && <Alert kind="info" className="mt-3">{info}</Alert>}
+            <form className="mt-4 space-y-3" onSubmit={creating ? signUpSupabase : signInSupabase}>
+              <div>
+                <label htmlFor="em" className="text-xs font-medium">E-mail</label>
+                <Input id="em" className="mt-1.5" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+              </div>
+              <div>
+                <label htmlFor="pw" className="text-xs font-medium">Password</label>
+                <Input id="pw" className="mt-1.5" type="password" autoComplete={creating ? "new-password" : "current-password"} required minLength={creating ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} />
+              </div>
+              <Button type="submit" className="w-full" disabled={!!busy}>{busy === "supabase" ? "Please wait…" : creating ? "Create account" : "Sign in"}</Button>
+            </form>
+            <p className="mt-4 text-xs text-muted-foreground">Coordinator and warehouse accounts are set up by the administrator. <strong>Drivers:</strong> use the <a className="text-primary underline" href="/driver">driver app</a> with your phone number.</p>
+          </section>
+        )}
 
-      {cfg?.dev_signin && (
-        <>
-          <p className="notice" role="note"><strong>Local development sign-in.</strong> Synthetic identities, tokens from a local development issuer. Disabled in production.</p>
-          {groups.map(([role, title]) => {
-            const list = ids.filter((i) => i.role === role);
-            if (!list.length) return null;
-            return (
-              <section key={role} aria-labelledby={`g-${role}`}>
-                <h2 id={`g-${role}`}>{title}</h2>
-                <div className="id-grid">
-                  {list.map((p) => (
-                    <button key={p.principal_id} className="id-card" onClick={() => chooseDev(p)} disabled={!!busy}>
-                      <span className="id-name">{p.role === "DRIVER" ? `Driver ${p.driver_id}` : p.label}</span>
-                      <span className="id-blurb">{BLURB[p.principal_id] ?? ""}</span>
-                      {busy === p.principal_id && <span className="muted">Signing in…</span>}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-        </>
-      )}
-    </main>
+        {cfg?.dev_signin && (
+          <div className="mt-6 space-y-5">
+            <Alert kind="info"><strong>Local development sign-in.</strong> Synthetic identities, tokens from a local development issuer. Disabled in production.</Alert>
+            {groups.map(([role, title]) => {
+              const list = ids.filter((i) => i.role === role);
+              if (!list.length) return null;
+              return (
+                <section key={role} aria-labelledby={`g-${role}`}>
+                  <h2 id={`g-${role}`} className="mb-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">{title}</h2>
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {list.map((p) => (
+                      <button key={p.principal_id} type="button" onClick={() => chooseDev(p)} disabled={!!busy}
+                        className="copper-card flex cursor-pointer flex-col items-start gap-1 border bg-card p-3 text-left disabled:opacity-50">
+                        <span className="text-sm font-semibold">{p.role === "DRIVER" ? `Driver ${p.driver_id}` : p.label}</span>
+                        <span className="text-xs text-muted-foreground">{BLURB[p.principal_id] ?? ""}</span>
+                        {busy === p.principal_id && <span className="text-xs text-muted-foreground">Signing in…</span>}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        )}
+      </main>
+    </div>
   );
 }

@@ -82,7 +82,7 @@ def local(run: Run):
                 staff.goto(base + "/"), staff.get_by_role("button", name="Coordinator FAC-JAI-01").first.click(),
                 expect(staff.get_by_text("Exceptions")).to_be_visible(timeout=15000), staff.wait_for_timeout(1500), run.shot(staff, "coordinator-board")))
             run.check("manage tab lists shipments", lambda: (
-                staff.get_by_role("link", name="Manage").click(), expect(staff.get_by_text("SHP1006").first).to_be_visible(timeout=15000),
+                staff.get_by_role("navigation", name="Sections").get_by_role("link", name="Manage").click(), expect(staff.get_by_text("SHP1006").first).to_be_visible(timeout=15000),
                 run.shot(staff, "manage")))
             drv = b.new_context(**PHONE).new_page()
             run.check("driver page: pick DRV006, choose trip, send a message, get a reply", lambda: (
@@ -97,7 +97,7 @@ def local(run: Run):
                 drv.get_by_role("button", name="Show options").last.click(), drv.wait_for_timeout(2500),
                 expect(drv.get_by_text("13:00").first).to_be_visible(timeout=20000), run.shot(drv, "driver-options")))
             run.check("coordinator Driver chats shows that chat with transcript", lambda: (
-                staff.get_by_role("link", name="Driver chats").click(),
+                staff.get_by_role("navigation", name="Sections").get_by_role("link", name="Driver chats").click(),
                 expect(staff.get_by_text("Manoj Sharma").first).to_be_visible(timeout=15000), staff.get_by_text("Manoj Sharma").first.click(),
                 expect(staff.get_by_text("Tyre punctured near Shahpura").first).to_be_visible(timeout=15000), run.shot(staff, "driver-chats")))
             b.close()
@@ -137,11 +137,11 @@ def hosted(run: Run):
             expect(staff.get_by_text("Loading…")).to_have_count(0, timeout=60000), staff.wait_for_timeout(1000),
             run.shot(staff, "coordinator-board")))
         run.check("hosted coordinator: Driver chats shows the driver's chat", lambda: (
-            staff.get_by_role("link", name="Driver chats").click(),
+            staff.get_by_role("navigation", name="Sections").get_by_role("link", name="Driver chats").click(),
             expect(staff.get_by_text("Arjun Das").first).to_be_visible(timeout=30000), staff.get_by_text("Arjun Das").first.click(),
             expect(staff.get_by_text("Mera tyre theek ho gaya").first).to_be_visible(timeout=20000), run.shot(staff, "driver-chats")))
         run.check("hosted coordinator: Manage", lambda: (
-            staff.get_by_role("link", name="Manage").click(), expect(staff.get_by_text("SHP1012").first).to_be_visible(timeout=20000),
+            staff.get_by_role("navigation", name="Sections").get_by_role("link", name="Manage").click(), expect(staff.get_by_text("SHP1012").first).to_be_visible(timeout=20000),
             run.shot(staff, "manage")))
         run.check("driver account refused on the coordinator portal", lambda: (
             drv.goto(HOSTED + "/"), expect(drv.locator("#em")).to_be_visible(timeout=15000)))

@@ -1,18 +1,21 @@
 import { useEffect, useState } from "react";
+import { MessageSquareText } from "lucide-react";
 import RichText from "../components/RichText";
-import { api, session } from "../api";
+import { api } from "../api";
+import { Alert, Badge, Eyebrow } from "../components/ui";
+import { FACILITIES, useFacility } from "../lib/facility";
+import { cn, ist, pretty } from "../lib/utils";
 
-/** Coordinator view of every driver chat at the facility, live. */
+/** Coordinator view of every driver chat at the facility, live — with what the backend recorded from it. */
 export default function Conversations() {
-  const me = session()!.me;
-  const [fid, setFid] = useState(me.facility_id ?? "FAC-JAI-01");
-  const [list, setList] = useState<any[]>([]);
+  const [fid] = useFacility();
+  const [list, setList] = useState<any[] | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [v, setV] = useState<any>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const load = () => api(`/api/coordinator/facilities/${fid}/conversations`).then((r) => { setList(r.conversations); setErr(null); }).catch((e) => setErr(e.message));
-  useEffect(() => { load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, [fid]);
+  useEffect(() => { setList(null); setSel(null); load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, [fid]);
   useEffect(() => {
     if (!sel) { setV(null); return; }
     const get = () => api(`/api/coordinator/conversations/${sel}`).then(setV).catch((e) => setErr(e.message));
@@ -20,57 +23,82 @@ export default function Conversations() {
   }, [sel]);
 
   return (
-    <div className="convs">
-      <aside className="conv-list" aria-label="Driver conversations">
-        <div className="row">
-          <strong>Driver chats</strong>
-          {me.role === "DEMO_ADMIN" && (
-            <select aria-label="Facility" value={fid} onChange={(e) => { setFid(e.target.value); setSel(null); }}>
-              <option value="FAC-JAI-01">Jaipur DC</option><option value="FAC-GGN-01">Gurugram</option>
-            </select>
-          )}
-        </div>
-        {err && <p className="error">{err}</p>}
-        {list.length === 0 && <p className="muted small">No driver chats yet. They appear here as soon as a driver writes.</p>}
-        {list.map((c) => (
-          <button key={c.conversation_id} className={`queue-item ${sel === c.conversation_id ? "active" : ""}`} onClick={() => setSel(c.conversation_id)}>
-            <span className="row"><strong>{c.driver_name ?? c.driver_id}</strong><span className="muted small">{c.last_at}</span></span>
-            <span className="small">{c.order_reference ?? "trip not chosen yet"} · {c.script !== "Latin" ? c.script + " · " : ""}{c.status}</span>
-            <span className="small muted clamp">{c.last_role === "DRIVER" ? "🚚 " : "↩ "}{(c.last_text ?? "").replace(/\*\*/g, "")}</span>
-            <span className="small">
-              {c.eta?.local && <span className="pill">ETA {c.eta.local}</span>}
-              {c.booking_status && <span className="pill pill-ok">{c.booking_status} {c.dock_code} {c.booking_start}</span>}
-              {c.case_id && <span className="pill pill-risk">case {c.case_status}</span>}
-              {c.pending_question && <span className="pill pill-wait">awaiting driver</span>}
-            </span>
-          </button>
-        ))}
-      </aside>
-      <section className="conv-detail">
-        {!v ? <p className="muted">Select a chat to see the full conversation and what the backend recorded.</p> : (
-          <>
-            <h2>{v.driver?.display_name ?? v.driver?.driver_id} <span className="muted small">{v.driver?.phone} · {v.shipment_id ?? "no trip chosen"}</span></h2>
-            <div className="facts small">
-              <span>Status <strong>{v.status}</strong></span>
-              {v.state?.eta && <span>ETA <strong>{v.state.eta.local}</strong> ({v.state.eta.confidence})</span>}
-              {v.state?.constraints?.earliest_start && <span>Earliest {new Date(v.state.constraints.earliest_start).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}</span>}
-              {v.state?.constraints?.latest_finish && <span>Latest {new Date(v.state.constraints.latest_finish).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })} ({v.state.constraints.latest_meaning})</span>}
-              {v.state?.confirmed && <span>Booked <strong>{v.state.confirmed.dock} {v.state.confirmed.local}</strong></span>}
-              {v.case && <span>Case <a href="#/desk">{v.case.case_id}</a> · {v.case.status} · {v.case.owner_role}</span>}
-              <span>Model calls {v.model_calls} · tool calls {v.tool_calls}</span>
+    <div className="space-y-6">
+      <header className="border-b pb-5">
+        <Eyebrow>Live · {FACILITIES[fid] ?? fid} · any language</Eyebrow>
+        <h1 className="mt-1 text-4xl leading-none sm:text-5xl">Driver chats</h1>
+      </header>
+      {err && <Alert>{err}</Alert>}
+      <div className="grid gap-6 lg:grid-cols-[minmax(280px,380px)_1fr]">
+        <aside className="h-fit max-h-[75vh] overflow-y-auto border bg-card" aria-label="Driver conversations">
+          {list === null && <p className="p-4 text-sm text-muted-foreground">Loading…</p>}
+          {list?.length === 0 && <p className="p-4 text-sm text-muted-foreground">No driver chats yet. They appear here as soon as a driver writes.</p>}
+          {list?.map((c) => (
+            <button key={c.conversation_id} type="button" onClick={() => setSel(c.conversation_id)} aria-pressed={sel === c.conversation_id}
+              className={cn("block w-full cursor-pointer border-b px-4 py-3 text-left transition-colors last:border-0",
+                sel === c.conversation_id ? "bg-accent shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-muted/40")}>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-sm font-semibold">{c.driver_name ?? c.driver_id}</span>
+                <span className="font-mono text-[10px] text-muted-foreground">{c.last_at}</span>
+              </div>
+              <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                {c.order_reference ?? "trip not chosen yet"}{c.script && c.script !== "Latin" ? ` · ${c.script}` : ""} · {pretty(c.status)}
+              </div>
+              <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{c.last_role === "DRIVER" ? "🚚 " : "↩ "}{(c.last_text ?? "").replace(/\*\*/g, "")}</p>
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {c.eta?.local && <Badge variant="secondary">ETA {c.eta.local}</Badge>}
+                {c.booking_status && <Badge variant="confirmed">{pretty(c.booking_status)} {c.dock_code} {c.booking_start}</Badge>}
+                {c.case_id && <Badge variant="escalated">case {pretty(c.case_status)}</Badge>}
+                {c.pending_question && <Badge variant="pending">awaiting driver</Badge>}
+              </div>
+            </button>
+          ))}
+        </aside>
+
+        <section className="min-w-0 border bg-card">
+          {!v ? (
+            <div className="flex h-full min-h-[300px] flex-col items-center justify-center gap-2 p-6 text-center text-sm text-muted-foreground">
+              <MessageSquareText className="h-6 w-6" /> Select a chat to see the full conversation and what the backend recorded.
             </div>
-            <ol className="transcript">
-              {v.turns.map((t: any) => (
-                <li key={t.turn_id} className={`turn turn-${t.role.toLowerCase()}`}>
-                  <span className="muted small">{t.at} · {t.role}{t.mode && t.role !== "DRIVER" ? ` · ${t.mode}` : ""}{t.guard ? ` · guard ${t.guard}` : ""}</span>
-                  <p><RichText text={t.text} /></p>
-                  {t.tools?.length > 0 && <p className="small muted">tools: {t.tools.map((x: any) => x.tool + (x.error ? ` (${x.error})` : "")).join(", ")}</p>}
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
-      </section>
+          ) : (
+            <>
+              <div className="border-b px-5 py-4">
+                <h2 className="text-lg font-semibold">{v.driver?.display_name ?? v.driver?.driver_id}
+                  <span className="ml-2 font-mono text-xs font-normal text-muted-foreground">{v.driver?.phone} · {v.shipment_id ?? "no trip chosen"}</span></h2>
+                <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2 xl:grid-cols-4">
+                  <Fact k="Status" v={pretty(v.status)} />
+                  <Fact k="Recorded ETA" v={v.state?.eta ? `${v.state.eta.local}${v.state.eta.confidence ? ` (${pretty(v.state.eta.confidence)})` : ""}` : "—"} />
+                  <Fact k="Driver limits" v={[v.state?.constraints?.earliest_start && `after ${ist(v.state.constraints.earliest_start)}`,
+                    v.state?.constraints?.latest_finish && `by ${ist(v.state.constraints.latest_finish)} (${pretty(v.state.constraints.latest_meaning)})`].filter(Boolean).join(" · ") || "none"} />
+                  <Fact k="Booked" v={v.state?.confirmed ? `${v.state.confirmed.dock} ${v.state.confirmed.local}` : "—"} />
+                </div>
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] text-muted-foreground">
+                  {v.case && <span>Case <a className="text-primary underline" href="#/escalations">{v.case.case_id}</a> · {pretty(v.case.status)} · {pretty(v.case.owner_role)}</span>}
+                  <span>Model calls {v.model_calls} · tool calls {v.tool_calls}</span>
+                </div>
+              </div>
+              <ol className="max-h-[60vh] space-y-3 overflow-y-auto p-4">
+                {v.turns.map((t: any) => (
+                  <li key={t.turn_id} className={cn("max-w-[85%] rounded-lg border p-3 text-sm", t.role === "DRIVER" ? "ml-auto bg-secondary" : t.role === "OPERATIONS" ? "bg-signal-coord" : t.role === "SYSTEM" ? "bg-muted/60" : "bg-card")}>
+                    <div className="mb-1 font-mono text-[10px] uppercase text-muted-foreground">{t.at} · {t.role}{t.mode && t.role !== "DRIVER" ? ` · ${t.mode}` : ""}{t.guard ? ` · guard ${t.guard}` : ""}</div>
+                    <p className="pre leading-relaxed"><RichText text={t.text} /></p>
+                    {t.tools?.length > 0 && <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">tools: {t.tools.map((x: any) => x.tool + (x.error ? ` (${x.error})` : "")).join(", ")}</p>}
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Fact({ k, v }: { k: string; v: string }) {
+  return (
+    <div className="rounded-md bg-muted/60 px-3 py-2">
+      <div className="text-[10px] uppercase text-muted-foreground">{k}</div>
+      <div className="mt-0.5 font-mono font-semibold">{v}</div>
     </div>
   );
 }

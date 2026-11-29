@@ -116,7 +116,8 @@ def list_trips(conn, ctx: Ctx) -> list[dict]:
         raise DomainError("FORBIDDEN", 403, "Driver access only")
     out = []
     for s in rows(conn, """SELECT s.shipment_id, s.order_reference, s.destination_facility_id, f.facility_name, s.current_status,
-                                  k.gate_in_ts
+                                  k.gate_in_ts, s.required_dock_type AS dock_type, s.temperature_control_required AS reefer,
+                                  to_char(s.original_eta_ts AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS planned_local
                            FROM ops.shipments s JOIN ops.facilities f ON f.facility_id = s.destination_facility_id
                            LEFT JOIN ops.checkins k USING (shipment_id)
                            WHERE s.driver_id = %s ORDER BY s.original_eta_ts""", ctx.principal["driver_id"]):
@@ -136,8 +137,12 @@ def status(conn, ctx: Ctx, sid: str) -> dict:
                      AND a.status IN ('PENDING_CONFIRMATION','CONFIRMED','IN_PROGRESS')""", sid)
     h = one(conn, """SELECT hold_id, state, expires_at, service FROM ops.holds WHERE shipment_id = %s AND state IN ('HELD','AWAITING_WAREHOUSE')""", sid)
     now = clock_now(conn)
+    e = one(conn, """SELECT eta_start, eta_end, source_kind FROM ops.eta_events WHERE shipment_id = %s AND source_kind <> 'PLAN'
+                     AND eta_start IS NOT NULL AND recorded_ts <= %s ORDER BY recorded_ts DESC, eta_event_id DESC LIMIT 1""", sid, now)
     return {
         "shipment_id": sid, "trip_status": s["current_status"], "clock": now.isoformat(),
+        "latest_eta": e and {"local": hm(e["eta_start"]), "end_local": hm(e["eta_end"]) if e["eta_end"] else None,
+                             "day": day_label(e["eta_start"], now), "source": e["source_kind"]},
         "appointment": a and {"appointment_id": a["appointment_id"], "status": a["status"], "dock": a["dock_code"],
                               "local": f"{hm(a['service'].lower)}–{hm(a['service'].upper)}", "day": day_label(a["service"].lower, now),
                               "at_risk": a["at_risk_reason"]},

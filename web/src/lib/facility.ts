@@ -1,0 +1,19 @@
+import { useEffect, useState } from "react";
+import { session } from "../api";
+
+const KEY = "setuhaul.facility";
+export const FACILITIES: Record<string, string> = { "FAC-JAI-01": "Jaipur DC", "FAC-GGN-01": "Gurugram cross-dock" };
+
+/** The facility the workbench is looking at: a coordinator's own; a demo admin can switch (kept for the tab session). */
+export function useFacility(): [string, (f: string) => void] {
+  const me = session()?.me;
+  const initial = me?.role === "DEMO_ADMIN" ? sessionStorage.getItem(KEY) ?? "FAC-JAI-01" : me?.facility_id ?? "FAC-JAI-01";
+  const [fid, setFid] = useState(initial);
+  useEffect(() => {
+    const on = () => setFid(sessionStorage.getItem(KEY) ?? "FAC-JAI-01");
+    window.addEventListener("setuhaul:facility", on);
+    return () => window.removeEventListener("setuhaul:facility", on);
+  }, []);
+  const set = (f: string) => { sessionStorage.setItem(KEY, f); window.dispatchEvent(new Event("setuhaul:facility")); };
+  return [me?.role === "DEMO_ADMIN" ? fid : me?.facility_id ?? fid, set];
+}

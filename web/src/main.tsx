@@ -1,14 +1,28 @@
-import { StrictMode, useEffect, useState } from "react";
+import { lazy, StrictMode, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import "@fontsource/dm-sans/400.css";
+import "@fontsource/dm-sans/500.css";
+import "@fontsource/dm-sans/600.css";
+import "@fontsource/dm-sans/700.css";
+import "@fontsource/barlow-condensed/500.css";
+import "@fontsource/barlow-condensed/600.css";
+import "@fontsource/azeret-mono/400.css";
+import "@fontsource/azeret-mono/600.css";
 import "./styles.css";
 import { session, signOut } from "./api";
+import { DriverShell, StaffShell } from "./components/Shell";
 import SignIn from "./pages/SignIn";
 import Driver from "./pages/Driver";
-import Coordinator from "./pages/Coordinator";
-import Warehouse from "./pages/Warehouse";
-import Manage from "./pages/Manage";
-import Conversations from "./pages/Conversations";
 import DriverLogin from "./pages/DriverLogin";
+// Staff pages load on demand: the driver app on a phone downloads only the chat.
+const ControlTower = lazy(() => import("./pages/ControlTower"));
+const Escalations = lazy(() => import("./pages/Escalations"));
+const Conversations = lazy(() => import("./pages/Conversations"));
+const Scheduler = lazy(() => import("./pages/Scheduler"));
+const Phases = lazy(() => import("./pages/Phases"));
+const Manage = lazy(() => import("./pages/Manage"));
+const Warehouse = lazy(() => import("./pages/Warehouse"));
+const Loading = () => <p className="text-sm text-muted-foreground">Loading…</p>;
 
 function useHash() {
   const [hash, setHash] = useState(location.hash || "#/");
@@ -27,14 +41,9 @@ function DriverApp() {
   const s = session();
   if (!s || s.me.role !== "DRIVER") return <DriverLogin onSignedIn={() => force((x) => x + 1)} />;
   return (
-    <div className="shell driver-shell">
-      <header className="topbar">
-        <span className="brand">SetuHaul <span className="brand-sub">driver</span></span>
-        <span className="who">{s.me.label ?? `Driver ${s.me.driver_id}`}</span>
-        <button className="link" onClick={async () => { await signOut(); force((x) => x + 1); }}>Sign out</button>
-      </header>
-      <main id="main"><Driver /></main>
-    </div>
+    <DriverShell label={s.me.label ?? `Driver ${s.me.driver_id}`} onSignOut={async () => { await signOut(); force((x) => x + 1); }}>
+      <Driver />
+    </DriverShell>
   );
 }
 
@@ -43,31 +52,15 @@ function App() {
   if (location.pathname.startsWith("/driver")) return <DriverApp />;
   const s = session();
   if (!s || hash === "#/" || s.me.role === "DRIVER") return <SignIn />;
-  const role = s.me.role;
-  const staff = role === "COORDINATOR" || role === "DEMO_ADMIN";
+  if (s.me.role === "WAREHOUSE") return <StaffShell hash={hash}><Suspense fallback={<Loading />}><div className="legacy"><Warehouse /></div></Suspense></StaffShell>;
   const page =
-    role === "WAREHOUSE" ? <Warehouse /> : hash.startsWith("#/manage") ? <Manage /> : hash.startsWith("#/conversations") ? <Conversations /> : <Coordinator />;
-  return (
-    <div className="shell">
-      <header className="topbar">
-        <a className="brand" href="#/" onClick={(e) => { e.preventDefault(); void signOut(); }} aria-label="Sign out and switch identity">
-          SetuHaul <span className="brand-sub">exception desk</span>
-        </a>
-        {staff && (
-          <nav className="nav" aria-label="Sections">
-            <a href="#/desk" aria-current={!hash.startsWith("#/manage") && !hash.startsWith("#/conversations") ? "page" : undefined}>Exceptions</a>
-            <a href="#/conversations" aria-current={hash.startsWith("#/conversations") ? "page" : undefined}>Driver chats</a>
-            <a href="#/manage" aria-current={hash.startsWith("#/manage") ? "page" : undefined}>Manage</a>
-          </nav>
-        )}
-        <span className="who" title={s.me.principal_id}>
-          {role === "DRIVER" ? `Driver ${s.me.driver_id}` : role === "WAREHOUSE" ? `Warehouse sandbox · ${s.me.facility_id}` : role === "DEMO_ADMIN" ? "Demo admin" : `Coordinator · ${s.me.facility_id}`}
-        </span>
-        <button className="link" onClick={() => void signOut()}>Sign out</button>
-      </header>
-      <main id="main">{page}</main>
-    </div>
-  );
+    hash.startsWith("#/escalations") || hash.startsWith("#/desk") ? <Escalations />
+    : hash.startsWith("#/conversations") ? <Conversations />
+    : hash.startsWith("#/scheduler") ? <Scheduler />
+    : hash.startsWith("#/manage") ? <div className="legacy"><Manage /></div>
+    : hash.startsWith("#/phases") ? <Phases />
+    : <ControlTower />;
+  return <StaffShell hash={hash}><Suspense fallback={<Loading />}>{page}</Suspense></StaffShell>;
 }
 
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

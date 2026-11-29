@@ -6,7 +6,7 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 60,
-      "excludeFiles": "{web,tests,evidence,docs,audit,inputs,data,scripts}/**"
+      "excludeFiles": "{web,tests,evidence,audit,inputs,data,scripts,docs/screenshots}/**"
     }
   },
   "rewrites": [

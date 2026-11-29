@@ -4,7 +4,7 @@
   "fixture": "evening",
   "entry_point": "conversation engine (REPLAY) + worker",
   "result": "PASS",
-  "ran_at_utc": "2026-11-29T14:26:51+00:00",
+  "ran_at_utc": "2026-11-29T15:02:43+00:00",
   "checks": [
     {
       "check": "case opened with an owner and a due time",
@@ -66,7 +66,7 @@
       }
     ],
     "case": {
-      "case_id": "CASE-C88B5B",
+      "case_id": "CASE-90373E",
       "trigger": "NO_FEASIBLE_SLOT",
       "owner_principal": "coord:FAC-JAI-01",
       "status": "OPEN",

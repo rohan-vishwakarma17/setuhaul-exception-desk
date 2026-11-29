@@ -72,5 +72,24 @@ def main() -> None:
     print("wrote evidence/integrity/integrity_report.md and evidence/scheduler/comparison.md")
 
 
+def race_summary() -> None:
+    """Small, synthetic-only summary of the latest race shipped with the API (app/evidence_race.json) for the Scheduler page."""
+    race = json.loads((ROOT / "evidence" / "integrity" / "race_results.json").read_text())
+    runs = []
+    for r in race["runs"]:
+        lat = sorted(x["latency_ms"] for x in r["responses"])
+        loser = next(x for x in r["responses"] if x["outcome"] != "CONFIRMED")
+        runs.append({"run": r["run"], "at": r["at"], "target_slot": r["target_slot"], "passed": r["passed"],
+                     "confirmed": sum(1 for x in r["responses"] if x["outcome"] == "CONFIRMED"),
+                     "refused": sum(1 for x in r["responses"] if x["outcome"] != "CONFIRMED"),
+                     "checks_passed": sum(r["checks"].values()), "checks_total": len(r["checks"]),
+                     "latency_ms": [lat[0], lat[-1]], "loser_message": loser["message"]})
+    out = {"source": "make race (local PostgreSQL 16, uvicorn 4 workers, synthetic race10 drivers)",
+           "clients_per_run": race["clients_per_run"], "all_passed": race["all_passed"],
+           "checks": list(race["runs"][0]["checks"].keys()), "runs": runs}
+    (ROOT / "app" / "evidence_race.json").write_text(json.dumps(out, indent=1) + "\n")
+
+
 if __name__ == "__main__":
     main()
+    race_summary()

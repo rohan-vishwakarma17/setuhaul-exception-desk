@@ -1,0 +1,96 @@
+{
+ "source": "make race (local PostgreSQL 16, uvicorn 4 workers, synthetic race10 drivers)",
+ "clients_per_run": 10,
+ "all_passed": true,
+ "checks": [
+  "all_10_responded",
+  "exactly_one_confirmed",
+  "nine_truthful_refusals",
+  "losers_offered_next_option",
+  "barrier_met_by_all_10",
+  "no_overlapping_active_claims",
+  "at_most_one_current_active_per_shipment",
+  "no_orphan_claims",
+  "one_active_claim_on_target_owned_by_winner",
+  "loser_originals_preserved",
+  "winner_original_superseded",
+  "one_business_notification"
+ ],
+ "runs": [
+  {
+   "run": 1,
+   "at": "2026-11-29T19:56:43",
+   "target_slot": "SLOT-JAI-021",
+   "passed": true,
+   "confirmed": 1,
+   "refused": 9,
+   "checks_passed": 12,
+   "checks_total": 12,
+   "latency_ms": [
+    31.3,
+    73.7
+   ],
+   "loser_message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged."
+  },
+  {
+   "run": 2,
+   "at": "2026-11-29T19:56:43",
+   "target_slot": "SLOT-JAI-021",
+   "passed": true,
+   "confirmed": 1,
+   "refused": 9,
+   "checks_passed": 12,
+   "checks_total": 12,
+   "latency_ms": [
+    31.1,
+    72.5
+   ],
+   "loser_message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged."
+  },
+  {
+   "run": 3,
+   "at": "2026-11-29T19:56:43",
+   "target_slot": "SLOT-JAI-021",
+   "passed": true,
+   "confirmed": 1,
+   "refused": 9,
+   "checks_passed": 12,
+   "checks_total": 12,
+   "latency_ms": [
+    20.1,
+    48.4
+   ],
+   "loser_message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged."
+  },
+  {
+   "run": 4,
+   "at": "2026-11-29T19:56:44",
+   "target_slot": "SLOT-JAI-021",
+   "passed": true,
+   "confirmed": 1,
+   "refused": 9,
+   "checks_passed": 12,
+   "checks_total": 12,
+   "latency_ms": [
+    24.8,
+    54.4
+   ],
+   "loser_message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged."
+  },
+  {
+   "run": 5,
+   "at": "2026-11-29T19:56:44",
+   "target_slot": "SLOT-JAI-021",
+   "passed": true,
+   "confirmed": 1,
+   "refused": 9,
+   "checks_passed": 12,
+   "checks_total": 12,
+   "latency_ms": [
+    23.5,
+    54.4
+   ],
+   "loser_message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged."
+  }
+ ]
+}

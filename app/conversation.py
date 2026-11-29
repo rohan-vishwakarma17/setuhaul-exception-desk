@@ -199,6 +199,8 @@ def driver_trip_status(st: dict | None) -> dict | None:
     if not st:
         return st
     out = {k: st.get(k) for k in ("shipment_id", "trip_status", "clock", "message")}
+    e = st.get("latest_eta")
+    out["latest_eta"] = e and {"local": e["local"], "end_local": e.get("end_local"), "day": e.get("day")}
     a = st.get("appointment")
     out["appointment"] = a and {"status": a["status"], "dock": a["dock"], "local": a["local"], "day": a.get("day"),
                                 "at_risk": bool(a.get("at_risk"))}

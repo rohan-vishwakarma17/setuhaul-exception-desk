@@ -80,22 +80,7 @@ def q(conn, sql, *args):
     return [dict(zip(names, r)) for r in cur.fetchall()]
 
 
-INVARIANTS = {
-    "overlapping_active_claims": """SELECT a.claim_id, b.claim_id FROM ops.claims a JOIN ops.claims b
-        ON a.dock_id = b.dock_id AND a.claim_id < b.claim_id AND a.during && b.during
-        WHERE a.state = 'ACTIVE' AND b.state = 'ACTIVE'""",
-    "shipments_with_multiple_current_active": """SELECT shipment_id, count(*) FROM ops.appointments
-        WHERE is_current AND status IN ('PENDING_CONFIRMATION','CONFIRMED','IN_PROGRESS') GROUP BY 1 HAVING count(*) > 1""",
-    "active_claims_without_live_owner": """SELECT c.claim_id FROM ops.claims c
-        LEFT JOIN ops.appointments a ON a.appointment_id = c.appointment_id
-        LEFT JOIN ops.holds h ON h.hold_id = c.hold_id
-        WHERE c.state = 'ACTIVE' AND NOT (
-          (c.kind = 'APPOINTMENT' AND a.status IN ('PENDING_CONFIRMATION','CONFIRMED','IN_PROGRESS') AND a.is_current)
-          OR (c.kind = 'HOLD' AND h.state IN ('HELD','AWAITING_WAREHOUSE')))""",
-    "live_appointment_without_claim": """SELECT a.appointment_id FROM ops.appointments a
-        WHERE a.provenance IN ('RUNTIME') AND a.is_current AND a.status = 'CONFIRMED'
-          AND NOT EXISTS (SELECT 1 FROM ops.claims c WHERE c.appointment_id = a.appointment_id AND c.state = 'ACTIVE')""",
-}
+from app.tower import INVARIANTS  # noqa: E402  (one definition, also run live by /integrity)
 
 
 def assert_invariants(conn) -> dict:

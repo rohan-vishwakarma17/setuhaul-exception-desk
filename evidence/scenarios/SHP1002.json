@@ -4,7 +4,7 @@
   "fixture": "batch0955 (09:55)",
   "entry_point": "HTTP API",
   "result": "PASS",
-  "ran_at_utc": "2026-11-29T14:26:51+00:00",
+  "ran_at_utc": "2026-11-29T15:02:43+00:00",
   "checks": [
     {
       "check": "SHP1002 shown as in-progress fixed work",
@@ -28,7 +28,8 @@
       {
         "dock_id": "DOCK-JAI-D2",
         "shipment_id": "SHP1002",
-        "s": "08:05"
+        "s": "08:05",
+        "s_at": "2026-08-04T02:35:00+00:00"
       }
     ],
     "d2_10_00_verdict": [

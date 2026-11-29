@@ -1,6 +1,6 @@
 # Connected demo (M4-AT2)
 
-Run 2026-11-29T14:26:47+00:00 · fixture morning (09:36 IST, 4 Aug 2026 snapshot) · chat steps **REPLAY** (scripted model words and tool choices; real tools, database, booking service and worker) · invariants after the run: overlapping_active_claims=0, shipments_with_multiple_current_active=0, active_claims_without_live_owner=0, live_appointment_without_claim=0
+Run 2026-11-29T15:02:38+00:00 · fixture morning (09:36 IST, 4 Aug 2026 snapshot) · chat steps **REPLAY** (scripted model words and tool choices; real tools, database, booking service and worker) · invariants after the run: overlapping_active_claims=0, shipments_with_multiple_current_active=0, active_claims_without_live_owner=0, live_appointment_without_claim=0
 
 ## 1 · Delay, clarification, later options, comparison
 - From 13:00: D1 13:00–13:45, D2 13:00–13:45, D3 13:00–13:45
@@ -26,8 +26,8 @@ Run 2026-11-29T14:26:47+00:00 · fixture morning (09:36 IST, 4 Aug 2026 snapshot
 - APT1002 (SHP1002 unloading) before = after: {'status': 'IN_PROGRESS', 'service': Range(datetime.datetime(2026, 8, 4, 2, 30, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 8, 4, 3, 30, tzinfo=datetime.timezone.utc), '[)')}
 
 ## 5 · No safe slot → owned escalation
-- Outage OUT-RT-7b416e0e on D6; stale holds [], flagged bookings ['APT1011', 'APT1016A']
-- Case CASE-8B41FB: NO_FEASIBLE_SLOT, owner coord:FAC-JAI-01, reply due 10:11
+- Outage OUT-RT-6e180d29 on D6; stale holds [], flagged bookings ['APT1011', 'APT1016A']
+- Case CASE-919C80: NO_FEASIBLE_SLOT, owner coord:FAC-JAI-01, reply due 10:11
 
 ## Transcript · SHP1006 (DRV006)
 

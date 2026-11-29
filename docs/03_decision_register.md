@@ -92,3 +92,17 @@ Owners: **SetuHaul Ops** (head of operations), **Warehouse** (facility planner),
 - **Hosting:** Supabase (Postgres + Auth) and Vercel (static React + one FastAPI function) instead of the brief's single container. Consequences: no always-on worker — due work runs on ordinary requests (≤ every 20 s per instance) and a daily Vercel cron reloads the base data; the function holds owner database credentials for the reload and the seed feed (which read `source.*`), while every request is served by the least-privilege `setuhaul_app` role. The seed stays private: loaded only into the private Supabase database, visible only to signed-in, linked accounts; `inputs/` is never uploaded (`.vercelignore`).
 - **LLM replies:** every driver-facing reply, including button actions and no-slot hand-offs, is written by the model from tool results; a reply stating a time no tool returned is sent back once with the exact violation. Fixed text remains only for a real model outage (labelled DEGRADED) and the emergency safety message.
 - **Residual risks:** the reply guard checks times, not the model's reasoning about them (observed: a correct 14:00 ETA described as "15 min after" a 12:00–12:45 slot); a reload resets runtime activity on seed trucks (their base story restarts), runtime-created data is kept.
+
+## Addendum 2026-11-29 (Rohan) — workbench UI from the Lovable design
+
+- **Decision:** keep this backend as the single source of truth and port the Lovable project's visual design into `web/`.
+  The Lovable app's own data layer was not used: it kept a copy of the snapshot in each browser, shipped driver OTP codes in
+  the page, and wrote replies from templates — each conflicts with D2, D11 and the LLM-replies addendum.
+- **Implementation:** Control Tower grid built from `ops.slots` + live claims/outages/proposals; the inspector calls
+  `POST /api/coordinator/facilities/{fid}/slots/{slot}/check`, which runs `Snapshot.check` (the commit's function) and, if
+  showable, issues a quote that books through the normal `select`. Exceptions = `ops.cases` (open + 3 days resolved) with the
+  existing take-over / message / no-show / resolve commands. Scheduler = the test invariants run live
+  (`GET …/integrity`, shared with `tests/conftest.py`) + the recorded race summary (`app/evidence_race.json`, synthetic) +
+  `GET …/plan`. Phases = allow-listed docs, staff only.
+- **Test:** `tests/test_tower.py` (slot check uses the rules; a pass books through select with invariants intact; facility
+  scoping; staff-only cases/integrity/docs; path traversal 404). Browser: local 5/5, hosted 6/6.
