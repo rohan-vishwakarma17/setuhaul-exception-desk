@@ -8,7 +8,10 @@ from datetime import datetime
 
 from fastapi import FastAPI, Header, Request
 from fastapi.responses import JSONResponse
-from psycopg_pool import ConnectionPool
+import logging
+
+import psycopg
+from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel, Field
 
 from app import booking, scheduler
@@ -19,18 +22,29 @@ from app.settings import pg_kwargs, settings
 
 app = FastAPI(title="SetuHaul driver exception desk", version="0.2.0-m2")
 SERVERLESS = os.environ.get("VERCEL") == "1" or os.environ.get("SETUHAUL_SERVERLESS") == "1"
-pool = ConnectionPool(settings.database_url, min_size=0 if SERVERLESS else 2, max_size=4 if SERVERLESS else 20, open=SERVERLESS,
+pool = ConnectionPool(settings.database_url, min_size=0 if SERVERLESS else 2, max_size=4 if SERVERLESS else 20, open=SERVERLESS, timeout=8,
                       kwargs={"application_name": "setuhaul-api", **pg_kwargs(settings.database_url)})
 
 
 @app.on_event("startup")
 def _open() -> None:
-    pool.open(wait=True)
+    pool.open(wait=False)          # start even if the database is still waking up; requests get a 503 until it is back
 
 
 @app.on_event("shutdown")
 def _close() -> None:
     pool.close()
+
+
+@app.exception_handler(psycopg.OperationalError)
+@app.exception_handler(PoolTimeout)
+def _db_down(request: Request, exc: Exception):
+    """Database paused or unreachable (e.g. a sleeping free-tier database): an honest, retryable 503, never a crash page.
+    Nothing was written; commands are idempotent, so the client can simply retry."""
+    logging.getLogger("setuhaul.db").warning("database unavailable: %s", type(exc).__name__)
+    return JSONResponse(status_code=503, headers={"Retry-After": "5", "X-Request-Id": getattr(request.state, "cid", "")},
+                        content={"code": "DB_UNAVAILABLE", "message": "The booking system is briefly unavailable. Nothing was changed — "
+                                 "please try again in a moment.", "detail": {"retryable": True}})
 
 
 @app.exception_handler(DomainError)
