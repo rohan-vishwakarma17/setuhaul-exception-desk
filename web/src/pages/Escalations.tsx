@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Hand, Send, Use
 import RichText from "../components/RichText";
 import { api } from "../api";
 import { Alert, Badge, Button, Eyebrow, Input, Textarea } from "../components/ui";
-import { FACILITIES, useFacility } from "../lib/facility";
+import { FACILITIES, isReviewer, useFacility } from "../lib/facility";
 import { cn, pretty } from "../lib/utils";
 
 type Filter = "open" | "all" | "resolved";
@@ -179,7 +179,8 @@ function CaseDetail({ id, onChanged }: { id: string; onChanged: () => void }) {
 
       {note && <Alert kind={note.kind}>{note.text}</Alert>}
 
-      {!resolved && (
+      {!resolved && isReviewer() && <p className="border-t pt-3 text-xs text-muted-foreground">Coordinator actions (take over, message, resolve) are hidden for read-only reviewers.</p>}
+      {!resolved && !isReviewer() && (
         <div className="space-y-3 border-t pt-4">
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => act(`/api/coordinator/cases/${id}/take-over`, {}, "You now own this case; the driver has been told.")} disabled={busy || k.status !== "OPEN"}>

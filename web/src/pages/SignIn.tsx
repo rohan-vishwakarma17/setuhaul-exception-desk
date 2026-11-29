@@ -77,7 +77,7 @@ export default function SignIn() {
     } finally { setBusy(null); setPassword(""); }
   }
 
-  const groups: [string, string][] = [["COORDINATOR", "Coordinators"], ["WAREHOUSE", "Warehouse sandbox"], ["DEMO_ADMIN", "Demo"]];
+  const groups: [string, string][] = [["COORDINATOR", "Coordinators"], ["WAREHOUSE", "Warehouse sandbox"], ["REVIEWER", "Reviewer (read-only)"], ["DEMO_ADMIN", "Demo"]];
   return (
     <div className="min-h-screen bg-background px-4 py-10 text-foreground">
       <main className="mx-auto max-w-4xl">

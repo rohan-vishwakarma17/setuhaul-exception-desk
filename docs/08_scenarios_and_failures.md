@@ -67,7 +67,8 @@ unloading truck kept fixed; maintenance on the only heavy dock → SHP1016 escal
 protected end grows 09:18 → 09:46 with the overrun. Ageing: +1 per 30 min, cap 3 — LOW ties a fresh HIGH after 60 min, never
 outranks CRITICAL.
 
-## 8.6 Still to do in Milestone 4
+## 8.6 Milestone 4 items — done
 
-Multi-turn evaluation metrics (the nine page-9 measures with numerators and denominators), browser
-smoke tests, a 4–5-user interactive load run, and failure drills (model timeout/quota, worker restart, database pause).
+Nine page-9 measures with numerators and denominators ([docs/10](10_evaluation.md)); browser smoke (local 5/5, hosted 6/6,
+[`evidence/browser/`](../evidence/browser/)); 5-user interactive load run ([`evidence/load/`](../evidence/load/)); failure
+drills — database pause, model timeout, usage cap, worker SIGKILL — 4/4 ([`evidence/drills/drills.md`](../evidence/drills/drills.md)).

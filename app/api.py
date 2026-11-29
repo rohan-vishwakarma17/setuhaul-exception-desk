@@ -63,7 +63,11 @@ async def _correlation(request: Request, call_next):
 
 def ctx(request: Request, authorization: str | None) -> Ctx:
     with pool.connection() as conn:
-        return Ctx(verify(conn, authorization), request.state.cid)
+        c = Ctx(verify(conn, authorization), request.state.cid)
+    if c.principal["role"] == "REVIEWER" and request.method not in ("GET", "HEAD"):
+        # one central rule, so no write path can be missed: reviewers never change anyone's cases
+        raise DomainError("READ_ONLY", 403, "Reviewer accounts are read-only")
+    return c
 
 
 def reply(result: dict) -> JSONResponse:
@@ -451,7 +455,7 @@ def integrity(fid: str, request: Request, authorization: str | None = Header(Non
 
 def _staff(request: Request, authorization: str | None):
     c = ctx(request, authorization)
-    if c.principal["role"] not in ("COORDINATOR", "DEMO_ADMIN"):
+    if c.principal["role"] not in ("COORDINATOR", "DEMO_ADMIN", "REVIEWER"):
         raise DomainError("FORBIDDEN", 403, "Coordinator only")
     return c
 
@@ -653,7 +657,7 @@ def staff_conversation(cid: str, request: Request, authorization: str | None = H
 @app.get("/api/coordinator/ops-status")
 def ops_status(request: Request, authorization: str | None = Header(None)):
     c = ctx(request, authorization)
-    if c.principal["role"] not in ("COORDINATOR", "DEMO_ADMIN"):
+    if c.principal["role"] not in ("COORDINATOR", "DEMO_ADMIN", "REVIEWER"):
         raise DomainError("FORBIDDEN", 403, "Coordinator only")
     worker.tick(pool)
     with pool.connection() as conn:

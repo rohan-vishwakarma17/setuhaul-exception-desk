@@ -220,3 +220,39 @@ def test_conversation_isolation(server, db):
     assert r.status_code == 403
     assert client("coord:FAC-GGN-01").get(f"/api/chat/conversations/{mine['conversation_id']}").status_code == 403
     assert client("coord:FAC-JAI-01").get(f"/api/chat/conversations/{mine['conversation_id']}").status_code == 200
+
+
+INDIC_LEAKS = [
+    ("मैं मनोज शर्मा बोल रहा हूँ, टायर पंचर, ९८२९० १२३४५ पर कॉल करो", ["मनोज", "शर्मा", "९८२९०", "98290"]),  # known name, Devanagari digits
+    ("मेरा नाम रामलाल है, डेढ़ घंटा लेट", ["रामलाल"]),                                   # unknown name, Hindi cue
+    ("ਗੁਰਪ੍ਰੀਤ ਸਿੰਘ ਦਾ ਟਰੱਕ ਲੇਟ ਹੈ", ["ਗੁਰਪ੍ਰੀਤ", "ਸਿੰਘ"]),                             # known name, Gurmukhi
+    ("میرا نام عمران ہے، ایک گھنٹہ دیر", ["عمران"]),                                       # Urdu cue
+    ("আমার নাম প্রদীপ, এক ঘণ্টা দেরি", ["প্রদীপ"]),                                        # Bengali cue
+    ("मुकेश यादव जी, गाड़ी 11:30 तक पहुंचेगी", ["मुकेश", "यादव"]),                        # known name, no cue
+    ("ನನ್ನ ಹೆಸರು ಸಂದೀಪ್, ಒಂದು ಗಂಟೆ ತಡ", ["ಸಂದೀಪ್"]),                                       # Kannada cue
+]
+INDIC_CLEAN = [
+    "टायर फट गया, डेढ़ घंटा लेट, 1 बजे के बाद कुछ मिलेगा?",
+    "भाई साहब गाड़ी जाम में फंसी है, शाम को पहुंचेंगे",
+    "शाहपुरा के पास पंचर हुआ है, 2 बजे तक आ जाऊंगा",
+    "ट्रक खराब हो गया, मैकेनिक आ रहा है",
+    "ਟਰੱਕ ਜਾਮ ਵਿੱਚ ਫਸਿਆ ਹੈ, ਇੱਕ ਘੰਟਾ ਲੇਟ",
+    "ગાડી ટ્રાફિકમાં છે, અડધો કલાક મોડું",
+    "ট্রাক জ্যামে আটকে আছে, দুই ঘণ্টা দেরি হবে",
+    "13:00 के बाद वाला स्लॉट चाहिए, 9 बजे तक निकलना है",
+]
+
+
+@pytest.mark.parametrize("text,leak", INDIC_LEAKS)
+def test_indian_script_names_are_masked(db, text, leak):
+    fixture.build("morning")
+    masked, _ = Masker.load(db).mask(text)
+    assert not any(x in masked for x in leak), masked
+    assert "11:30" in masked if "11:30" in text else True
+
+
+def test_ordinary_regional_messages_are_not_altered(db):
+    fixture.build("morning")
+    m = Masker.load(db)
+    changed = [(t, m.mask(t)[0]) for t in INDIC_CLEAN if m.mask(t)[0] != t]
+    assert not changed, changed

@@ -295,6 +295,7 @@ class Builder:
             self.c.execute("INSERT INTO ops.principals VALUES (%s,'COORDINATOR',NULL,%s,%s,'DEV_IDENTITY')", (f"coord:{fid}", fid, f"Coordinator {fid}"))
             self.c.execute("INSERT INTO ops.principals VALUES (%s,'WAREHOUSE',NULL,%s,%s,'DEV_IDENTITY')", (f"wh:{fid}", fid, f"Warehouse sandbox {fid}"))
         self.c.execute("INSERT INTO ops.principals VALUES ('admin','DEMO_ADMIN',NULL,NULL,'Demo admin','DEV_IDENTITY')")
+        self.c.execute("INSERT INTO ops.principals VALUES ('reviewer','REVIEWER',NULL,NULL,'Reviewer (read-only)','DEV_IDENTITY')")
         self.c.execute("""INSERT INTO ops.contacts SELECT contact_id, facility_id, contact_role, email IS NOT NULL,
                           CASE contact_role WHEN 'WAREHOUSE_COORDINATOR' THEN 1 WHEN 'SHIFT_MANAGER' THEN 2
                                WHEN 'NIGHT_SHIFT_COORDINATOR' THEN 3 ELSE 9 END, 'SEED (names/emails not copied)'

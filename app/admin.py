@@ -13,7 +13,7 @@ from datetime import datetime, time, timedelta
 from psycopg.types.range import Range
 
 from app import live
-from app.booking import Ctx, DomainError, audit, bump, clock_now, facility_scope, one, rows
+from app.booking import Ctx, DomainError, audit, bump, clock_now, facility_scope, one, redact_contact, rows
 from app.feasibility import IST, hm
 
 STAFF = ("COORDINATOR", "DEMO_ADMIN")
@@ -22,7 +22,7 @@ EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 def _staff(ctx: Ctx) -> None:
-    if ctx.principal["role"] not in STAFF:
+    if ctx.principal["role"] not in STAFF + ("REVIEWER",):      # reviewers: reads only (writes refused in api.ctx)
         raise DomainError("FORBIDDEN", 403, "Coordinator or admin only")
 
 
@@ -43,10 +43,10 @@ def _text(v, name, lo=1, hi=120) -> str:
 # ---------------------------------------------------------------------------------------------------- drivers
 def list_drivers(conn, ctx: Ctx) -> list[dict]:
     _staff(ctx)
-    return rows(conn, """SELECT d.driver_id, d.carrier_id, d.display_name, d.phone, d.email, d.active, d.provenance,
+    return [redact_contact(ctx, d) for d in rows(conn, """SELECT d.driver_id, d.carrier_id, d.display_name, d.phone, d.email, d.active, d.provenance,
                          (SELECT count(*) FROM ops.shipments s WHERE s.driver_id = d.driver_id
                           AND s.current_status NOT IN ('CANCELLED','COMPLETED')) AS open_trips
-                         FROM ops.drivers d ORDER BY d.driver_id""")
+                         FROM ops.drivers d ORDER BY d.driver_id""")]
 
 
 def create_driver(conn, ctx: Ctx, display_name: str, phone: str, carrier_id: str | None, email: str | None) -> dict:

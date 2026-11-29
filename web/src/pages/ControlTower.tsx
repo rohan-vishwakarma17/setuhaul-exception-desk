@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, Clock, FastForward, MessageSquareText, Sea
 import { api, idemKey, session } from "../api";
 import { buildCells, DockScheduleBoard, type Cell } from "../components/DockScheduleBoard";
 import { Alert, Badge, Button, Eyebrow, Input } from "../components/ui";
-import { FACILITIES, useFacility } from "../lib/facility";
+import { FACILITIES, isReviewer, useFacility } from "../lib/facility";
 import { cn, pretty } from "../lib/utils";
 
 const STATUS_BADGE: Record<string, { v: any; t: string }> = {
@@ -134,6 +134,7 @@ function Inspector({ cell, fid, onBooked, openCases }: { cell: Cell; fid: string
   const [err, setErr] = useState<string | null>(null);
   const b = STATUS_BADGE[cell.status];
   const bookable = cell.status === "open";
+  const ro = isReviewer();
 
   useEffect(() => {
     if (!bookable) return;
@@ -187,7 +188,7 @@ function Inspector({ cell, fid, onBooked, openCases }: { cell: Cell; fid: string
               <datalist id="tower-ships">
                 {ships.map((s) => <option key={s.shipment_id} value={s.shipment_id}>{s.order_reference} · {s.driver_name ?? s.driver_id} · {pretty(s.required_dock_type)}</option>)}
               </datalist>
-              <Button type="submit" size="sm" variant="secondary" className="h-9" disabled={busy || !sid.trim()}><Search className="h-3.5 w-3.5" /> Check</Button>
+              <Button type="submit" size="sm" variant="secondary" className="h-9" disabled={busy || !sid.trim() || ro} title={ro ? "Read-only reviewer access" : undefined}><Search className="h-3.5 w-3.5" /> Check</Button>
             </form>
             {err && <Alert>{err}</Alert>}
             {check && (

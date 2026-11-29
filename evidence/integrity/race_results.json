@@ -2,9 +2,9 @@
   "runs": [
     {
       "run": 1,
-      "run_id": "race-1-ca26bc",
+      "run_id": "race-1-bf3cc9",
       "target_slot": "SLOT-JAI-021",
-      "at": "2026-11-29T20:32:34",
+      "at": "2026-11-29T20:51:09",
       "passed": true,
       "checks": {
         "all_10_responded": true,
@@ -25,7 +25,7 @@
           "client_no": 1,
           "driver": "DRV-SYN-01",
           "shipment_id": "SHP-SYN-01",
-          "correlation_id": "race-1-ca26bc-c01",
+          "correlation_id": "race-1-bf3cc9-c01",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -37,13 +37,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 47.6
+          "latency_ms": 49.7
         },
         {
           "client_no": 2,
           "driver": "DRV-SYN-02",
           "shipment_id": "SHP-SYN-02",
-          "correlation_id": "race-1-ca26bc-c02",
+          "correlation_id": "race-1-bf3cc9-c02",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -55,13 +55,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 34.9
+          "latency_ms": 73.7
         },
         {
           "client_no": 3,
           "driver": "DRV-SYN-03",
           "shipment_id": "SHP-SYN-03",
-          "correlation_id": "race-1-ca26bc-c03",
+          "correlation_id": "race-1-bf3cc9-c03",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -73,98 +73,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 64.3
+          "latency_ms": 54.5
         },
         {
           "client_no": 4,
           "driver": "DRV-SYN-04",
           "shipment_id": "SHP-SYN-04",
-          "correlation_id": "race-1-ca26bc-c04",
-          "http_status": 409,
-          "outcome": "REFUSED",
-          "code": "STALE_OPTION",
-          "appointment_id": null,
-          "message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged.",
-          "next_option": {
-            "dock": "D1",
-            "start": "2026-08-04T14:00:00+05:30",
-            "end": "2026-08-04T14:45:00+05:30",
-            "local": "14:00\u201314:45"
-          },
-          "latency_ms": 59.5
-        },
-        {
-          "client_no": 5,
-          "driver": "DRV-SYN-05",
-          "shipment_id": "SHP-SYN-05",
-          "correlation_id": "race-1-ca26bc-c05",
-          "http_status": 409,
-          "outcome": "REFUSED",
-          "code": "STALE_OPTION",
-          "appointment_id": null,
-          "message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged.",
-          "next_option": {
-            "dock": "D1",
-            "start": "2026-08-04T14:00:00+05:30",
-            "end": "2026-08-04T14:45:00+05:30",
-            "local": "14:00\u201314:45"
-          },
-          "latency_ms": 50.5
-        },
-        {
-          "client_no": 6,
-          "driver": "DRV-SYN-06",
-          "shipment_id": "SHP-SYN-06",
-          "correlation_id": "race-1-ca26bc-c06",
-          "http_status": 200,
-          "outcome": "CONFIRMED",
-          "code": null,
-          "appointment_id": "APT-RT-8eebb0838c",
-          "message": "Confirmed: D2, 14:00\u201314:45 today. Your earlier booking APT-SYN-06 is released.",
-          "next_option": null,
-          "latency_ms": 26.9
-        },
-        {
-          "client_no": 7,
-          "driver": "DRV-SYN-07",
-          "shipment_id": "SHP-SYN-07",
-          "correlation_id": "race-1-ca26bc-c07",
-          "http_status": 409,
-          "outcome": "REFUSED",
-          "code": "STALE_OPTION",
-          "appointment_id": null,
-          "message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged.",
-          "next_option": {
-            "dock": "D1",
-            "start": "2026-08-04T14:00:00+05:30",
-            "end": "2026-08-04T14:45:00+05:30",
-            "local": "14:00\u201314:45"
-          },
-          "latency_ms": 55.0
-        },
-        {
-          "client_no": 8,
-          "driver": "DRV-SYN-08",
-          "shipment_id": "SHP-SYN-08",
-          "correlation_id": "race-1-ca26bc-c08",
-          "http_status": 409,
-          "outcome": "REFUSED",
-          "code": "STALE_OPTION",
-          "appointment_id": null,
-          "message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged.",
-          "next_option": {
-            "dock": "D1",
-            "start": "2026-08-04T14:00:00+05:30",
-            "end": "2026-08-04T14:45:00+05:30",
-            "local": "14:00\u201314:45"
-          },
-          "latency_ms": 31.5
-        },
-        {
-          "client_no": 9,
-          "driver": "DRV-SYN-09",
-          "shipment_id": "SHP-SYN-09",
-          "correlation_id": "race-1-ca26bc-c09",
+          "correlation_id": "race-1-bf3cc9-c04",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -179,10 +94,23 @@
           "latency_ms": 39.9
         },
         {
-          "client_no": 10,
-          "driver": "DRV-SYN-10",
-          "shipment_id": "SHP-SYN-10",
-          "correlation_id": "race-1-ca26bc-c10",
+          "client_no": 5,
+          "driver": "DRV-SYN-05",
+          "shipment_id": "SHP-SYN-05",
+          "correlation_id": "race-1-bf3cc9-c05",
+          "http_status": 200,
+          "outcome": "CONFIRMED",
+          "code": null,
+          "appointment_id": "APT-RT-0a98e54fa1",
+          "message": "Confirmed: D2, 14:00\u201314:45 today. Your earlier booking APT-SYN-05 is released.",
+          "next_option": null,
+          "latency_ms": 36.6
+        },
+        {
+          "client_no": 6,
+          "driver": "DRV-SYN-06",
+          "shipment_id": "SHP-SYN-06",
+          "correlation_id": "race-1-bf3cc9-c06",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -194,7 +122,79 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 43.2
+          "latency_ms": 64.0
+        },
+        {
+          "client_no": 7,
+          "driver": "DRV-SYN-07",
+          "shipment_id": "SHP-SYN-07",
+          "correlation_id": "race-1-bf3cc9-c07",
+          "http_status": 409,
+          "outcome": "REFUSED",
+          "code": "STALE_OPTION",
+          "appointment_id": null,
+          "message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged.",
+          "next_option": {
+            "dock": "D1",
+            "start": "2026-08-04T14:00:00+05:30",
+            "end": "2026-08-04T14:45:00+05:30",
+            "local": "14:00\u201314:45"
+          },
+          "latency_ms": 59.4
+        },
+        {
+          "client_no": 8,
+          "driver": "DRV-SYN-08",
+          "shipment_id": "SHP-SYN-08",
+          "correlation_id": "race-1-bf3cc9-c08",
+          "http_status": 409,
+          "outcome": "REFUSED",
+          "code": "STALE_OPTION",
+          "appointment_id": null,
+          "message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged.",
+          "next_option": {
+            "dock": "D1",
+            "start": "2026-08-04T14:00:00+05:30",
+            "end": "2026-08-04T14:45:00+05:30",
+            "local": "14:00\u201314:45"
+          },
+          "latency_ms": 77.8
+        },
+        {
+          "client_no": 9,
+          "driver": "DRV-SYN-09",
+          "shipment_id": "SHP-SYN-09",
+          "correlation_id": "race-1-bf3cc9-c09",
+          "http_status": 409,
+          "outcome": "REFUSED",
+          "code": "STALE_OPTION",
+          "appointment_id": null,
+          "message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged.",
+          "next_option": {
+            "dock": "D1",
+            "start": "2026-08-04T14:00:00+05:30",
+            "end": "2026-08-04T14:45:00+05:30",
+            "local": "14:00\u201314:45"
+          },
+          "latency_ms": 68.6
+        },
+        {
+          "client_no": 10,
+          "driver": "DRV-SYN-10",
+          "shipment_id": "SHP-SYN-10",
+          "correlation_id": "race-1-bf3cc9-c10",
+          "http_status": 409,
+          "outcome": "REFUSED",
+          "code": "STALE_OPTION",
+          "appointment_id": null,
+          "message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged.",
+          "next_option": {
+            "dock": "D1",
+            "start": "2026-08-04T14:00:00+05:30",
+            "end": "2026-08-04T14:45:00+05:30",
+            "local": "14:00\u201314:45"
+          },
+          "latency_ms": 45.4
         }
       ],
       "post_run_sql": {
@@ -206,9 +206,9 @@
         },
         "active_claims_on_target": [
           {
-            "shipment_id": "SHP-SYN-06",
+            "shipment_id": "SHP-SYN-05",
             "kind": "APPOINTMENT",
-            "appointment_id": "APT-RT-8eebb0838c"
+            "appointment_id": "APT-RT-0a98e54fa1"
           }
         ],
         "originals": [
@@ -242,17 +242,17 @@
           },
           {
             "appointment_id": "APT-SYN-05",
+            "status": "CANCELLED",
+            "is_current": false,
+            "superseded_by": "APT-RT-0a98e54fa1",
+            "claim_active": false
+          },
+          {
+            "appointment_id": "APT-SYN-06",
             "status": "CONFIRMED",
             "is_current": true,
             "superseded_by": null,
             "claim_active": true
-          },
-          {
-            "appointment_id": "APT-SYN-06",
-            "status": "CANCELLED",
-            "is_current": false,
-            "superseded_by": "APT-RT-8eebb0838c",
-            "claim_active": false
           },
           {
             "appointment_id": "APT-SYN-07",
@@ -285,8 +285,8 @@
         ],
         "confirm_notifications": [
           {
-            "shipment_id": "SHP-SYN-06",
-            "dedupe_key": "CONFIRMED:APT-RT-8eebb0838c"
+            "shipment_id": "SHP-SYN-05",
+            "dedupe_key": "CONFIRMED:APT-RT-0a98e54fa1"
           }
         ],
         "barrier_arrivals": 10,
@@ -300,9 +300,9 @@
     },
     {
       "run": 2,
-      "run_id": "race-2-d9e0d4",
+      "run_id": "race-2-4499dc",
       "target_slot": "SLOT-JAI-021",
-      "at": "2026-11-29T20:32:34",
+      "at": "2026-11-29T20:51:09",
       "passed": true,
       "checks": {
         "all_10_responded": true,
@@ -323,7 +323,7 @@
           "client_no": 1,
           "driver": "DRV-SYN-01",
           "shipment_id": "SHP-SYN-01",
-          "correlation_id": "race-2-d9e0d4-c01",
+          "correlation_id": "race-2-4499dc-c01",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -335,13 +335,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 37.1
+          "latency_ms": 50.0
         },
         {
           "client_no": 2,
           "driver": "DRV-SYN-02",
           "shipment_id": "SHP-SYN-02",
-          "correlation_id": "race-2-d9e0d4-c02",
+          "correlation_id": "race-2-4499dc-c02",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -353,13 +353,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 44.8
+          "latency_ms": 53.8
         },
         {
           "client_no": 3,
           "driver": "DRV-SYN-03",
           "shipment_id": "SHP-SYN-03",
-          "correlation_id": "race-2-d9e0d4-c03",
+          "correlation_id": "race-2-4499dc-c03",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -371,13 +371,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 49.3
+          "latency_ms": 36.2
         },
         {
           "client_no": 4,
           "driver": "DRV-SYN-04",
           "shipment_id": "SHP-SYN-04",
-          "correlation_id": "race-2-d9e0d4-c04",
+          "correlation_id": "race-2-4499dc-c04",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -389,13 +389,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 64.2
+          "latency_ms": 46.9
         },
         {
           "client_no": 5,
           "driver": "DRV-SYN-05",
           "shipment_id": "SHP-SYN-05",
-          "correlation_id": "race-2-d9e0d4-c05",
+          "correlation_id": "race-2-4499dc-c05",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -407,13 +407,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 60.1
+          "latency_ms": 40.5
         },
         {
           "client_no": 6,
           "driver": "DRV-SYN-06",
           "shipment_id": "SHP-SYN-06",
-          "correlation_id": "race-2-d9e0d4-c06",
+          "correlation_id": "race-2-4499dc-c06",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -425,13 +425,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 52.6
+          "latency_ms": 28.1
         },
         {
           "client_no": 7,
           "driver": "DRV-SYN-07",
           "shipment_id": "SHP-SYN-07",
-          "correlation_id": "race-2-d9e0d4-c07",
+          "correlation_id": "race-2-4499dc-c07",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -443,31 +443,26 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 55.7
+          "latency_ms": 55.8
         },
         {
           "client_no": 8,
           "driver": "DRV-SYN-08",
           "shipment_id": "SHP-SYN-08",
-          "correlation_id": "race-2-d9e0d4-c08",
-          "http_status": 409,
-          "outcome": "REFUSED",
-          "code": "STALE_OPTION",
-          "appointment_id": null,
-          "message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged.",
-          "next_option": {
-            "dock": "D1",
-            "start": "2026-08-04T14:00:00+05:30",
-            "end": "2026-08-04T14:45:00+05:30",
-            "local": "14:00\u201314:45"
-          },
-          "latency_ms": 68.9
+          "correlation_id": "race-2-4499dc-c08",
+          "http_status": 200,
+          "outcome": "CONFIRMED",
+          "code": null,
+          "appointment_id": "APT-RT-c1ff74e038",
+          "message": "Confirmed: D2, 14:00\u201314:45 today. Your earlier booking APT-SYN-08 is released.",
+          "next_option": null,
+          "latency_ms": 25.0
         },
         {
           "client_no": 9,
           "driver": "DRV-SYN-09",
           "shipment_id": "SHP-SYN-09",
-          "correlation_id": "race-2-d9e0d4-c09",
+          "correlation_id": "race-2-4499dc-c09",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -479,20 +474,25 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 40.8
+          "latency_ms": 43.5
         },
         {
           "client_no": 10,
           "driver": "DRV-SYN-10",
           "shipment_id": "SHP-SYN-10",
-          "correlation_id": "race-2-d9e0d4-c10",
-          "http_status": 200,
-          "outcome": "CONFIRMED",
-          "code": null,
-          "appointment_id": "APT-RT-4f71b4ffea",
-          "message": "Confirmed: D2, 14:00\u201314:45 today. Your earlier booking APT-SYN-10 is released.",
-          "next_option": null,
-          "latency_ms": 32.6
+          "correlation_id": "race-2-4499dc-c10",
+          "http_status": 409,
+          "outcome": "REFUSED",
+          "code": "STALE_OPTION",
+          "appointment_id": null,
+          "message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged.",
+          "next_option": {
+            "dock": "D1",
+            "start": "2026-08-04T14:00:00+05:30",
+            "end": "2026-08-04T14:45:00+05:30",
+            "local": "14:00\u201314:45"
+          },
+          "latency_ms": 32.5
         }
       ],
       "post_run_sql": {
@@ -504,9 +504,9 @@
         },
         "active_claims_on_target": [
           {
-            "shipment_id": "SHP-SYN-10",
+            "shipment_id": "SHP-SYN-08",
             "kind": "APPOINTMENT",
-            "appointment_id": "APT-RT-4f71b4ffea"
+            "appointment_id": "APT-RT-c1ff74e038"
           }
         ],
         "originals": [
@@ -561,10 +561,10 @@
           },
           {
             "appointment_id": "APT-SYN-08",
-            "status": "CONFIRMED",
-            "is_current": true,
-            "superseded_by": null,
-            "claim_active": true
+            "status": "CANCELLED",
+            "is_current": false,
+            "superseded_by": "APT-RT-c1ff74e038",
+            "claim_active": false
           },
           {
             "appointment_id": "APT-SYN-09",
@@ -575,16 +575,16 @@
           },
           {
             "appointment_id": "APT-SYN-10",
-            "status": "CANCELLED",
-            "is_current": false,
-            "superseded_by": "APT-RT-4f71b4ffea",
-            "claim_active": false
+            "status": "CONFIRMED",
+            "is_current": true,
+            "superseded_by": null,
+            "claim_active": true
           }
         ],
         "confirm_notifications": [
           {
-            "shipment_id": "SHP-SYN-10",
-            "dedupe_key": "CONFIRMED:APT-RT-4f71b4ffea"
+            "shipment_id": "SHP-SYN-08",
+            "dedupe_key": "CONFIRMED:APT-RT-c1ff74e038"
           }
         ],
         "barrier_arrivals": 10,
@@ -598,9 +598,9 @@
     },
     {
       "run": 3,
-      "run_id": "race-3-f3873c",
+      "run_id": "race-3-cd6c90",
       "target_slot": "SLOT-JAI-021",
-      "at": "2026-11-29T20:32:34",
+      "at": "2026-11-29T20:51:10",
       "passed": true,
       "checks": {
         "all_10_responded": true,
@@ -621,7 +621,7 @@
           "client_no": 1,
           "driver": "DRV-SYN-01",
           "shipment_id": "SHP-SYN-01",
-          "correlation_id": "race-3-f3873c-c01",
+          "correlation_id": "race-3-cd6c90-c01",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -633,13 +633,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 44.5
+          "latency_ms": 39.7
         },
         {
           "client_no": 2,
           "driver": "DRV-SYN-02",
           "shipment_id": "SHP-SYN-02",
-          "correlation_id": "race-3-f3873c-c02",
+          "correlation_id": "race-3-cd6c90-c02",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -651,13 +651,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 24.2
+          "latency_ms": 54.3
         },
         {
           "client_no": 3,
           "driver": "DRV-SYN-03",
           "shipment_id": "SHP-SYN-03",
-          "correlation_id": "race-3-f3873c-c03",
+          "correlation_id": "race-3-cd6c90-c03",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -669,13 +669,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 34.6
+          "latency_ms": 62.0
         },
         {
           "client_no": 4,
           "driver": "DRV-SYN-04",
           "shipment_id": "SHP-SYN-04",
-          "correlation_id": "race-3-f3873c-c04",
+          "correlation_id": "race-3-cd6c90-c04",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -687,13 +687,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 51.7
+          "latency_ms": 68.2
         },
         {
           "client_no": 5,
           "driver": "DRV-SYN-05",
           "shipment_id": "SHP-SYN-05",
-          "correlation_id": "race-3-f3873c-c05",
+          "correlation_id": "race-3-cd6c90-c05",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -705,44 +705,44 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 27.6
+          "latency_ms": 76.8
         },
         {
           "client_no": 6,
           "driver": "DRV-SYN-06",
           "shipment_id": "SHP-SYN-06",
-          "correlation_id": "race-3-f3873c-c06",
-          "http_status": 409,
-          "outcome": "REFUSED",
-          "code": "STALE_OPTION",
-          "appointment_id": null,
-          "message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged.",
-          "next_option": {
-            "dock": "D1",
-            "start": "2026-08-04T14:00:00+05:30",
-            "end": "2026-08-04T14:45:00+05:30",
-            "local": "14:00\u201314:45"
-          },
-          "latency_ms": 31.1
+          "correlation_id": "race-3-cd6c90-c06",
+          "http_status": 200,
+          "outcome": "CONFIRMED",
+          "code": null,
+          "appointment_id": "APT-RT-ab8825ed01",
+          "message": "Confirmed: D2, 14:00\u201314:45 today. Your earlier booking APT-SYN-06 is released.",
+          "next_option": null,
+          "latency_ms": 32.8
         },
         {
           "client_no": 7,
           "driver": "DRV-SYN-07",
           "shipment_id": "SHP-SYN-07",
-          "correlation_id": "race-3-f3873c-c07",
-          "http_status": 200,
-          "outcome": "CONFIRMED",
-          "code": null,
-          "appointment_id": "APT-RT-21e869da82",
-          "message": "Confirmed: D2, 14:00\u201314:45 today. Your earlier booking APT-SYN-07 is released.",
-          "next_option": null,
-          "latency_ms": 20.2
+          "correlation_id": "race-3-cd6c90-c07",
+          "http_status": 409,
+          "outcome": "REFUSED",
+          "code": "STALE_OPTION",
+          "appointment_id": null,
+          "message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged.",
+          "next_option": {
+            "dock": "D1",
+            "start": "2026-08-04T14:00:00+05:30",
+            "end": "2026-08-04T14:45:00+05:30",
+            "local": "14:00\u201314:45"
+          },
+          "latency_ms": 52.5
         },
         {
           "client_no": 8,
           "driver": "DRV-SYN-08",
           "shipment_id": "SHP-SYN-08",
-          "correlation_id": "race-3-f3873c-c08",
+          "correlation_id": "race-3-cd6c90-c08",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -754,13 +754,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 38.2
+          "latency_ms": 64.5
         },
         {
           "client_no": 9,
           "driver": "DRV-SYN-09",
           "shipment_id": "SHP-SYN-09",
-          "correlation_id": "race-3-f3873c-c09",
+          "correlation_id": "race-3-cd6c90-c09",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -772,13 +772,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 48.3
+          "latency_ms": 47.5
         },
         {
           "client_no": 10,
           "driver": "DRV-SYN-10",
           "shipment_id": "SHP-SYN-10",
-          "correlation_id": "race-3-f3873c-c10",
+          "correlation_id": "race-3-cd6c90-c10",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -790,7 +790,7 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 41.9
+          "latency_ms": 43.9
         }
       ],
       "post_run_sql": {
@@ -802,9 +802,9 @@
         },
         "active_claims_on_target": [
           {
-            "shipment_id": "SHP-SYN-07",
+            "shipment_id": "SHP-SYN-06",
             "kind": "APPOINTMENT",
-            "appointment_id": "APT-RT-21e869da82"
+            "appointment_id": "APT-RT-ab8825ed01"
           }
         ],
         "originals": [
@@ -845,17 +845,17 @@
           },
           {
             "appointment_id": "APT-SYN-06",
+            "status": "CANCELLED",
+            "is_current": false,
+            "superseded_by": "APT-RT-ab8825ed01",
+            "claim_active": false
+          },
+          {
+            "appointment_id": "APT-SYN-07",
             "status": "CONFIRMED",
             "is_current": true,
             "superseded_by": null,
             "claim_active": true
-          },
-          {
-            "appointment_id": "APT-SYN-07",
-            "status": "CANCELLED",
-            "is_current": false,
-            "superseded_by": "APT-RT-21e869da82",
-            "claim_active": false
           },
           {
             "appointment_id": "APT-SYN-08",
@@ -881,8 +881,8 @@
         ],
         "confirm_notifications": [
           {
-            "shipment_id": "SHP-SYN-07",
-            "dedupe_key": "CONFIRMED:APT-RT-21e869da82"
+            "shipment_id": "SHP-SYN-06",
+            "dedupe_key": "CONFIRMED:APT-RT-ab8825ed01"
           }
         ],
         "barrier_arrivals": 10,
@@ -896,9 +896,9 @@
     },
     {
       "run": 4,
-      "run_id": "race-4-047838",
+      "run_id": "race-4-cff007",
       "target_slot": "SLOT-JAI-021",
-      "at": "2026-11-29T20:32:35",
+      "at": "2026-11-29T20:51:10",
       "passed": true,
       "checks": {
         "all_10_responded": true,
@@ -919,7 +919,7 @@
           "client_no": 1,
           "driver": "DRV-SYN-01",
           "shipment_id": "SHP-SYN-01",
-          "correlation_id": "race-4-047838-c01",
+          "correlation_id": "race-4-cff007-c01",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -931,13 +931,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 25.4
+          "latency_ms": 30.3
         },
         {
           "client_no": 2,
           "driver": "DRV-SYN-02",
           "shipment_id": "SHP-SYN-02",
-          "correlation_id": "race-4-047838-c02",
+          "correlation_id": "race-4-cff007-c02",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -949,13 +949,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 45.7
+          "latency_ms": 33.7
         },
         {
           "client_no": 3,
           "driver": "DRV-SYN-03",
           "shipment_id": "SHP-SYN-03",
-          "correlation_id": "race-4-047838-c03",
+          "correlation_id": "race-4-cff007-c03",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -967,13 +967,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 32.6
+          "latency_ms": 53.7
         },
         {
           "client_no": 4,
           "driver": "DRV-SYN-04",
           "shipment_id": "SHP-SYN-04",
-          "correlation_id": "race-4-047838-c04",
+          "correlation_id": "race-4-cff007-c04",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -985,13 +985,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 29.2
+          "latency_ms": 37.8
         },
         {
           "client_no": 5,
           "driver": "DRV-SYN-05",
           "shipment_id": "SHP-SYN-05",
-          "correlation_id": "race-4-047838-c05",
+          "correlation_id": "race-4-cff007-c05",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -1003,31 +1003,26 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 41.1
+          "latency_ms": 47.0
         },
         {
           "client_no": 6,
           "driver": "DRV-SYN-06",
           "shipment_id": "SHP-SYN-06",
-          "correlation_id": "race-4-047838-c06",
-          "http_status": 409,
-          "outcome": "REFUSED",
-          "code": "STALE_OPTION",
-          "appointment_id": null,
-          "message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged.",
-          "next_option": {
-            "dock": "D1",
-            "start": "2026-08-04T14:00:00+05:30",
-            "end": "2026-08-04T14:45:00+05:30",
-            "local": "14:00\u201314:45"
-          },
-          "latency_ms": 52.2
+          "correlation_id": "race-4-cff007-c06",
+          "http_status": 200,
+          "outcome": "CONFIRMED",
+          "code": null,
+          "appointment_id": "APT-RT-663ae22c4e",
+          "message": "Confirmed: D2, 14:00\u201314:45 today. Your earlier booking APT-SYN-06 is released.",
+          "next_option": null,
+          "latency_ms": 26.4
         },
         {
           "client_no": 7,
           "driver": "DRV-SYN-07",
           "shipment_id": "SHP-SYN-07",
-          "correlation_id": "race-4-047838-c07",
+          "correlation_id": "race-4-cff007-c07",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -1039,13 +1034,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 35.5
+          "latency_ms": 44.3
         },
         {
           "client_no": 8,
           "driver": "DRV-SYN-08",
           "shipment_id": "SHP-SYN-08",
-          "correlation_id": "race-4-047838-c08",
+          "correlation_id": "race-4-cff007-c08",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -1057,13 +1052,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 48.7
+          "latency_ms": 50.2
         },
         {
           "client_no": 9,
           "driver": "DRV-SYN-09",
           "shipment_id": "SHP-SYN-09",
-          "correlation_id": "race-4-047838-c09",
+          "correlation_id": "race-4-cff007-c09",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -1075,20 +1070,25 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 38.4
+          "latency_ms": 57.0
         },
         {
           "client_no": 10,
           "driver": "DRV-SYN-10",
           "shipment_id": "SHP-SYN-10",
-          "correlation_id": "race-4-047838-c10",
-          "http_status": 200,
-          "outcome": "CONFIRMED",
-          "code": null,
-          "appointment_id": "APT-RT-85730af4b7",
-          "message": "Confirmed: D2, 14:00\u201314:45 today. Your earlier booking APT-SYN-10 is released.",
-          "next_option": null,
-          "latency_ms": 22.1
+          "correlation_id": "race-4-cff007-c10",
+          "http_status": 409,
+          "outcome": "REFUSED",
+          "code": "STALE_OPTION",
+          "appointment_id": null,
+          "message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged.",
+          "next_option": {
+            "dock": "D1",
+            "start": "2026-08-04T14:00:00+05:30",
+            "end": "2026-08-04T14:45:00+05:30",
+            "local": "14:00\u201314:45"
+          },
+          "latency_ms": 41.0
         }
       ],
       "post_run_sql": {
@@ -1100,9 +1100,9 @@
         },
         "active_claims_on_target": [
           {
-            "shipment_id": "SHP-SYN-10",
+            "shipment_id": "SHP-SYN-06",
             "kind": "APPOINTMENT",
-            "appointment_id": "APT-RT-85730af4b7"
+            "appointment_id": "APT-RT-663ae22c4e"
           }
         ],
         "originals": [
@@ -1143,10 +1143,10 @@
           },
           {
             "appointment_id": "APT-SYN-06",
-            "status": "CONFIRMED",
-            "is_current": true,
-            "superseded_by": null,
-            "claim_active": true
+            "status": "CANCELLED",
+            "is_current": false,
+            "superseded_by": "APT-RT-663ae22c4e",
+            "claim_active": false
           },
           {
             "appointment_id": "APT-SYN-07",
@@ -1171,16 +1171,16 @@
           },
           {
             "appointment_id": "APT-SYN-10",
-            "status": "CANCELLED",
-            "is_current": false,
-            "superseded_by": "APT-RT-85730af4b7",
-            "claim_active": false
+            "status": "CONFIRMED",
+            "is_current": true,
+            "superseded_by": null,
+            "claim_active": true
           }
         ],
         "confirm_notifications": [
           {
-            "shipment_id": "SHP-SYN-10",
-            "dedupe_key": "CONFIRMED:APT-RT-85730af4b7"
+            "shipment_id": "SHP-SYN-06",
+            "dedupe_key": "CONFIRMED:APT-RT-663ae22c4e"
           }
         ],
         "barrier_arrivals": 10,
@@ -1194,9 +1194,9 @@
     },
     {
       "run": 5,
-      "run_id": "race-5-74cbb6",
+      "run_id": "race-5-2c0829",
       "target_slot": "SLOT-JAI-021",
-      "at": "2026-11-29T20:32:35",
+      "at": "2026-11-29T20:51:10",
       "passed": true,
       "checks": {
         "all_10_responded": true,
@@ -1217,25 +1217,20 @@
           "client_no": 1,
           "driver": "DRV-SYN-01",
           "shipment_id": "SHP-SYN-01",
-          "correlation_id": "race-5-74cbb6-c01",
-          "http_status": 409,
-          "outcome": "REFUSED",
-          "code": "STALE_OPTION",
-          "appointment_id": null,
-          "message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged.",
-          "next_option": {
-            "dock": "D1",
-            "start": "2026-08-04T14:00:00+05:30",
-            "end": "2026-08-04T14:45:00+05:30",
-            "local": "14:00\u201314:45"
-          },
-          "latency_ms": 32.8
+          "correlation_id": "race-5-2c0829-c01",
+          "http_status": 200,
+          "outcome": "CONFIRMED",
+          "code": null,
+          "appointment_id": "APT-RT-c08a0053aa",
+          "message": "Confirmed: D2, 14:00\u201314:45 today. Your earlier booking APT-SYN-01 is released.",
+          "next_option": null,
+          "latency_ms": 26.1
         },
         {
           "client_no": 2,
           "driver": "DRV-SYN-02",
           "shipment_id": "SHP-SYN-02",
-          "correlation_id": "race-5-74cbb6-c02",
+          "correlation_id": "race-5-2c0829-c02",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -1247,13 +1242,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 42.0
+          "latency_ms": 30.0
         },
         {
           "client_no": 3,
           "driver": "DRV-SYN-03",
           "shipment_id": "SHP-SYN-03",
-          "correlation_id": "race-5-74cbb6-c03",
+          "correlation_id": "race-5-2c0829-c03",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -1265,13 +1260,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 28.6
+          "latency_ms": 43.6
         },
         {
           "client_no": 4,
           "driver": "DRV-SYN-04",
           "shipment_id": "SHP-SYN-04",
-          "correlation_id": "race-5-74cbb6-c04",
+          "correlation_id": "race-5-2c0829-c04",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -1283,26 +1278,31 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 54.9
+          "latency_ms": 46.3
         },
         {
           "client_no": 5,
           "driver": "DRV-SYN-05",
           "shipment_id": "SHP-SYN-05",
-          "correlation_id": "race-5-74cbb6-c05",
-          "http_status": 200,
-          "outcome": "CONFIRMED",
-          "code": null,
-          "appointment_id": "APT-RT-f12013f129",
-          "message": "Confirmed: D2, 14:00\u201314:45 today. Your earlier booking APT-SYN-05 is released.",
-          "next_option": null,
-          "latency_ms": 20.5
+          "correlation_id": "race-5-2c0829-c05",
+          "http_status": 409,
+          "outcome": "REFUSED",
+          "code": "STALE_OPTION",
+          "appointment_id": null,
+          "message": "The 14:00 window on D2 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged.",
+          "next_option": {
+            "dock": "D1",
+            "start": "2026-08-04T14:00:00+05:30",
+            "end": "2026-08-04T14:45:00+05:30",
+            "local": "14:00\u201314:45"
+          },
+          "latency_ms": 53.9
         },
         {
           "client_no": 6,
           "driver": "DRV-SYN-06",
           "shipment_id": "SHP-SYN-06",
-          "correlation_id": "race-5-74cbb6-c06",
+          "correlation_id": "race-5-2c0829-c06",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -1314,13 +1314,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 51.4
+          "latency_ms": 49.7
         },
         {
           "client_no": 7,
           "driver": "DRV-SYN-07",
           "shipment_id": "SHP-SYN-07",
-          "correlation_id": "race-5-74cbb6-c07",
+          "correlation_id": "race-5-2c0829-c07",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -1332,13 +1332,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 48.4
+          "latency_ms": 33.7
         },
         {
           "client_no": 8,
           "driver": "DRV-SYN-08",
           "shipment_id": "SHP-SYN-08",
-          "correlation_id": "race-5-74cbb6-c08",
+          "correlation_id": "race-5-2c0829-c08",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -1350,13 +1350,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 25.2
+          "latency_ms": 36.2
         },
         {
           "client_no": 9,
           "driver": "DRV-SYN-09",
           "shipment_id": "SHP-SYN-09",
-          "correlation_id": "race-5-74cbb6-c09",
+          "correlation_id": "race-5-2c0829-c09",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -1368,13 +1368,13 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 36.6
+          "latency_ms": 57.3
         },
         {
           "client_no": 10,
           "driver": "DRV-SYN-10",
           "shipment_id": "SHP-SYN-10",
-          "correlation_id": "race-5-74cbb6-c10",
+          "correlation_id": "race-5-2c0829-c10",
           "http_status": 409,
           "outcome": "REFUSED",
           "code": "STALE_OPTION",
@@ -1386,7 +1386,7 @@
             "end": "2026-08-04T14:45:00+05:30",
             "local": "14:00\u201314:45"
           },
-          "latency_ms": 45.8
+          "latency_ms": 40.2
         }
       ],
       "post_run_sql": {
@@ -1398,18 +1398,18 @@
         },
         "active_claims_on_target": [
           {
-            "shipment_id": "SHP-SYN-05",
+            "shipment_id": "SHP-SYN-01",
             "kind": "APPOINTMENT",
-            "appointment_id": "APT-RT-f12013f129"
+            "appointment_id": "APT-RT-c08a0053aa"
           }
         ],
         "originals": [
           {
             "appointment_id": "APT-SYN-01",
-            "status": "CONFIRMED",
-            "is_current": true,
-            "superseded_by": null,
-            "claim_active": true
+            "status": "CANCELLED",
+            "is_current": false,
+            "superseded_by": "APT-RT-c08a0053aa",
+            "claim_active": false
           },
           {
             "appointment_id": "APT-SYN-02",
@@ -1434,10 +1434,10 @@
           },
           {
             "appointment_id": "APT-SYN-05",
-            "status": "CANCELLED",
-            "is_current": false,
-            "superseded_by": "APT-RT-f12013f129",
-            "claim_active": false
+            "status": "CONFIRMED",
+            "is_current": true,
+            "superseded_by": null,
+            "claim_active": true
           },
           {
             "appointment_id": "APT-SYN-06",
@@ -1477,8 +1477,8 @@
         ],
         "confirm_notifications": [
           {
-            "shipment_id": "SHP-SYN-05",
-            "dedupe_key": "CONFIRMED:APT-RT-f12013f129"
+            "shipment_id": "SHP-SYN-01",
+            "dedupe_key": "CONFIRMED:APT-RT-c08a0053aa"
           }
         ],
         "barrier_arrivals": 10,

@@ -72,3 +72,43 @@ def test_cases_integrity_and_docs_for_staff_only(db, server):
     for p in ("/api/coordinator/docs", "/api/coordinator/docs/decisions", "/api/coordinator/facilities/FAC-JAI-01/cases",
               "/api/coordinator/facilities/FAC-JAI-01/integrity"):
         assert drv.get(p).status_code == 403, p
+
+
+def test_reviewer_reads_everything_and_changes_nothing(db, server):
+    """Brief §6: reviewers explore without altering other reviewers' cases — one central rule refuses their writes."""
+    fixture.build("morning")
+    coord = client("coord:FAC-JAI-01")
+    cid = client("driver:DRV006").post("/api/chat/conversations", json={"shipment_id": "SHP1006"}).json()["conversation_id"]
+    case = client("driver:DRV006").post(f"/api/chat/conversations/{cid}/actions", json={"action": "ask_coordinator"},
+                                        headers={"Idempotency-Key": str(uuid.uuid4())}).json()
+    case_id = db.execute("SELECT case_id FROM ops.cases WHERE shipment_id = 'SHP1006' AND status <> 'RESOLVED'").fetchone()[0]
+    rv = client("reviewer")
+    for fid in ("FAC-JAI-01", "FAC-GGN-01"):                      # every facility, every staff read
+        for p in ("board", "cases", "integrity", "plan", "conversations", "setup", "shipments"):
+            path = f"/api/admin/facilities/{fid}/{p}" if p in ("setup", "shipments") else f"/api/coordinator/facilities/{fid}/{p}"
+            assert rv.get(path).status_code == 200, path
+    assert rv.get(f"/api/coordinator/cases/{case_id}").status_code == 200
+    assert rv.get(f"/api/coordinator/conversations/{cid}").json()["driver"]["phone"].startswith("••••")
+    assert all(d["phone"] is None or d["phone"].startswith("••••") for d in rv.get("/api/admin/drivers").json()["drivers"])
+    assert rv.get("/api/coordinator/docs/decisions").status_code == 200
+
+    slot = _board(coord)["slots"][-1]["slot_id"]
+    quote = coord.post("/api/driver/trips/SHP1006/options", json={}).json()["options"][0]["quote_id"]
+    before = {t: db.execute(f"SELECT count(*) FROM ops.{t}").fetchone()[0] for t in ("audit_log", "quotes", "holds", "cases", "chat_turns", "drivers", "outages")}
+    writes = [("post", f"/api/coordinator/facilities/FAC-JAI-01/slots/{slot}/check", {"shipment_id": "SHP1006"}),
+              ("post", f"/api/driver/quotes/{quote}/select", {"commit": True}),
+              ("post", "/api/chat/conversations", {"shipment_id": "SHP1006"}),
+              ("post", f"/api/chat/conversations/{cid}/messages", {"text": "hello"}),
+              ("post", f"/api/coordinator/cases/{case_id}/take-over", {}),
+              ("post", f"/api/coordinator/cases/{case_id}/message", {"text": "hi"}),
+              ("post", f"/api/coordinator/cases/{case_id}/resolve", {"text": "done here"}),
+              ("post", "/api/admin/drivers", {"display_name": "Test Person", "phone": "+919999999999"}),
+              ("post", "/api/admin/outages", {"dock_id": "DOCK-JAI-D1", "start": "2026-08-04T10:00:00+05:30", "end": "2026-08-04T11:00:00+05:30", "reason": "dock check", "kind": "BREAKDOWN"}),
+              ("post", "/api/demo/clock/advance", {"minutes": 5}),
+              ("put", "/api/admin/facilities/FAC-JAI-01/hours", {"first_slot": "06:00", "last_slot_start": "21:00", "slot_minutes": 60})]
+    for method, path, body in writes:
+        r = getattr(rv, method)(path, json=body, headers={"Idempotency-Key": str(uuid.uuid4())})
+        assert r.status_code == 403 and r.json()["code"] == "READ_ONLY", (path, r.status_code, r.text)
+    after = {t: db.execute(f"SELECT count(*) FROM ops.{t}").fetchone()[0] for t in before}
+    assert after == before
+    assert_invariants(db)

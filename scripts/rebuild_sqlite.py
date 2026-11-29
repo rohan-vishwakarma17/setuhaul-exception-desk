@@ -92,8 +92,12 @@ def main() -> int:
     for line in (INPUTS / "MANIFEST.sha256").read_text().splitlines():
         digest, rel = line.split(maxsplit=1)
         manifest[rel] = digest
-    mismatches = {rel: "changed" for rel, d in manifest.items() if sha256(ROOT / rel) != d}
-    check("official inputs unchanged (sha256)", not mismatches, mismatches or f"{len(manifest)} files verified")
+    required = {SQL_DUMP.resolve(), SHIPPED_DB.resolve()}
+    absent = [rel for rel in manifest if not (ROOT / rel).exists()]       # CI receives only the files the build needs
+    mismatches = {rel: "changed" for rel, d in manifest.items() if (ROOT / rel).exists() and sha256(ROOT / rel) != d}
+    mismatches.update({rel: "missing (required)" for rel in absent if (ROOT / rel).resolve() in required})
+    check("official inputs unchanged (sha256)", not mismatches,
+          mismatches or f"{len(manifest) - len(absent)} files verified" + (f"; {len(absent)} not present (not needed to build)" if absent else ""))
 
     # 2. Rebuild from SQL dump
     BUILD_DIR.mkdir(parents=True, exist_ok=True)

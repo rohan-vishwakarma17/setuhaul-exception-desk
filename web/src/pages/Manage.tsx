@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, idemKey, session } from "../api";
+import { useFacility } from "../lib/facility";
 
 type Tab = "shipments" | "drivers" | "vehicles" | "facility";
 const STEP_LABEL: Record<string, string> = { GATE_IN: "Gate in", DOCK_IN: "Dock in", UNLOAD_START: "Unload start", UNLOAD_END: "Unload end", GATE_OUT: "Gate out" };
@@ -12,7 +13,7 @@ function localInput(d: Date) {
 export default function Manage() {
   const me = session()!.me;
   const [tab, setTab] = useState<Tab>("shipments");
-  const [fid, setFid] = useState(me.facility_id ?? "FAC-JAI-01");
+  const [fid, setFid] = useFacility();          // follows the facility chosen in the header
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -34,7 +35,7 @@ export default function Manage() {
             {t[0].toUpperCase() + t.slice(1)}
           </button>
         ))}
-        {me.role === "DEMO_ADMIN" && (
+        {(me.role === "DEMO_ADMIN" || me.role === "REVIEWER") && (
           <select aria-label="Facility" value={fid} onChange={(e) => setFid(e.target.value)}>
             <option value="FAC-JAI-01">Jaipur DC</option><option value="FAC-GGN-01">Gurugram</option>
           </select>

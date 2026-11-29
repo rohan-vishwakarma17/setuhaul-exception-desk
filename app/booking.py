@@ -104,8 +104,21 @@ def driver_shipment(conn, ctx: Ctx, sid: str, *, allow_closed=False, lock=False)
     return s
 
 
+def redact_contact(ctx: Ctx, d: dict | None) -> dict | None:
+    """Reviewers see that a driver has a phone/e-mail, not the value."""
+    if d and ctx.principal["role"] == "REVIEWER":
+        d = {**d}
+        if d.get("phone"):
+            d["phone"] = "•••• " + str(d["phone"])[-2:]
+        if d.get("email"):
+            d["email"] = "(hidden for reviewers)"
+    return d
+
+
 def facility_scope(ctx: Ctx, facility_id: str, roles: tuple[str, ...]) -> None:
     p = ctx.principal
+    if p["role"] == "REVIEWER" and "COORDINATOR" in roles:
+        return          # read-only, every facility; the API refuses any write from a reviewer (api.ctx)
     if p["role"] not in roles or (p["role"] != "DEMO_ADMIN" and p["facility_id"] != facility_id):
         raise DomainError("FORBIDDEN", 403, "Not authorised for this facility")
 

@@ -261,6 +261,8 @@
   .legacy .note.ok { color: var(--signal-open); } .legacy .note.err { color: var(--destructive); }
   .legacy .facility-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
   .legacy .warehouse { display: grid; gap: .75rem; }
+  /* read-only reviewers: data stays visible, every control that writes is removed */
+  .legacy.readonly form, .legacy.readonly details, .legacy.readonly button:not(.tab) { display: none; }
   .legacy .sandbox-banner { background: var(--signal-pending); border: 1px dashed var(--signal-pending-foreground); padding: .6rem .8rem; color: var(--signal-pending-foreground); }
 }
 

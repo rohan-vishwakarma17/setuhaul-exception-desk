@@ -180,7 +180,7 @@ def _conv(conn, ctx: Ctx, cid: str, lock=False) -> dict:
     p = ctx.principal
     if c and p["role"] == "DRIVER" and c["principal_id"] == p["principal_id"]:
         return c
-    if c and p["role"] in ("COORDINATOR", "DEMO_ADMIN") and c["shipment_id"]:
+    if c and p["role"] in ("COORDINATOR", "DEMO_ADMIN", "REVIEWER") and c["shipment_id"]:
         s = one(conn, "SELECT destination_facility_id FROM ops.shipments WHERE shipment_id = %s", c["shipment_id"])
         booking.facility_scope(ctx, s["destination_facility_id"], ("COORDINATOR", "DEMO_ADMIN"))
         return c
@@ -290,7 +290,7 @@ def staff_view(conn, ctx: Ctx, cid: str) -> dict:
     case = one(conn, "SELECT * FROM ops.cases WHERE shipment_id = %s ORDER BY created_scenario DESC LIMIT 1", c["shipment_id"]) if c["shipment_id"] else None
     d = one(conn, "SELECT driver_id, display_name, phone FROM ops.drivers WHERE driver_id = %s", c["driver_id"])
     return {"conversation_id": cid, "status": c["status"], "facility_id": c["facility_id"], "shipment_id": c["shipment_id"],
-            "driver": d, "state": c["state"], "turns": turns, "case": case and cases.case_view(case),
+            "driver": booking.redact_contact(ctx, d), "state": c["state"], "turns": turns, "case": case and cases.case_view(case),
             "model_calls": c["model_calls"], "tool_calls": c["tool_calls"]}
 
 

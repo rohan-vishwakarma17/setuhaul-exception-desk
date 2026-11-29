@@ -31,13 +31,18 @@ jobs:
       - uses: actions/setup-python@v5
         if: env.HAS_INPUTS == 'true'
         with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        if: env.HAS_INPUTS == 'true'
+        with: { node-version: "22" }
       - name: Restore inputs, start Postgres 16, run everything
         if: env.HAS_INPUTS == 'true'
         env:
           INPUTS: ${{ secrets.SETUHAUL_INPUTS_TGZ_B64 }}
           LLM_PROVIDER: none
         run: |
-          echo "$INPUTS" | base64 -d | tar -xz -C inputs
+          # secret = base64 of `tar -cJ` of the SQL dump, the shipped .db and MANIFEST.sha256 (the PDF etc. are not needed)
+          mkdir -p inputs && echo "$INPUTS" | base64 -d | tar -xJ -C inputs
+          (cd web && npm ci && npm run build)
           sudo apt-get update -q && sudo apt-get install -yq postgresql-16 >/dev/null
           export PATH=/usr/lib/postgresql/16/bin:$PATH
           python -m venv .venv && .venv/bin/pip install -q -r requirements.lock

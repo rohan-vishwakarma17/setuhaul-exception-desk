@@ -57,7 +57,7 @@ function App() {
     hash.startsWith("#/escalations") || hash.startsWith("#/desk") ? <Escalations />
     : hash.startsWith("#/conversations") ? <Conversations />
     : hash.startsWith("#/scheduler") ? <Scheduler />
-    : hash.startsWith("#/manage") ? <div className="legacy"><Manage /></div>
+    : hash.startsWith("#/manage") ? <div className={s.me.role === "REVIEWER" ? "legacy readonly" : "legacy"}><Manage /></div>
     : hash.startsWith("#/phases") ? <Phases />
     : <ControlTower />;
   return <StaffShell hash={hash}><Suspense fallback={<Loading />}>{page}</Suspense></StaffShell>;

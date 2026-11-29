@@ -1,7 +1,9 @@
 # Submission index — SetuHaul driver exception desk
 
 Live: **driver app** https://setuhaul-exception-desk.vercel.app/driver (phone + code) · **coordinator portal**
-https://setuhaul-exception-desk.vercel.app (email). Demo accounts are shared privately (they expose academy dummy data).
+https://setuhaul-exception-desk.vercel.app (email). Demo accounts are shared privately (they expose academy dummy data);
+reviewers get a **read-only** login that can open every page and facility but cannot change anything.
+**Final pass against the page-9 rubric, measures and boundaries: [docs/13](docs/13_rubric_map.md).**
 Everything below was produced by running the system; ✅ = verified by a real execution, ⚠️ = partial, ❌ = not done.
 
 ## The deliverables (brief §6)
@@ -25,7 +27,7 @@ Everything below was produced by running the system; ✅ = verified by a real ex
 | M3 One journey | SHP1006 live (hosted, phone login), SHP1015 escalation, coordinator action visible to the driver | ✅ |
 | M4 Break and evaluate | scenarios 14/14, connected demo, metrics ([docs/10](docs/10_evaluation.md)), drills 4/4, load run, browser smoke local 5/5 + hosted 6/6, 10 failure→fix→regression examples | ✅ |
 | M5 Package | one-command startup, pinned deps, migrations, deploy guide, README, diagrams ([architecture](docs/architecture.md)), screenshots, readout, this index | ✅ |
-| M5 CI | [.github/workflows/ci.yml](.github/workflows/ci.yml) — UI build + Python checks always; full DB suite when the private inputs are provided as a secret | ⚠️ defined, not yet run on GitHub (no remote) |
+| M5 CI | [.github/workflows/ci.yml](.github/workflows/ci.yml) on a private GitHub repository — UI build + Python checks, then the full database suite, race and scenarios on a fresh Ubuntu runner (inputs from an encrypted secret) | ⏳ first run pending |
 | M5 clean checkout | reproduced from a fresh clone (see [docs/12](docs/12_reproduction.md)) | ✅ |
 
 ## Measured results (sample sizes in [docs/10](docs/10_evaluation.md))
@@ -38,7 +40,8 @@ errors; priority violations 3 → 0 vs FCFS in the disruption replay; drills 4/4
 - ❌ Gate-in → dock-in wait after rescheduling: unmeasured (no dock-in events for rebooked trucks in the snapshot).
 - ❌ Coordinator minutes saved: no measured manual baseline.
 - ⚠️ LLM quality: 6-conversation sample on a free model; replies ~20–60 s; occasional extra tool call.
-- ⚠️ Names in non-Latin scripts are not masked before model calls.
+- ⚠️ PII masking covers Indian scripts (known names by consonant skeleton; "my name is" cues in 11 languages), tested on
+  8 regional examples with 0 false positives on 8 ordinary messages; unknown names without a cue are still not caught.
 - ⚠️ Phone login uses Supabase test numbers; real SMS needs a paid provider.
 - ⚠️ Source-data redistribution permission unconfirmed: the academy inputs are git-ignored and the hosted data is behind
   sign-in; screenshots in `docs/screenshots/` show dummy data — share only after permission.
