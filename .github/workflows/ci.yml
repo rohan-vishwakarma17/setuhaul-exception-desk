@@ -1,0 +1,47 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  build:
+    # Always: UI type-check + build, Python syntax, and an import check of the whole app (no database needed)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: cd web && npm ci && npm run build
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.lock
+      - run: python -m compileall -q app scripts tests audit
+      - run: LLM_PROVIDER=none python -c "import app.api, app.live, app.admin, app.conversation, scripts.evaluate" 
+
+  full-suite:
+    # Full integration suite + race on a real PostgreSQL 16, only when the private academy inputs are provided as an
+    # encrypted secret (they are git-ignored until redistribution permission is confirmed).
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      HAS_INPUTS: ${{ secrets.SETUHAUL_INPUTS_TGZ_B64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip without inputs
+        if: env.HAS_INPUTS != 'true'
+        run: echo "SETUHAUL_INPUTS_TGZ_B64 not set — full suite skipped (inputs are private)."
+      - uses: actions/setup-python@v5
+        if: env.HAS_INPUTS == 'true'
+        with: { python-version: "3.12" }
+      - name: Restore inputs, start Postgres 16, run everything
+        if: env.HAS_INPUTS == 'true'
+        env:
+          INPUTS: ${{ secrets.SETUHAUL_INPUTS_TGZ_B64 }}
+          LLM_PROVIDER: none
+        run: |
+          echo "$INPUTS" | base64 -d | tar -xz -C inputs
+          sudo apt-get update -q && sudo apt-get install -yq postgresql-16 >/dev/null
+          export PATH=/usr/lib/postgresql/16/bin:$PATH
+          python -m venv .venv && .venv/bin/pip install -q -r requirements.lock
+          scripts/pg_local.sh start
+          make test
+          make race
+          make scenarios

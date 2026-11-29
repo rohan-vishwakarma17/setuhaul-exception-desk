@@ -1,12 +1,12 @@
 {
-  "generated_at_utc": "2026-11-29T14:05:35+00:00",
+  "generated_at_utc": "2026-11-29T14:10:46+00:00",
   "seed_sha256": "cdf96c15960e241e9588b2e2d5a6fd2ebc26c616c31220fee39cc252944131fe",
   "all_pass": true,
   "checks": [
     {
       "check": "import action",
       "pass": true,
-      "detail": "noop (same seed already imported)"
+      "detail": "loaded"
     },
     {
       "check": "18 tables: row counts and normalised content equal SQLite",
