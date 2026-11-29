@@ -1,6 +1,9 @@
 # 13 · Final pass — the page-9 rubric, measures and boundaries mapped to evidence
 
-The brief's last instruction: *"map each rubric dimension on page 9 to evidence and mark every unverified item."*
+The authority is the official project brief (PDF, `inputs/…Project_Brief.pdf`). Page 9, "How your work is judged", has two
+parts: measures ("what your system does") and a rubric ("how well you reasoned"), plus the boundaries. This page maps each
+of them to evidence and marks every unverified item (§13.1–13.3). §13.4 covers extra release checks from the Claude Code build
+prompt, which go beyond the PDF.
 Status keys: ✅ verified by a real execution · ⚠️ partial or small sample · ❌ unmeasured / not done. Every link points at
 the generated evidence or the code and test that produce it.
 
@@ -41,7 +44,7 @@ Not claimed: coordinator minutes saved (no measured manual baseline); outcomes w
 | **A person approves or takes over:** driver safety, penalties/compensation/customer commitments, no feasible slot, contradictory data / regulated loads / emergencies | case triggers with owner + due time (`app/cases.py`); emergency → fixed safety text + case; displacing a confirmed truck is never automatic; no-show needs a coordinator's confirmation | ✅ SHP1015, SHP1018 scenarios, `test_worker_cases.py` |
 | **Out of scope:** national network optimisation, carrier selection/rates, autonomous safety decisions, customs/hazmat/legal, commercial penalty approval | not built; the assistant hands these to a person | ✅ by construction |
 
-## 13.4 Section 6 release checks and remaining items
+## 13.4 Additional release checks (from the build prompt, beyond the PDF)
 
 | Item | Evidence | Status |
 |---|---|---|
@@ -54,10 +57,18 @@ Not claimed: coordinator minutes saved (no measured manual baseline); outcomes w
 | Scoped demo reset | `POST /api/demo/reset` — demo admin only and disabled unless `SETUHAUL_ENABLE_DEMO_RESET=1`; it rebuilds the whole scenario fixture, not one reviewer's slice. Reviewers never need it: they are read-only (next row), so nobody's visit changes another reviewer's cases | ⚠️ not per-reviewer |
 | Reviewer can explore without altering others' cases | read-only REVIEWER role: every staff page, both facilities; one central rule refuses every non-GET; contact details masked; `test_reviewer_reads_everything_and_changes_nothing` (11 write attempts → 403, table counts unchanged); hosted reviewer login created with `scripts/reviewer_account.py` (credentials private) | ✅ |
 | CI | [.github/workflows/ci.yml](../.github/workflows/ci.yml) on a private GitHub repository: UI build + Python checks, and the full database suite + race + scenarios from a fresh Ubuntu runner (inputs supplied as an encrypted secret) | ✅ run `46278308991` green (111 + 13 + 14/14) |
-| Source-data redistribution permission | not confirmed: academy inputs git-ignored, hosted data behind sign-in, repository private | ⚠️ waiting on the academy |
+| Data kept private | build-prompt rule: publish academy material only with permission or a synthetic seed. Academy inputs are git-ignored, the hosted data is behind sign-in and the repository is private, so nothing is published | ✅ (applies only if the project is made public) |
 
-## 13.5 Deviations from the brief (chosen, recorded in docs/03)
+## 13.5 Deviations from the project brief
 
-1. Hosting on Vercel + Supabase instead of one container — no always-on worker; due work runs on requests and a daily job.
-2. OpenRouter free models instead of a free-tier Gemini model — same narrow gateway, zero-spend guard, model ID in env.
-3. The hosted demo uses the academy snapshot behind sign-in (read-only reviewer access) rather than a public synthetic seed.
+None. The PDF gives the SQLite snapshot and asks for the six hand-ins plus the optional scheduling tool. It names no host,
+container, model provider or demo-data policy.
+
+Implementation choices that differ from the Claude Code build prompt (not from the PDF), recorded in docs/03:
+
+1. Vercel + Supabase hosting instead of one container. There is no always-on worker; due work runs on ordinary requests and
+   a daily job.
+2. OpenRouter free models instead of a free-tier Gemini model: the same narrow gateway, zero-spend guard and model ID set
+   in the environment.
+3. The demo runs on the academy snapshot behind sign-in, which the PDF expects. Before any public release, the build prompt
+   asks for the academy's permission or a synthetic seed.

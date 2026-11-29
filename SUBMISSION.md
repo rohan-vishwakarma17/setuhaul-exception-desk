@@ -43,6 +43,8 @@ errors; priority violations 3 → 0 vs FCFS in the disruption replay; drills 4/4
 - ⚠️ PII masking covers Indian scripts (known names by consonant skeleton; "my name is" cues in 11 languages), tested on
   8 regional examples with 0 false positives on 8 ordinary messages; unknown names without a cue are still not caught.
 - ⚠️ Phone login uses Supabase test numbers; real SMS needs a paid provider.
-- ⚠️ Source-data redistribution permission unconfirmed: the academy inputs are git-ignored and the hosted data is behind
-  sign-in; screenshots in `docs/screenshots/` show dummy data — share only after permission.
-- ⚠️ Hosting deviates from the brief's single container (Vercel + Supabase): no always-on worker (recorded in docs/03).
+- ℹ️ Academy data stays private (inputs git-ignored, hosted data behind sign-in, private repository). The PDF expects
+  the snapshot to be used; making the project public would first need the academy's permission or a synthetic seed. The
+  screenshots in `docs/screenshots/` show the snapshot.
+- ℹ️ Hosting on Vercel + Supabase (not a requirement of the PDF; differs from the build prompt's single container): there
+  is no always-on worker (recorded in docs/03).
