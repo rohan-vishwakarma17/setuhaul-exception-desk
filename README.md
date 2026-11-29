@@ -79,7 +79,7 @@ Then write something like *"tyre puncture near Shahpura, around 90 minutes late,
 Hindi, Hinglish or another language, compare the options and tap *Choose*.
 
 **As a coordinator.** Sign in to the [portal](https://setuhaul-exception-desk.vercel.app) with the read-only reviewer
-account: `setuhaul.reviewer@example.com` / `REVIEWER_PASSWORD`. You can open every page for both facilities; anything
+account: `setuhaul.reviewer@example.com` / `tyaL14zagFybaugYuGCtn8jc`. You can open every page for both facilities; anything
 that would change data is disabled and refused by the server.
 
 1. **Driver chats**: the conversation you just had, with the ETA, limits and booking the backend recorded from it.
