@@ -2,9 +2,9 @@
 
 Verified twice on 29 Nov 2026, from a fresh clone with only the academy's input files added and no `.env`:
 
-- **macOS** (Homebrew PostgreSQL 16, Python 3.12, Node 22): `make test` 111 passed, `make race` 13 passed,
-  `make scenarios` 14/14 - 26 s wall time, isolated Postgres on `PGPORT=54339`.
-- **Ubuntu 24.04 GitHub Actions runner** (GitHub Actions run `46278308991`): UI build, then 111 passed, race 13
+- **macOS** (Homebrew PostgreSQL 16, Python 3.12, Node 22): `make test` 117 passed, `make race` 13 passed,
+  `make scenarios` 14/14 - 36 s wall time, isolated Postgres on `PGPORT=54339`.
+- **Ubuntu 24.04 GitHub Actions runner** (GitHub Actions run `46284412128`): UI build, then 117 passed, race 13
   passed, scenarios 14/14. The runner receives only the SQL dump, the shipped `.db` and `MANIFEST.sha256` (an encrypted
   secret); the input check reports the other official files as not present instead of failing.
 
@@ -12,7 +12,7 @@ Verified twice on 29 Nov 2026, from a fresh clone with only the academy's input 
 git clone <repo> setuhaul && cd setuhaul
 cp /path/to/official/inputs/* inputs/          # the five files from the FDE Academy challenge pack
 make setup                                     # venv + pinned deps + Chromium for browser tests + local Postgres
-make test                                      # → 111 passed (4-worker API + Postgres, no model needed)
+make test                                      # → 117 passed (4-worker API + Postgres, no model needed)
 make race                                      # → 13 passed; integrity report regenerated
 make scenarios                                 # → 14/14 scenarios passed
 ```

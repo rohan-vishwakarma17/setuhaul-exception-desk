@@ -55,7 +55,7 @@ Not claimed: coordinator minutes saved (no measured manual baseline); outcomes w
 | Concurrency, worker restart | race + drills (worker SIGKILL: no lost or doubled batch) | done |
 | Scoped demo reset | `POST /api/demo/reset` - demo admin only and disabled unless `SETUHAUL_ENABLE_DEMO_RESET=1`; it rebuilds the whole scenario fixture, not one reviewer's slice. Reviewers never need it: they are read-only (next row), so nobody's visit changes another reviewer's cases | partial: not per reviewer |
 | Reviewer can explore without altering others' cases | read-only REVIEWER role: every staff page, both facilities; one central rule refuses every non-GET; contact details masked; `test_reviewer_reads_everything_and_changes_nothing` (11 write attempts → 403, table counts unchanged); hosted reviewer login created with `scripts/reviewer_account.py` (credentials private) | done |
-| CI | [.github/workflows/ci.yml](../.github/workflows/ci.yml) on GitHub: UI build + Python checks, and the full database suite + race + scenarios from a fresh Ubuntu runner (inputs supplied as an encrypted secret) | done run `46278308991` green (at the time 111 tests + race 13 + scenarios 14/14; the suite is now 117) |
+| CI | [.github/workflows/ci.yml](../.github/workflows/ci.yml) on GitHub: UI build + Python checks, and the full database suite + race + scenarios from a fresh Ubuntu runner (inputs supplied as an encrypted secret) | done run `46284412128` green: 117 tests + race 13 + scenarios 14/14 |
 | Data sharing | the academy has given permission to share the snapshot and work built on it; the raw input files stay out of the repository and are imported by `make dev` | done |
 
 ## 13.5 Deviations from the project brief
