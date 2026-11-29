@@ -134,7 +134,8 @@ def hosted(run: Run):
         run.check("hosted coordinator: email sign-in → exceptions board", lambda: (
             staff.goto(HOSTED + "/"), staff.locator("#em").fill(env["SUPABASE_TEST_EMAIL"]), staff.locator("#pw").fill(env["SUPABASE_TEST_PASSWORD"]),
             staff.get_by_role("button", name="Sign in").click(), expect(staff.get_by_text("Exceptions")).to_be_visible(timeout=30000),
-            staff.wait_for_timeout(2500), run.shot(staff, "coordinator-board")))
+            expect(staff.get_by_text("Loading…")).to_have_count(0, timeout=60000), staff.wait_for_timeout(1000),
+            run.shot(staff, "coordinator-board")))
         run.check("hosted coordinator: Driver chats shows the driver's chat", lambda: (
             staff.get_by_role("link", name="Driver chats").click(),
             expect(staff.get_by_text("Arjun Das").first).to_be_visible(timeout=30000), staff.get_by_text("Arjun Das").first.click(),

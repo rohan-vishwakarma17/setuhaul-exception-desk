@@ -1,26 +1,26 @@
 {
   "target": "hosted",
-  "ran_at_utc": "2026-11-29T14:07:01+00:00",
+  "ran_at_utc": "2026-11-29T14:13:29+00:00",
   "checks": [
     {
       "check": "hosted /driver: phone + code sign-in (Supabase test number)",
       "pass": true,
-      "s": 15.8
+      "s": 4.6
     },
     {
       "check": "hosted driver chat: live model replies",
       "pass": true,
-      "s": 18.6
+      "s": 11.2
     },
     {
       "check": "hosted coordinator: email sign-in \u2192 exceptions board",
       "pass": true,
-      "s": 7.0
+      "s": 4.2
     },
     {
       "check": "hosted coordinator: Driver chats shows the driver's chat",
       "pass": true,
-      "s": 5.9
+      "s": 0.8
     },
     {
       "check": "hosted coordinator: Manage",
@@ -30,7 +30,7 @@
     {
       "check": "driver account refused on the coordinator portal",
       "pass": true,
-      "s": 0.5
+      "s": 0.4
     }
   ],
   "screenshots": [

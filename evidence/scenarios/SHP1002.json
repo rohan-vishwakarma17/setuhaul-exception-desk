@@ -4,7 +4,7 @@
   "fixture": "batch0955 (09:55)",
   "entry_point": "HTTP API",
   "result": "PASS",
-  "ran_at_utc": "2026-11-29T14:05:37+00:00",
+  "ran_at_utc": "2026-11-29T14:15:31+00:00",
   "checks": [
     {
       "check": "SHP1002 shown as in-progress fixed work",

@@ -4,7 +4,7 @@
   "fixture": "morning → 12:25 → 12:30",
   "entry_point": "HTTP API (demo clock) + worker + coordinator action",
   "result": "PASS",
-  "ran_at_utc": "2026-11-29T14:05:38+00:00",
+  "ran_at_utc": "2026-11-29T14:15:32+00:00",
   "checks": [
     {
       "check": "grace is facility-local (JAI 30, GGN 20)",
@@ -56,7 +56,7 @@
     },
     "claim_at_12_30": "ACTIVE",
     "case": {
-      "case_id": "CASE-9CF96C",
+      "case_id": "CASE-B41462",
       "trigger": "NO_SHOW_SUSPECTED",
       "owner_principal": "coord:FAC-JAI-01",
       "status": "OPEN",
@@ -66,7 +66,7 @@
     "driver_message": "We haven't seen your truck at the gate for your 12:00 booking. Your slot is still held for now; a coordinator will contact you. Reply here if you are on the way.",
     "other_facility_http": 403,
     "confirm": {
-      "case_id": "CASE-9CF96C",
+      "case_id": "CASE-B41462",
       "status": "RESOLVED",
       "trigger": "NO_SHOW_SUSPECTED",
       "owner_role": "FACILITY_COORDINATOR",

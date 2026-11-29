@@ -28,5 +28,8 @@
       "path": "/api/cron/daily",
       "schedule": "35 18 * * *"
     }
+  ],
+  "regions": [
+    "hnd1"
   ]
 }

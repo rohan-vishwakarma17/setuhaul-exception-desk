@@ -1,6 +1,6 @@
 # Scheduler before/after replay (decision 8)
 
-Generated 2026-11-29T14:05:38+00:00 by `tests/test_scheduler_replay.py`. Same facility, same feasibility function, injected clock. Planning creates no booking (checked: 0 appointments/holds added).
+Generated 2026-11-29T14:15:33+00:00 by `tests/test_scheduler_replay.py`. Same facility, same feasibility function, injected clock. Planning creates no booking (checked: 0 appointments/holds added).
 
 | | Before (08:25) | After (09:36) |
 |---|---|---|

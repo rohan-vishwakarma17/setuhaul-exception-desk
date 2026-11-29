@@ -144,7 +144,13 @@ def flag_no_shows(conn, now) -> list[str]:
                           AND s.current_status NOT IN ('CANCELLED','COMPLETED','IN_DOCK')
                           AND NOT EXISTS (SELECT 1 FROM ops.checkins k WHERE k.shipment_id = a.shipment_id
                                           AND k.gate_in_ts IS NOT NULL AND k.gate_in_ts <= %s)
-                        ORDER BY lower(a.service) FOR UPDATE OF a SKIP LOCKED""", now, now)
+                          -- a truck that has told us it is late is late, not a no-show (it is already flagged at risk)
+                          AND NOT EXISTS (SELECT 1 FROM ops.eta_events e WHERE e.shipment_id = a.shipment_id AND e.source_kind <> 'PLAN'
+                                          AND e.recorded_ts <= %s AND COALESCE(e.eta_end, e.eta_start) > lower(a.service))
+                          -- live mode: the snapshot's trucks have no arrival records after its 09:36 story moment, so their
+                          -- absence is unobserved, not evidence; only bookings made at runtime are watched
+                          AND (a.provenance = 'RUNTIME' OR (SELECT mode FROM ops.clock WHERE id = 1) = 'SCENARIO')
+                        ORDER BY lower(a.service) FOR UPDATE OF a SKIP LOCKED""", now, now, now)
     flagged = []
     for a in due:
         reason = (f"no gate-in by {hm(a['starts_at'] + timedelta(minutes=a['no_show_grace_min']))} "

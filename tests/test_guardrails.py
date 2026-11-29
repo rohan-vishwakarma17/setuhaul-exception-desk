@@ -160,3 +160,11 @@ def test_late_by_n_asks_only_when_there_are_two_bases(pool, db, server):
     two_bases = chat(pool, db, "driver:DRV013", "SHP1013", [("I am late by 45 minutes.", script())])           # plan 10:00, pending 11:00
     res = q(db, "SELECT tool_trace FROM ops.chat_turns WHERE conversation_id = %s AND role = 'ASSISTANT'", two_bases)[0]["tool_trace"][1]["result"]
     assert res["recorded"] is False and res["needs_clarification"] == "DELAY_BASIS"
+
+
+def test_a_truck_that_reported_a_delay_is_not_flagged_as_no_show(pool, db, server):
+    """Found on the hosted board: SHP1006 (ETA 11:20 declared) was flagged 'no show suspected' for its 10:00 slot."""
+    fixture.build("morning")
+    client("admin").post("/api/demo/clock/advance", json={"minutes": 60})            # 10:36: past 10:00 + 30 min grace
+    assert q(db, "SELECT no_show_suspected_at FROM ops.appointments WHERE appointment_id = 'APT1006'")[0]["no_show_suspected_at"] is None
+    assert not q(db, "SELECT 1 FROM ops.cases WHERE shipment_id = 'SHP1006' AND trigger = 'NO_SHOW_SUSPECTED'")

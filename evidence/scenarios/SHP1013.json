@@ -4,7 +4,7 @@
   "fixture": "morning",
   "entry_point": "conversation engine (REPLAY)",
   "result": "PASS",
-  "ran_at_utc": "2026-11-29T14:05:37+00:00",
+  "ran_at_utc": "2026-11-29T14:15:31+00:00",
   "checks": [
     {
       "check": "unclear delay is not recorded",
@@ -76,7 +76,7 @@
       "basis": "time stated by driver",
       "recorded": true,
       "confidence": "HIGH",
-      "eta_event_id": "ETA-RT-c713e280c9",
+      "eta_event_id": "ETA-RT-429e6f5b4e",
       "range_end_local": null,
       "expected_arrival_local": "11:00",
       "current_appointment_local": "11:00–12:00",
