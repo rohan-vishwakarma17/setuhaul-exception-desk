@@ -1,0 +1,80 @@
+{
+  "scenario": "THR001_THR009",
+  "title": "Messaging retry: one request, one case, one reply",
+  "fixture": "morning",
+  "entry_point": "seed import + conversation engine (REPLAY)",
+  "result": "PASS",
+  "ran_at_utc": "2026-11-29T11:31:23+00:00",
+  "checks": [
+    {
+      "check": "seed: EXC009 kept as DUPLICATE, not a second open request",
+      "pass": true
+    },
+    {
+      "check": "seed: exactly one non-duplicate request for SHP1006",
+      "pass": true
+    },
+    {
+      "check": "board shows SHP1006 at most once",
+      "pass": true
+    },
+    {
+      "check": "runtime: resend did not call the model",
+      "pass": true
+    },
+    {
+      "check": "runtime: one driver turn and one reply stored",
+      "pass": true
+    },
+    {
+      "check": "runtime: response marks the resend",
+      "pass": true
+    }
+  ],
+  "facts": {
+    "requests": [
+      {
+        "request_id": "EXC001",
+        "state": "OPEN"
+      },
+      {
+        "request_id": "EXC009",
+        "state": "DUPLICATE"
+      }
+    ],
+    "board_items_for_SHP1006": [
+      {
+        "kind": "AT_RISK",
+        "appointment_id": "APT1006",
+        "shipment_id": "SHP1006",
+        "dock_code": "D4",
+        "at_risk_reason": "declared ETA 11:20 is after the booked window",
+        "quarantine_reason": null,
+        "priority_code": "HIGH",
+        "start_local": "10:00"
+      }
+    ],
+    "transcript": [
+      {
+        "role": "DRIVER",
+        "mode": "DRIVER",
+        "text": "Traffic after Shahpura. Reaching around 11:20. Any slot after 12?",
+        "tools": null,
+        "guard": null
+      },
+      {
+        "role": "ASSISTANT",
+        "mode": "REPLAY",
+        "text": "Is 11:20 your arrival at the gate?",
+        "tools": [
+          "get_trip_context"
+        ],
+        "guard": null
+      }
+    ],
+    "resend_response": {
+      "replayed": true,
+      "duplicate_of_turn": 1
+    }
+  }
+}

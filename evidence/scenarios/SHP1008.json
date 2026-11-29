@@ -1,0 +1,43 @@
+{
+  "scenario": "SHP1008",
+  "title": "Cancelled shipment: status only, no capacity held, no booking commands",
+  "fixture": "morning",
+  "entry_point": "HTTP API",
+  "result": "PASS",
+  "ran_at_utc": "2026-11-29T11:31:23+00:00",
+  "checks": [
+    {
+      "check": "status says cancelled and closed",
+      "pass": true
+    },
+    {
+      "check": "booking commands refused with TRIP_CLOSED",
+      "pass": true
+    },
+    {
+      "check": "cancelled booking holds no active claim",
+      "pass": true
+    },
+    {
+      "check": "nothing changed",
+      "pass": true
+    }
+  ],
+  "facts": {
+    "status": {
+      "shipment_id": "SHP1008",
+      "trip_status": "CANCELLED",
+      "appointment": null,
+      "message": "This trip is closed. Contact dispatch before travelling."
+    },
+    "options_http": 409,
+    "options_body": {
+      "code": "TRIP_CLOSED",
+      "message": "This trip is cancelled; no booking changes are possible",
+      "detail": {
+        "status": "CANCELLED"
+      }
+    },
+    "apt1008_claims": []
+  }
+}

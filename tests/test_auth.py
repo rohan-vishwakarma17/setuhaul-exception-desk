@@ -43,6 +43,20 @@ def test_linked_supabase_user_gets_role(supabase, db):
     assert auth.verify(db, f"Bearer {token()}")["driver_id"] == "DRV006"
 
 
+def test_relinking_or_unlinking_takes_effect_on_the_next_request(supabase, db):
+    """Found on the hosted site: the role was copied at first sign-in and never re-read."""
+    db.execute("""INSERT INTO meta.auth_links VALUES ('rohan+driver@example.com', 'driver:DRV006')
+                  ON CONFLICT (email) DO UPDATE SET template_principal_id = 'driver:DRV006'""")
+    assert auth.verify(db, f"Bearer {token()}")["driver_id"] == "DRV006"
+    db.execute("UPDATE meta.auth_links SET template_principal_id = 'coord:FAC-JAI-01' WHERE email = 'rohan+driver@example.com'")
+    p = auth.verify(db, f"Bearer {token()}")
+    assert (p["role"], p["facility_id"], p["driver_id"]) == ("COORDINATOR", "FAC-JAI-01", None)
+    db.execute("DELETE FROM meta.auth_links WHERE email = 'rohan+driver@example.com'")
+    with pytest.raises(DomainError) as e:
+        auth.verify(db, f"Bearer {token()}")
+    assert e.value.http == 403
+
+
 def test_unlinked_supabase_user_is_forbidden(supabase, db):
     with pytest.raises(DomainError) as e:
         auth.verify(db, f"Bearer {token(email='someone@else.example')}")

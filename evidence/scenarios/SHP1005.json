@@ -1,0 +1,83 @@
+{
+  "scenario": "SHP1005",
+  "title": "Assigned dock broke down (D3 09:15–13:00): at risk, kept until the driver chooses",
+  "fixture": "morning",
+  "entry_point": "HTTP API",
+  "result": "PASS",
+  "ran_at_utc": "2026-11-29T11:31:23+00:00",
+  "checks": [
+    {
+      "check": "APT1005 flagged at risk for the outage",
+      "pass": true
+    },
+    {
+      "check": "APT1005 kept (not silently cancelled)",
+      "pass": true
+    },
+    {
+      "check": "no D3 option inside the breakdown",
+      "pass": true
+    },
+    {
+      "check": "options exist after the breakdown",
+      "pass": true
+    }
+  ],
+  "facts": {
+    "apt1005": {
+      "status": "CONFIRMED",
+      "is_current": true,
+      "at_risk_reason": "dock outage overlaps this booking"
+    },
+    "offered": [
+      "D2 13:00–14:15",
+      "D4 13:00–14:15",
+      "D2 14:00–15:15",
+      "D4 14:00–15:15"
+    ],
+    "blocked_sample": [
+      {
+        "dock": "D2",
+        "local": "10:00",
+        "reasons": [
+          "INTERVAL_FREE"
+        ]
+      },
+      {
+        "dock": "D4",
+        "local": "10:00",
+        "reasons": [
+          "INTERVAL_FREE"
+        ]
+      },
+      {
+        "dock": "D2",
+        "local": "11:00",
+        "reasons": [
+          "INTERVAL_FREE"
+        ]
+      },
+      {
+        "dock": "D4",
+        "local": "11:00",
+        "reasons": [
+          "INTERVAL_FREE"
+        ]
+      },
+      {
+        "dock": "D4",
+        "local": "12:00",
+        "reasons": [
+          "INTERVAL_FREE"
+        ]
+      },
+      {
+        "dock": "D2",
+        "local": "12:00",
+        "reasons": [
+          "INTERVAL_FREE"
+        ]
+      }
+    ]
+  }
+}

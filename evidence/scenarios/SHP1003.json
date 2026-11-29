@@ -1,0 +1,46 @@
+{
+  "scenario": "SHP1003",
+  "title": "Early at the gate: release from gate-in; no earlier dock exists, booking kept",
+  "fixture": "early0825 (08:25)",
+  "entry_point": "HTTP API",
+  "result": "PASS",
+  "ran_at_utc": "2026-11-29T11:31:23+00:00",
+  "checks": [
+    {
+      "check": "release from observed gate-in (08:20 + 15 min)",
+      "pass": true
+    },
+    {
+      "check": "nothing offered before the booked 09:00 (earlier slots started before release)",
+      "pass": true
+    },
+    {
+      "check": "early arrival does not jump the queue: booking APT1003 kept",
+      "pass": true
+    },
+    {
+      "check": "reading options changed nothing",
+      "pass": true
+    }
+  ],
+  "facts": {
+    "release": {
+      "ready_at": "2026-08-04T03:05:00+00:00",
+      "source": "GATE_OBSERVED",
+      "confidence": "HIGH",
+      "precision": "POINT",
+      "ref": "checkins.gate_in_ts"
+    },
+    "offered": [
+      "D4 09:00–09:45",
+      "D2 10:00–10:45",
+      "D1 11:00–11:45",
+      "D2 11:00–11:45"
+    ],
+    "current": {
+      "appointment_id": "APT1003",
+      "status": "CONFIRMED",
+      "local": "09:00–10:00"
+    }
+  }
+}

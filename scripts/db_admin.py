@@ -15,7 +15,7 @@ import psycopg
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from app.settings import settings  # noqa: E402
+from app.settings import pg_kwargs, settings  # noqa: E402
 
 DBNAME = os.environ.get("SETUHAUL_DB", "setuhaul")
 SERVER_URL = settings.admin_database_url.rsplit("/", 1)[0] + "/postgres"
@@ -34,7 +34,7 @@ def drop() -> None:
 
 
 def migrate() -> None:
-    with psycopg.connect(settings.admin_database_url, autocommit=True) as c:
+    with psycopg.connect(settings.admin_database_url, autocommit=True, **pg_kwargs(settings.admin_database_url)) as c:
         c.execute("CREATE SCHEMA IF NOT EXISTS meta")
         c.execute("CREATE TABLE IF NOT EXISTS meta.schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())")
         done = {r[0] for r in c.execute("SELECT name FROM meta.schema_migrations")}

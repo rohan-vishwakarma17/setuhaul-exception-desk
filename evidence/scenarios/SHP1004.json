@@ -1,0 +1,74 @@
+{
+  "scenario": "SHP1004",
+  "title": "In the yard after the slot started: release from gate-in, not the stale ETA; hold, never confirm unverified",
+  "fixture": "morning",
+  "entry_point": "HTTP API",
+  "result": "PASS",
+  "ran_at_utc": "2026-11-29T11:31:23+00:00",
+  "checks": [
+    {
+      "check": "release from gate-in 09:25 + 15 = 09:40 (declared ETA 09:20 ignored)",
+      "pass": true
+    },
+    {
+      "check": "every option starts at or after 09:40",
+      "pass": true
+    },
+    {
+      "check": "selection held the window (claim active) but did not confirm",
+      "pass": true
+    },
+    {
+      "check": "unverified gross weight named as the blocker",
+      "pass": true
+    },
+    {
+      "check": "old booking APT1004 kept as current",
+      "pass": true
+    },
+    {
+      "check": "no confirmation notification sent",
+      "pass": true
+    }
+  ],
+  "facts": {
+    "release": {
+      "ready_at": "2026-08-04T04:10:00+00:00",
+      "source": "GATE_OBSERVED",
+      "confidence": "HIGH",
+      "precision": "POINT",
+      "ref": "checkins.gate_in_ts"
+    },
+    "offered": [
+      "D2 10:00–11:00",
+      "D1 11:00–12:00",
+      "D1 13:00–14:00"
+    ],
+    "select": {
+      "hold_id": "H-2b7e2b416f",
+      "dock": "D2",
+      "start": "2026-08-04T10:00:00+05:30",
+      "end": "2026-08-04T11:00:00+05:30",
+      "local": "10:00–11:00",
+      "checked_at": "2026-08-04T04:06:00+00:00",
+      "outcome": "HELD",
+      "expires_at": "2026-08-04T04:11:00+00:00",
+      "needs": [
+        "GROSS_WEIGHT"
+      ],
+      "message": "Held D2 10:00–11:00 for you until 09:41. Before it can be confirmed we need: GROSS_WEIGHT."
+    },
+    "old_appointment": {
+      "status": "CONFIRMED",
+      "is_current": true,
+      "superseded_by": null
+    },
+    "booking_confirmed_notifications": 0,
+    "invariants": {
+      "overlapping_active_claims": 0,
+      "shipments_with_multiple_current_active": 0,
+      "active_claims_without_live_owner": 0,
+      "live_appointment_without_claim": 0
+    }
+  }
+}

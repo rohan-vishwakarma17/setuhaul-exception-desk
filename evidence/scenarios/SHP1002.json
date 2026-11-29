@@ -1,0 +1,56 @@
+{
+  "scenario": "SHP1002",
+  "title": "Unload overrun: fixed work protected with a conservative end",
+  "fixture": "batch0955 (09:55)",
+  "entry_point": "HTTP API",
+  "result": "PASS",
+  "ran_at_utc": "2026-11-29T11:31:23+00:00",
+  "checks": [
+    {
+      "check": "SHP1002 shown as in-progress fixed work",
+      "pass": true
+    },
+    {
+      "check": "D2 10:00 refused as IN_PROGRESS_PROTECTED (09:55 + 10 min buffer > 10:00)",
+      "pass": true
+    },
+    {
+      "check": "no D2 option overlaps the conservative end",
+      "pass": true
+    },
+    {
+      "check": "APT1002 untouched (IN_PROGRESS)",
+      "pass": true
+    }
+  ],
+  "facts": {
+    "in_progress": [
+      {
+        "dock_id": "DOCK-JAI-D2",
+        "shipment_id": "SHP1002",
+        "s": "08:05"
+      }
+    ],
+    "d2_10_00_verdict": [
+      {
+        "dock": "D2",
+        "local": "10:00",
+        "reasons": [
+          "IN_PROGRESS_PROTECTED"
+        ]
+      }
+    ],
+    "offered": [
+      "D1 13:00–14:00",
+      "D2 13:00–14:00",
+      "D3 13:00–14:00",
+      "D4 13:00–14:00"
+    ],
+    "apt1002": [
+      {
+        "status": "IN_PROGRESS",
+        "is_current": true
+      }
+    ]
+  }
+}

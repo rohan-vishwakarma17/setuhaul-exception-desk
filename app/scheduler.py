@@ -16,6 +16,7 @@ from datetime import timedelta
 
 from psycopg.types.range import Range
 
+from app.booking import clock_now
 from app.feasibility import Constraints, Snapshot, hm
 
 WEIGHT = {4: 8, 3: 4, 2: 2, 1: 1}
@@ -40,7 +41,7 @@ def effective_priority(rank: int, waited_min: float) -> int:
 
 def plan(conn, fid: str, policy: str, shipment_ids: list[str] | None = None, what_if_outages: list[tuple] = ()) -> dict:
     with conn.transaction(force_rollback=True):       # read-only by construction: nothing a plan does is kept
-        clock = conn.execute("SELECT scenario_now FROM ops.clock").fetchone()[0]
+        clock = clock_now(conn)
         for i, (dock_id, start, end) in enumerate(what_if_outages):   # controlled disruption, rolled back with the plan
             conn.execute("INSERT INTO ops.outages VALUES (%s,%s,'WHAT_IF',%s,'what-if disruption',%s,'WHAT_IF')",
                          (f"WHATIF-{i}", dock_id, Range(start, end, "[)"), clock))

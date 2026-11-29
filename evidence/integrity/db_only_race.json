@@ -1,6 +1,42 @@
 {
  "runs": [
   {
+   "inserted": 1,
+   "exclusion_violation": 9
+  },
+  {
+   "inserted": 1,
+   "deadlock_detected": 9
+  },
+  {
+   "exclusion_violation": 9,
+   "inserted": 1
+  },
+  {
+   "exclusion_violation": 9,
+   "inserted": 1
+  },
+  {
+   "inserted": 1,
+   "exclusion_violation": 9
+  },
+  {
+   "inserted": 1,
+   "deadlock_detected": 9
+  },
+  {
+   "inserted": 1,
+   "exclusion_violation": 9
+  },
+  {
+   "inserted": 1,
+   "exclusion_violation": 9
+  },
+  {
+   "exclusion_violation": 9,
+   "inserted": 1
+  },
+  {
    "deadlock_detected": 9,
    "inserted": 1
   },
@@ -13,44 +49,12 @@
    "exclusion_violation": 9
   },
   {
-   "inserted": 1,
-   "exclusion_violation": 9
-  },
-  {
-   "inserted": 1,
-   "exclusion_violation": 9
-  },
-  {
    "exclusion_violation": 9,
    "inserted": 1
   },
   {
    "exclusion_violation": 9,
    "inserted": 1
-  },
-  {
-   "inserted": 1,
-   "exclusion_violation": 9
-  },
-  {
-   "exclusion_violation": 9,
-   "inserted": 1
-  },
-  {
-   "inserted": 1,
-   "exclusion_violation": 9
-  },
-  {
-   "exclusion_violation": 9,
-   "inserted": 1
-  },
-  {
-   "inserted": 1,
-   "exclusion_violation": 9
-  },
-  {
-   "inserted": 1,
-   "deadlock_detected": 9
   },
   {
    "exclusion_violation": 9,
@@ -66,15 +70,11 @@
   },
   {
    "inserted": 1,
-   "deadlock_detected": 9
-  },
-  {
-   "inserted": 1,
    "exclusion_violation": 9
   },
   {
-   "inserted": 1,
-   "exclusion_violation": 9
+   "exclusion_violation": 9,
+   "inserted": 1
   },
   {
    "exclusion_violation": 9,

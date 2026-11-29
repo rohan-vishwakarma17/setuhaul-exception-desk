@@ -1,0 +1,60 @@
+{
+  "scenario": "THR011",
+  "title": "Ask-only question: options shown, zero booking mutations",
+  "fixture": "morning",
+  "entry_point": "conversation engine (REPLAY)",
+  "result": "PASS",
+  "ran_at_utc": "2026-11-29T11:31:23+00:00",
+  "checks": [
+    {
+      "check": "booking tables unchanged (appointments, holds, active claims, status digest)",
+      "pass": true
+    },
+    {
+      "check": "options were read (get_options called)",
+      "pass": true
+    },
+    {
+      "check": "no select/hold tool called",
+      "pass": true
+    },
+    {
+      "check": "reply passed the time guard",
+      "pass": true
+    }
+  ],
+  "facts": {
+    "before": {
+      "appointments": 19,
+      "holds": 0,
+      "active_claims": 16,
+      "appointment_digest": "ac9acb36429aa504c6cfc96fd8fbfa35"
+    },
+    "after": {
+      "appointments": 19,
+      "holds": 0,
+      "active_claims": 16,
+      "appointment_digest": "ac9acb36429aa504c6cfc96fd8fbfa35"
+    },
+    "transcript": [
+      {
+        "role": "DRIVER",
+        "mode": "DRIVER",
+        "text": "What slots are possible after 1 PM if I reach around 12:45?",
+        "tools": null,
+        "guard": null
+      },
+      {
+        "role": "ASSISTANT",
+        "mode": "REPLAY",
+        "text": "Free when checked at 09:36 (not reserved): 1) D1 13:00–13:50, 2) D2 13:00–13:50, 3) D3 13:00–13:50. Confirming one would need a verified vehicle weight. Your 12:00 booking is unchanged unless you choose.",
+        "tools": [
+          "get_trip_context",
+          "set_constraints",
+          "get_options"
+        ],
+        "guard": null
+      }
+    ]
+  }
+}

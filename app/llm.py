@@ -206,9 +206,18 @@ class OpenRouterAdapter:
         return parts
 
 
+class NoModelAdapter:
+    mode, provider, model, available = "LIVE", "none", None, False
+
+    def generate(self, system, contents, tools):
+        raise ModelUnavailable("NO_CREDENTIALS", "LLM_PROVIDER=none")
+
+
 def default_adapter():
     """LLM_PROVIDER=openrouter|gemini; otherwise OpenRouter when its key is set, else Gemini."""
     choice = os.environ.get("LLM_PROVIDER", "").lower()
+    if choice == "none":                       # tests / keyless runs: always the honest degraded path, never a live call
+        return NoModelAdapter()
     if choice == "gemini" or (not choice and not os.environ.get("OPENROUTER_API_KEY")):
         return GeminiAdapter()
     return OpenRouterAdapter()

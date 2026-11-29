@@ -12,4 +12,8 @@ CREATE TABLE ops.requests (
     source_ref text NOT NULL,
     provenance text NOT NULL
 );
+-- the role is created in 020; on a brand-new server (e.g. hosted) it does not exist yet at this point
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'setuhaul_app') THEN CREATE ROLE setuhaul_app LOGIN PASSWORD 'local-dev-only'; END IF;
+END $$;
 GRANT SELECT, INSERT, UPDATE ON ops.requests TO setuhaul_app;

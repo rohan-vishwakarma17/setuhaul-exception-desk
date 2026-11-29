@@ -1,7 +1,7 @@
 PY ?= python3
 VENV := .venv/bin/python
 
-.PHONY: setup rebuild audit traces m1 pg db import fixture serve web test race report m2 conversations smoke m3 clean
+.PHONY: setup rebuild audit traces m1 pg db import fixture serve web test race report m2 conversations smoke m3 scenarios clean
 
 ## One-time: Python 3.12 venv with pinned dependencies, local Postgres cluster
 setup:
@@ -63,11 +63,16 @@ m2: m1 test report
 conversations: pg
 	$(VENV) scripts/run_conversations.py
 
-## Live Gemini smoke test; PENDING (exit 2) until GEMINI_API_KEY/GEMINI_MODEL are in .env
+## Live model smoke test (OpenRouter :free, or Gemini); PENDING (exit 2) until a key is in .env
 smoke: pg
 	-$(VENV) scripts/live_smoke.py
 
 m3: web test conversations smoke
+
+## Milestone 4: the 14 mandated replayable scenarios -> evidence/scenarios/*.json + index.md
+scenarios: pg
+	$(VENV) -m pytest -q tests/test_scenarios.py
+	$(VENV) scripts/scenario_index.py
 
 clean:
 	rm -rf data/build

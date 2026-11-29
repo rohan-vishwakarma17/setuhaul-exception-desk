@@ -16,13 +16,14 @@ from datetime import datetime, timedelta, timezone
 import psycopg
 from psycopg.types.range import Range
 
-from app.settings import settings
+from app.settings import pg_kwargs, settings
 
 IST = timezone(timedelta(hours=5, minutes=30))
 ACTIVE = ("PENDING_CONFIRMATION", "CONFIRMED", "IN_PROGRESS")
 PRIORITY_RANK = {"CRITICAL": 4, "HIGH": 3, "NORMAL": 2, "LOW": 1}
 
 FIXTURES = {
+    "early0825": datetime(2026, 8, 4, 8, 25, tzinfo=IST), # SHP1003 at the gate 40 min early (MSG012, EXC007)
     "msg001": datetime(2026, 8, 4, 9, 34, tzinfo=IST),    # MSG001 arrives
     "morning": datetime(2026, 8, 4, 9, 36, tzinfo=IST),   # after ETA006 and the MSG015 retry
     "batch0955": datetime(2026, 8, 4, 9, 55, tzinfo=IST), # four delayed trucks compete; APT1014A pending
@@ -67,16 +68,25 @@ class Builder:
         self.c.execute("INSERT INTO ops.clock (id, scenario_now, fixture) VALUES (1, %s, %s)", (clock, self.name))
         self.c.execute("""INSERT INTO ops.facilities SELECT facility_id, facility_name, timezone, open_time, close_time, 'SEED'
                           FROM source.facilities""")
+        # Slot generation settings read from the seed's own published slots (first start, last start, usual length).
+        self.c.execute("""UPDATE ops.facilities f SET first_slot = x.first, last_slot_start = x.last, slot_minutes = x.mins
+                          FROM (SELECT facility_id, min((slot_start_ts AT TIME ZONE 'Asia/Kolkata')::time) AS first,
+                                       max((slot_start_ts AT TIME ZONE 'Asia/Kolkata')::time) AS last,
+                                       mode() WITHIN GROUP (ORDER BY extract(epoch FROM slot_end_ts - slot_start_ts) / 60)::int AS mins
+                                FROM source.appointment_slots GROUP BY facility_id) x WHERE x.facility_id = f.facility_id""")
         rules = {(r["facility_id"], r["rule_type"]): r["rule_value"] for r in self.rows(
             "SELECT facility_id, rule_type, rule_value FROM source.facility_rules WHERE active_flag = 1")}
         for fid, p in POLICY.items():
             last = rules.get((fid, "LAST_NEW_START_TIME"))
             heavy = rules.get((fid, "HEAVY_DOCK_REQUIRED_KG"))
+            grace = rules.get((fid, "NO_SHOW_GRACE_MIN"))      # facility-local: JAI RULE002 30, GGN RULE006 20
             self.c.execute("""INSERT INTO ops.facility_policy (facility_id, authority, gate_to_dock_min, exit_allowance_min,
-                              hold_ttl_min, warehouse_window_min, last_new_start, last_start_inclusive, heavy_threshold_kg, provenance)
-                              VALUES (%s,%s,%s,%s,%s,%s,%s,true,%s,%s)""",
+                              hold_ttl_min, warehouse_window_min, last_new_start, last_start_inclusive, heavy_threshold_kg,
+                              no_show_grace_min, no_show_watch_from, provenance)
+                              VALUES (%s,%s,%s,%s,%s,%s,%s,true,%s,%s,%s,%s)""",
                            (fid, p["authority"], p["gate_to_dock_min"], p["exit_allowance_min"], p["hold_ttl_min"],
-                            p["warehouse_window_min"], last, int(heavy) if heavy else None, p["provenance"]))
+                            p["warehouse_window_min"], last, int(heavy) if heavy else None, int(grace) if grace else None,
+                            self.clock, p["provenance"]))
             self.c.execute("INSERT INTO ops.facility_version (facility_id) VALUES (%s)", (fid,))
         self.c.execute("""INSERT INTO ops.docks SELECT dock_id, facility_id, dock_code, dock_type, supports_refrigerated = 1,
                           max_vehicle_weight_kg, 'SEED' FROM source.docks""")
@@ -246,6 +256,15 @@ class Builder:
             arrived = self.c.execute("SELECT 1 FROM ops.checkins WHERE shipment_id = %s", (r["shipment_id"],)).fetchone()
             if eta and not arrived and eta[0] >= r["en"]:
                 self.at_risk(r["appointment_id"], f"declared ETA {eta[0].astimezone(IST):%H:%M} is after the booked window")
+        # No-show grace already past at the build clock: the snapshot's check-ins may simply end earlier, so this is
+        # recorded as unobserved, never inferred as a no-show (the worker watches only expiries after this clock).
+        for r in self.rows("""SELECT a.appointment_id, lower(a.service) AS st, p.no_show_grace_min AS g FROM ops.appointments a
+                              JOIN ops.facility_policy p USING (facility_id)
+                              WHERE a.is_current AND a.status = 'CONFIRMED' AND p.no_show_grace_min IS NOT NULL
+                                AND lower(a.service) + p.no_show_grace_min * interval '1 minute' <= %s
+                                AND NOT EXISTS (SELECT 1 FROM ops.checkins k WHERE k.shipment_id = a.shipment_id)""", self.clock):
+            self.log("UNOBSERVED", "appointments", r["appointment_id"],
+                     f"no gate-in recorded by {(r['st'] + timedelta(minutes=r['g'])).astimezone(IST):%H:%M}; snapshot check-ins may end earlier — no-show not inferred")
 
     def flag_appt(self, appt: str, reason: str) -> None:
         self.c.execute("UPDATE ops.appointments SET quarantine_reason = concat_ws('; ', quarantine_reason, %s::text) WHERE appointment_id = %s", (reason, appt))
@@ -312,7 +331,7 @@ class Builder:
 
 def build(name: str = "morning", extras: tuple[str, ...] = (), clock: datetime | None = None) -> datetime:
     clock = clock or FIXTURES[name]
-    with psycopg.connect(settings.admin_database_url) as conn:
+    with psycopg.connect(settings.admin_database_url, **pg_kwargs(settings.admin_database_url)) as conn:
         with conn.transaction():
             b = Builder(conn, name, clock)
             b.reference()

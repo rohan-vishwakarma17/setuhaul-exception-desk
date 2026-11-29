@@ -1,0 +1,35 @@
+{
+  "scenario": "SHP1014",
+  "title": "21 t CRITICAL load pending on a 20 t dock: conflict flagged, never re-offered",
+  "fixture": "batch0955 (09:55)",
+  "entry_point": "HTTP API",
+  "result": "PASS",
+  "ran_at_utc": "2026-11-29T11:31:23+00:00",
+  "checks": [
+    {
+      "check": "legacy request kept and flagged, not deleted",
+      "pass": true
+    },
+    {
+      "check": "D1 (20 t) never offered",
+      "pass": true
+    },
+    {
+      "check": "compatible options exist",
+      "pass": true
+    }
+  ],
+  "facts": {
+    "apt1014a": {
+      "status": "PENDING_CONFIRMATION",
+      "is_current": true,
+      "quarantine_reason": "WEIGHT: 21000 kg cargo > dock limit 20000 kg (A06); SPILL: 75 min unload overruns the slot into another booking (A07)"
+    },
+    "offered": [
+      "D2 13:00–14:15",
+      "D4 13:00–14:15",
+      "D2 14:00–15:15",
+      "D4 14:00–15:15"
+    ]
+  }
+}

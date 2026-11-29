@@ -24,7 +24,7 @@ function StatusPill({ v }: { v: View }) {
   const a = v.trip?.appointment;
   if (!a) return <span className="pill">No booking</span>;
   if (a.at_risk) return <span className="pill pill-risk">At risk · {a.dock} {a.local}</span>;
-  return <span className="pill pill-ok">{a.status === "CONFIRMED" ? "Confirmed" : a.status} · {a.dock} {a.local}</span>;
+  return <span className="pill pill-ok">{a.status === "CONFIRMED" ? "Confirmed" : a.status} · {a.dock} {a.local}{a.day && a.day !== "today" ? ` ${a.day}` : ""}</span>;
 }
 
 export default function Driver() {
@@ -143,7 +143,7 @@ function CardView({ c, latest, disabled, onChoose, onAct }: { c: Card; latest: b
           {c.options.map((o: any) => (
             <li key={o.n} className="option">
               <span className="opt-n" aria-hidden>{o.n}</span>
-              <span className="opt-main"><strong>{o.dock}</strong> {o.local}{o.needs?.length ? <em className="needs"> · needs {o.needs.join(", ").toLowerCase().replace(/_/g, " ")}</em> : null}</span>
+              <span className="opt-main"><strong>{o.dock}</strong> {o.local}{o.day && o.day !== "today" ? ` · ${o.day}` : ""}{o.needs?.length ? <em className="needs"> · needs {o.needs.join(", ").toLowerCase().replace(/_/g, " ")}</em> : null}</span>
               {latest && <button onClick={() => onChoose(o.n)} disabled={disabled} aria-label={`Choose option ${o.n}: ${o.dock} ${o.local}`}>Choose</button>}
             </li>
           ))}

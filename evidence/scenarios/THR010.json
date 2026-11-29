@@ -1,0 +1,82 @@
+{
+  "scenario": "THR010",
+  "title": "Two candidate trips: ask which one, then bind and record",
+  "fixture": "morning",
+  "entry_point": "conversation engine (REPLAY)",
+  "result": "PASS",
+  "ran_at_utc": "2026-11-29T11:31:23+00:00",
+  "checks": [
+    {
+      "check": "turn 1 binds no trip",
+      "pass": true
+    },
+    {
+      "check": "turn 1 asks which trip",
+      "pass": true
+    },
+    {
+      "check": "turn 2 binds SHP1020",
+      "pass": true
+    },
+    {
+      "check": "ETA recorded as 18:45 for SHP1020",
+      "pass": true
+    },
+    {
+      "check": "SHP1004 (in yard) untouched",
+      "pass": true
+    }
+  ],
+  "facts": {
+    "transcript": [
+      {
+        "role": "DRIVER",
+        "mode": "DRIVER",
+        "text": "I will be late by 45 minutes.",
+        "tools": null,
+        "guard": null
+      },
+      {
+        "role": "ASSISTANT",
+        "mode": "REPLAY",
+        "text": "You have two trips today: ORD-260804-004 (already in the Jaipur yard) and ORD-260804-020. Which one is 45 minutes late?",
+        "tools": [
+          "get_trip_context"
+        ],
+        "guard": null
+      },
+      {
+        "role": "DRIVER",
+        "mode": "DRIVER",
+        "text": "the 020 one",
+        "tools": null,
+        "guard": null
+      },
+      {
+        "role": "ASSISTANT",
+        "mode": "REPLAY",
+        "text": "Noted for ORD-260804-020: about 18:45 against your 18:00–19:00 booking. Do you want me to look for a later window?",
+        "tools": [
+          "choose_trip",
+          "record_eta"
+        ],
+        "guard": null
+      }
+    ],
+    "bound_after_turn_1": null,
+    "bound_after_turn_2": "SHP1020",
+    "eta_state": {
+      "local": "18:45",
+      "end_local": null,
+      "precision": "POINT",
+      "confidence": "MEDIUM"
+    },
+    "shp1004_current": [
+      {
+        "appointment_id": "APT1004",
+        "status": "CONFIRMED",
+        "dock_id": "DOCK-JAI-D2"
+      }
+    ]
+  }
+}

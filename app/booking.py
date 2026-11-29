@@ -20,8 +20,8 @@ import psycopg
 from psycopg.types.json import Jsonb
 from psycopg.types.range import Range
 
-from app.feasibility import IST, Constraints, Snapshot, Verdict, hm
-from app.settings import settings
+from app.feasibility import IST, Constraints, Snapshot, Verdict, day_label, hm
+from app.settings import pg_kwargs, settings
 
 LIVE_HOLD = ("HELD", "AWAITING_WAREHOUSE")
 PHYSICAL = {"INTERVAL_FREE", "DOCK_OUTAGE", "IN_PROGRESS_PROTECTED", "SLOT_PUBLISHED"}
@@ -52,7 +52,8 @@ def one(conn, sql: str, *args) -> dict | None:
 
 
 def clock_now(conn) -> datetime:
-    return conn.execute("SELECT scenario_now FROM ops.clock WHERE id = 1").fetchone()[0]
+    """The one clock: LIVE = real time; SCENARIO = the injected clock used by tests and evidence replays."""
+    return conn.execute("SELECT CASE WHEN mode = 'LIVE' THEN now() ELSE scenario_now END FROM ops.clock WHERE id = 1").fetchone()[0]
 
 
 def audit(conn, ctx: Ctx, clock, action, entity, entity_id, outcome, detail=None) -> None:
@@ -81,6 +82,16 @@ def slot_view(v: Verdict | dict) -> dict:
 # ---------------------------------------------------------------------- authorisation (decision 2)
 def driver_shipment(conn, ctx: Ctx, sid: str, *, allow_closed=False, lock=False) -> dict:
     p = ctx.principal
+    if p["role"] in ("COORDINATOR", "DEMO_ADMIN"):
+        # staff act for trips at their own facility through the same service and rules (decision 12); audited as themselves
+        s = one(conn, "SELECT * FROM ops.shipments WHERE shipment_id = %s" + (" FOR UPDATE" if lock else ""), sid)
+        if not s:
+            raise DomainError("UNKNOWN_SHIPMENT", 404, "No such shipment")
+        facility_scope(ctx, s["destination_facility_id"], ("COORDINATOR", "DEMO_ADMIN"))
+        if not allow_closed and s["current_status"] in ("CANCELLED", "COMPLETED"):
+            raise DomainError("TRIP_CLOSED", 409, f"This trip is {s['current_status'].lower()}; no booking changes are possible",
+                              {"status": s["current_status"]})
+        return s
     if p["role"] != "DRIVER":
         raise DomainError("FORBIDDEN", 403, "Driver access only")
     s = one(conn, "SELECT * FROM ops.shipments WHERE shipment_id = %s" + (" FOR UPDATE" if lock else ""), sid)
@@ -128,7 +139,8 @@ def status(conn, ctx: Ctx, sid: str) -> dict:
     return {
         "shipment_id": sid, "trip_status": s["current_status"], "clock": now.isoformat(),
         "appointment": a and {"appointment_id": a["appointment_id"], "status": a["status"], "dock": a["dock_code"],
-                              "local": f"{hm(a['service'].lower)}–{hm(a['service'].upper)}", "at_risk": a["at_risk_reason"]},
+                              "local": f"{hm(a['service'].lower)}–{hm(a['service'].upper)}", "day": day_label(a["service"].lower, now),
+                              "at_risk": a["at_risk_reason"]},
         "pending": h and {"hold_id": h["hold_id"], "state": "EXPIRED" if h["expires_at"] <= now else h["state"],
                           "expires_at": h["expires_at"].isoformat(), "local": f"{hm(h['service'].lower)}–{hm(h['service'].upper)}"},
     }
@@ -166,7 +178,7 @@ def get_options(conn, ctx: Ctx, sid: str, cons: Constraints, limit: int = 3) -> 
             conn.execute("""INSERT INTO ops.quotes VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s, now())""",
                          (qid, sid, s["destination_facility_id"], v.dock_id, v.slot_id, Range(v.start, v.end, "[)"), now,
                           snap.version, Jsonb(cons.to_json()), Jsonb(v.to_json()), ctx.principal["principal_id"]))
-            options.append({"option": i, "quote_id": qid, **slot_view(v), "label": "available when checked",
+            options.append({"option": i, "quote_id": qid, **slot_view(v), "day": day_label(v.start, now), "label": "available when checked",
                             "checked_at": now.isoformat(), "committable": v.committable, "needs": v.unresolved()})
         current = snap.current_appt.get(sid)
         earliest = max([now, rel.release_at or now] + ([cons.earliest_start] if cons.earliest_start else []))
@@ -223,7 +235,7 @@ def _sweep(conn, clock, *, shipment_id=None, dock_id=None) -> list[str]:
 
 def _race_barrier(run_id: str, client: str, n: int, timeout_s: float = 20.0) -> None:
     """Test-only rendezvous at the claim boundary across processes (SETUHAUL_RACE_BARRIER=1)."""
-    with psycopg.connect(settings.database_url, autocommit=True) as c:
+    with psycopg.connect(settings.database_url, autocommit=True, **pg_kwargs(settings.database_url)) as c:
         c.execute("INSERT INTO ops.race_barrier (run_id, client) VALUES (%s,%s) ON CONFLICT DO NOTHING", (run_id, client))
         deadline = time.monotonic() + timeout_s
         while c.execute("SELECT count(*) FROM ops.race_barrier WHERE run_id = %s", (run_id,)).fetchone()[0] < n:
@@ -280,16 +292,17 @@ def _confirm(conn, ctx: Ctx, clock, hold: dict, snap: Snapshot) -> dict:
         raise DomainError("HOLD_CHANGED", 409, "That request changed while confirming; nothing was booked. Please check its status.")
     dock = snap.docks[hold["dock_id"]]["dock_code"]
     local = f"{hm(hold['service'].lower)}–{hm(hold['service'].upper)}"
+    day = day_label(hold["service"].lower, clock)
     outbox(conn, clock, "BOOKING_CONFIRMED", hold["facility_id"], sid, "DRIVER",
-           {"appointment_id": new_id, "text": f"Confirmed: {dock}, {local}."}, f"CONFIRMED:{new_id}")
+           {"appointment_id": new_id, "text": f"Confirmed: {dock}, {local} {day}."}, f"CONFIRMED:{new_id}")
     bump(conn, hold["facility_id"])
     from app.worker import enqueue_batch
     enqueue_batch(conn, hold["facility_id"], clock, f"CONFIRMED:{sid}")
     audit(conn, ctx, clock, "confirm", "appointment", new_id, "CONFIRMED",
           {"hold_id": hold["hold_id"], "replaced": old and old["appointment_id"], "dock": dock, "local": local})
     return {"outcome": "CONFIRMED", "appointment_id": new_id, "replaced_appointment_id": old and old["appointment_id"],
-            "dock": dock, "local": local, "start": hold["service"].lower.isoformat(), "end": hold["service"].upper.isoformat(),
-            "message": f"Confirmed: {dock}, {local} today."
+            "dock": dock, "local": local, "day": day, "start": hold["service"].lower.isoformat(), "end": hold["service"].upper.isoformat(),
+            "message": f"Confirmed: {dock}, {local} {day}."
                        + (f" Your earlier booking {old['appointment_id']} is released." if old else "")}
 
 
@@ -482,28 +495,37 @@ def add_outage(pool, ctx: Ctx, dock_id: str, start: datetime, end: datetime, rea
         if not d:
             raise DomainError("UNKNOWN_DOCK", 404, "No such dock")
         facility_scope(ctx, d["facility_id"], ("COORDINATOR", "DEMO_ADMIN"))
-        _lock_dock(conn, dock_id)
-        now = clock_now(conn)
-        oid = f"OUT-RT-{uuid.uuid4().hex[:8]}"
-        rng = Range(start, end, "[)")
-        conn.execute("INSERT INTO ops.outages VALUES (%s,%s,'BREAKDOWN',%s,%s,%s,'RUNTIME')", (oid, dock_id, rng, reason, now))
-        stale = rows(conn, """UPDATE ops.holds SET state = 'STALE', decided_at = %s, decided_by = 'system:outage'
-                              WHERE dock_id = %s AND state IN ('HELD','AWAITING_WAREHOUSE') AND service && %s RETURNING hold_id, shipment_id""",
-                     now, dock_id, rng)
-        for h in stale:
-            conn.execute("UPDATE ops.claims SET state = 'RELEASED', released_at = now() WHERE hold_id = %s AND state = 'ACTIVE'", (h["hold_id"],))
-            outbox(conn, now, "HOLD_STALE", d["facility_id"], h["shipment_id"], "DRIVER",
-                   {"hold_id": h["hold_id"], "text": f"{d['dock_code']} just became unavailable; please pick another window."}, f"STALE:{h['hold_id']}")
-        at_risk = rows(conn, """UPDATE ops.appointments SET at_risk_reason = concat_ws('; ', at_risk_reason, %s::text)
-                                WHERE dock_id = %s AND is_current AND status IN ('CONFIRMED','PENDING_CONFIRMATION') AND service && %s
-                                RETURNING appointment_id""", f"outage {oid}", dock_id, rng)
-        bump(conn, d["facility_id"])
-        from app.worker import enqueue_batch
-        enqueue_batch(conn, d["facility_id"], now, f"OUTAGE:{oid}")
-        audit(conn, ctx, now, "add_outage", "dock", dock_id, "RECORDED",
-              {"outage_id": oid, "stale_holds": [h["hold_id"] for h in stale], "at_risk": [a["appointment_id"] for a in at_risk]})
-        body = {"outage_id": oid, "stale_holds": [h["hold_id"] for h in stale], "at_risk_appointments": [a["appointment_id"] for a in at_risk]}
+        body = record_outage(conn, ctx, d, Range(start, end, "[)"), reason)
         return _idem_end(conn, ctx, idem_key, payload, 200, body)
+
+
+def record_outage(conn, ctx: Ctx, d: dict, rng: Range, reason: str, kind: str = "BREAKDOWN", oid: str | None = None,
+                  provenance: str = "RUNTIME") -> dict:
+    """Shared by coordinators and the seed feed: record the outage under the dock lock, stale affected holds at once,
+    flag affected bookings, bump the facility version and queue a facility batch."""
+    if rng.upper <= rng.lower:
+        raise DomainError("BAD_INTERVAL", 422, "Outage must end after it starts")
+    dock_id = d["dock_id"]
+    _lock_dock(conn, dock_id)
+    now = clock_now(conn)
+    oid = oid or f"OUT-RT-{uuid.uuid4().hex[:8]}"
+    conn.execute("INSERT INTO ops.outages VALUES (%s,%s,%s,%s,%s,%s,%s)", (oid, dock_id, kind, rng, reason, now, provenance))
+    stale = rows(conn, """UPDATE ops.holds SET state = 'STALE', decided_at = %s, decided_by = 'system:outage'
+                          WHERE dock_id = %s AND state IN ('HELD','AWAITING_WAREHOUSE') AND service && %s RETURNING hold_id, shipment_id""",
+                 now, dock_id, rng)
+    for h in stale:
+        conn.execute("UPDATE ops.claims SET state = 'RELEASED', released_at = now() WHERE hold_id = %s AND state = 'ACTIVE'", (h["hold_id"],))
+        outbox(conn, now, "HOLD_STALE", d["facility_id"], h["shipment_id"], "DRIVER",
+               {"hold_id": h["hold_id"], "text": f"{d['dock_code']} just became unavailable; please pick another window."}, f"STALE:{h['hold_id']}")
+    at_risk = rows(conn, """UPDATE ops.appointments SET at_risk_reason = concat_ws('; ', at_risk_reason, %s::text)
+                            WHERE dock_id = %s AND is_current AND status IN ('CONFIRMED','PENDING_CONFIRMATION') AND service && %s
+                            RETURNING appointment_id""", f"outage {oid}", dock_id, rng)
+    bump(conn, d["facility_id"])
+    from app.worker import enqueue_batch
+    enqueue_batch(conn, d["facility_id"], now, f"OUTAGE:{oid}")
+    audit(conn, ctx, now, "add_outage", "dock", dock_id, "RECORDED",
+          {"outage_id": oid, "stale_holds": [h["hold_id"] for h in stale], "at_risk": [a["appointment_id"] for a in at_risk]})
+    return {"outage_id": oid, "stale_holds": [h["hold_id"] for h in stale], "at_risk_appointments": [a["appointment_id"] for a in at_risk]}
 
 
 def advance_clock(pool, ctx: Ctx, minutes: int) -> dict:
@@ -512,6 +534,8 @@ def advance_clock(pool, ctx: Ctx, minutes: int) -> dict:
     if not 0 < minutes <= 24 * 60:
         raise DomainError("BAD_MINUTES", 422, "minutes must be 1..1440")
     with pool.connection() as conn, conn.transaction():
+        if conn.execute("SELECT mode FROM ops.clock WHERE id = 1").fetchone()[0] == "LIVE":
+            raise DomainError("LIVE_CLOCK", 409, "The live system runs on real time; the clock cannot be advanced")
         now = conn.execute("UPDATE ops.clock SET scenario_now = scenario_now + %s * interval '1 minute', updated_at = now() WHERE id = 1 RETURNING scenario_now",
                            (minutes,)).fetchone()[0]
         expired = _sweep(conn, now)

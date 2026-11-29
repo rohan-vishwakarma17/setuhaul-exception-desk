@@ -17,7 +17,7 @@ from psycopg.types.json import Jsonb
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from app.settings import settings  # noqa: E402
+from app.settings import pg_kwargs, settings  # noqa: E402
 from scripts.gen_source_ddl import ORDER  # noqa: E402
 
 SQLITE = ROOT / "data" / "build" / "setuhaul_rebuilt.db"
@@ -58,7 +58,7 @@ def main() -> int:
         checks.append({"check": name, "pass": bool(ok), "detail": detail})
         print(f"[{'PASS' if ok else 'FAIL'}] {name}: {detail if isinstance(detail, (str, int)) else json.dumps(detail, default=str)[:240]}")
 
-    with psycopg.connect(settings.admin_database_url) as pg:
+    with psycopg.connect(settings.admin_database_url, **pg_kwargs(settings.admin_database_url)) as pg:
         meta = pg.execute("SELECT seed_sha256 FROM source.import_meta WHERE id = 1").fetchone()
         if meta and meta[0] == seed_sha:
             action = "noop (same seed already imported)"

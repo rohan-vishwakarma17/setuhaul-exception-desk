@@ -28,6 +28,8 @@ export default function SignIn() {
   const [busy, setBusy] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [info, setInfo] = useState<string | null>(null);
 
   useEffect(() => {
     loadConfig().then((c) => {
@@ -45,8 +47,19 @@ export default function SignIn() {
     } catch (e: any) { setErr(e.message); } finally { setBusy(null); }
   }
 
-  async function signInSupabase(e: FormEvent) {
+  async function signUpSupabase(e: FormEvent) {
     e.preventDefault();
+    setBusy("supabase"); setErr(null); setInfo(null);
+    try {
+      const { data, error } = await (await supabase())!.auth.signUp({ email: email.trim(), password });
+      if (error) throw new Error(error.message);
+      if (!data.session) { setInfo("Account created. Confirm the e-mail Supabase sent you, then sign in."); setCreating(false); return; }
+      await signInSupabase();
+    } catch (e: any) { setErr(e.message); } finally { setBusy(null); }
+  }
+
+  async function signInSupabase(e?: FormEvent) {
+    e?.preventDefault();
     setBusy("supabase"); setErr(null);
     try {
       const client = await supabase();
@@ -56,7 +69,7 @@ export default function SignIn() {
       saveSession({ mode: "supabase", me });
       route(me);
     } catch (e: any) {
-      setErr(e.code === "FORBIDDEN" ? "Signed in, but this account isn't linked to a SetuHaul role yet. Ask the administrator to link it." : e.message);
+      setErr(e.code === "FORBIDDEN" ? "Signed in, but this e-mail isn't linked to a SetuHaul driver or coordinator yet. Ask your coordinator to add you with this e-mail." : e.message);
       await (await supabase())?.auth.signOut();
     } finally { setBusy(null); setPassword(""); }
   }
@@ -71,15 +84,19 @@ export default function SignIn() {
 
       {cfg?.auth_mode === "supabase" && (
         <section aria-labelledby="sb">
-          <h2 id="sb">Sign in</h2>
-          <form className="signin-form" onSubmit={signInSupabase}>
+          <h2 id="sb">{creating ? "Create account" : "Sign in"}</h2>
+          {info && <p className="notice" role="status">{info}</p>}
+          <form className="signin-form" onSubmit={creating ? signUpSupabase : signInSupabase}>
             <label htmlFor="em">E-mail</label>
             <input id="em" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
             <label htmlFor="pw">Password</label>
-            <input id="pw" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-            <button type="submit" disabled={!!busy}>{busy === "supabase" ? "Signing in…" : "Sign in"}</button>
+            <input id="pw" type="password" autoComplete={creating ? "new-password" : "current-password"} required minLength={creating ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} />
+            <button type="submit" disabled={!!busy}>{busy === "supabase" ? "Please wait…" : creating ? "Create account" : "Sign in"}</button>
           </form>
-          <p className="muted small">Accounts are managed in Supabase Auth; each is linked by the administrator to one demo role with synthetic data.</p>
+          <button className="link" onClick={() => { setCreating(!creating); setErr(null); setInfo(null); }}>
+            {creating ? "I already have an account" : "New driver? Create your account"}
+          </button>
+          <p className="muted small">Use the e-mail your coordinator registered for you. An account only sees data once that e-mail is linked to a driver or coordinator.</p>
         </section>
       )}
 

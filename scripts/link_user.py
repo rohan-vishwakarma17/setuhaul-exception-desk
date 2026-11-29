@@ -15,11 +15,11 @@ from pathlib import Path
 import psycopg
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from app.settings import settings  # noqa: E402
+from app.settings import pg_kwargs, settings  # noqa: E402
 
 
 def main(argv: list[str]) -> int:
-    with psycopg.connect(settings.admin_database_url, autocommit=True) as c:
+    with psycopg.connect(settings.admin_database_url, autocommit=True, **pg_kwargs(settings.admin_database_url)) as c:
         if argv[:1] == ["--list"]:
             for email, tpl in c.execute("SELECT email, template_principal_id FROM meta.auth_links ORDER BY 1"):
                 print(f"{email} -> {tpl}")

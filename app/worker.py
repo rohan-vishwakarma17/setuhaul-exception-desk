@@ -14,8 +14,8 @@ from datetime import datetime, timedelta
 
 from psycopg.types.json import Jsonb
 
-from app import scheduler
-from app.booking import rows
+from app import cases, scheduler
+from app.booking import clock_now, rows
 from app.feasibility import hm
 
 BATCH_MINUTES = 5
@@ -95,10 +95,12 @@ def _route_escalation(conn, o: dict) -> None:
 
 def tick(pool, now: datetime | None = None) -> dict:
     """Process everything due at the scenario clock. Idempotent; safe to call from several places."""
-    done = {"batches": 0, "outbox": 0, "failed": 0}
+    done = {"batches": 0, "outbox": 0, "failed": 0, "no_show_flags": 0}
+    from app import live
+    done["live"] = live.maintain()
     with pool.connection() as conn:
         with conn.transaction():
-            now = now or conn.execute("SELECT scenario_now FROM ops.clock").fetchone()[0]
+            now = now or clock_now(conn)
             jobs = rows(conn, """SELECT * FROM ops.jobs WHERE state = 'PENDING' AND run_at <= %s ORDER BY run_at
                                  LIMIT 20 FOR UPDATE SKIP LOCKED""", now)
         for j in jobs:
@@ -115,12 +117,16 @@ def tick(pool, now: datetime | None = None) -> dict:
                                  (str(exc)[:300], j["job_id"]))
                 done["failed"] += 1
         with conn.transaction():
+            done["no_show_flags"] = len(cases.flag_no_shows(conn, now))
+        with conn.transaction():
+            done["nudges"] = cases.nudge_silent_drivers(conn, now)
+        with conn.transaction():
             done["outbox"] = _deliver_outbox(conn, now)
     return done
 
 
 def ops_status(conn) -> dict:
-    now = conn.execute("SELECT scenario_now FROM ops.clock").fetchone()[0]
+    now = clock_now(conn)
     last = rows(conn, """SELECT facility_id, window_start, ran_at_scenario, ran_at_wall, trigger_events FROM ops.batch_runs
                          ORDER BY ran_at_wall DESC LIMIT 1""")
     pend = rows(conn, "SELECT count(*) n, min(run_at) oldest FROM ops.jobs WHERE state = 'PENDING'")[0]

@@ -15,6 +15,7 @@ from tests.conftest import q
 
 @pytest.fixture
 def env(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "openrouter")
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key-not-real")
     monkeypatch.setenv("OPENROUTER_MODEL", "google/gemma-4-31b-it:free")
     monkeypatch.setenv("OPENROUTER_FALLBACK_MODELS", "nvidia/nemotron-3.5-lightning:free")

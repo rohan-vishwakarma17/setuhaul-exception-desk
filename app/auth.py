@@ -75,11 +75,11 @@ def verify(conn, authorization: str | None) -> dict:
     if not authorization or not authorization.lower().startswith("bearer "):
         raise DomainError("UNAUTHENTICATED", 401, "Sign in required")
     claims = decode(authorization.split(" ", 1)[1].strip())
+    if claims["_issuer"] == "supabase":       # the link is read on every request: relinking or unlinking takes effect at once
+        return _link_supabase_user(conn, claims)
     p = one(conn, "SELECT * FROM ops.principals WHERE principal_id = %s", claims["sub"])
     if p:
         return p
-    if claims["_issuer"] == "supabase":
-        return _link_supabase_user(conn, claims)
     raise DomainError("FORBIDDEN", 403, "No SetuHaul role for this account")
 
 
@@ -93,6 +93,9 @@ def _link_supabase_user(conn, claims: dict) -> dict:
         raise DomainError("FORBIDDEN", 403, "This account is not linked to a SetuHaul role yet")
     with conn.transaction():
         conn.execute("""INSERT INTO ops.principals (principal_id, role, driver_id, facility_id, label, provenance)
-                        VALUES (%s,%s,%s,%s,%s,'SUPABASE_LINK') ON CONFLICT (principal_id) DO NOTHING""",
+                        VALUES (%s,%s,%s,%s,%s,'SUPABASE_LINK') ON CONFLICT (principal_id) DO UPDATE
+                        SET role = EXCLUDED.role, driver_id = EXCLUDED.driver_id, facility_id = EXCLUDED.facility_id, label = EXCLUDED.label
+                        WHERE (ops.principals.role, ops.principals.driver_id, ops.principals.facility_id)
+                              IS DISTINCT FROM (EXCLUDED.role, EXCLUDED.driver_id, EXCLUDED.facility_id)""",
                      (claims["sub"], tpl["role"], tpl["driver_id"], tpl["facility_id"], tpl["label"]))
     return one(conn, "SELECT * FROM ops.principals WHERE principal_id = %s", claims["sub"])

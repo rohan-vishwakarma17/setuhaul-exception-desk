@@ -1,6 +1,8 @@
 """HTTP entry point. Thin: authenticate, validate input shape, call the booking service, map errors."""
 from __future__ import annotations
 
+import os
+import time
 import uuid
 from datetime import datetime
 
@@ -13,10 +15,12 @@ from app import booking, scheduler
 from app.auth import verify
 from app.booking import Ctx, DomainError
 from app.feasibility import Constraints
-from app.settings import settings
+from app.settings import pg_kwargs, settings
 
 app = FastAPI(title="SetuHaul driver exception desk", version="0.2.0-m2")
-pool = ConnectionPool(settings.database_url, min_size=2, max_size=20, open=False, kwargs={"application_name": "setuhaul-api"})
+SERVERLESS = os.environ.get("VERCEL") == "1" or os.environ.get("SETUHAUL_SERVERLESS") == "1"
+pool = ConnectionPool(settings.database_url, min_size=0 if SERVERLESS else 2, max_size=4 if SERVERLESS else 20, open=SERVERLESS,
+                      kwargs={"application_name": "setuhaul-api", **pg_kwargs(settings.database_url)})
 
 
 @app.on_event("startup")
@@ -100,9 +104,23 @@ def me(request: Request, authorization: str | None = Header(None)):
     return {k: p[k] for k in ("principal_id", "role", "driver_id", "facility_id")}
 
 
+_last_tick = 0.0
+
+
+def maybe_tick() -> None:
+    """Serverless hosts have no always-on worker: due work (outbox, batches, no-show flags, the seed feed) runs on
+    ordinary requests, at most every 20 s per instance. The local server also has a background poller."""
+    global _last_tick
+    if SERVERLESS and time.monotonic() - _last_tick > 20:
+        _last_tick = time.monotonic()
+        from app import worker as _w
+        _w.tick(pool)
+
+
 @app.get("/api/driver/trips")
 def trips(request: Request, authorization: str | None = Header(None)):
     c = ctx(request, authorization)
+    maybe_tick()
     with pool.connection() as conn:
         return {"trips": booking.list_trips(conn, c)}
 
@@ -247,6 +265,7 @@ def chat_start(body: StartIn, request: Request, authorization: str | None = Head
 @app.get("/api/chat/conversations/{cid}")
 def chat_view(cid: str, request: Request, authorization: str | None = Header(None)):
     c = ctx(request, authorization)
+    maybe_tick()
     with pool.connection() as conn:
         return conversation.view(conn, c, cid)
 
@@ -307,6 +326,7 @@ def board(fid: str, request: Request, authorization: str | None = Header(None)):
                     proposals.append({"shipment_id": j["shipment_id"], "dock": j["dock"], "local": j["local"], "reason_codes": j["reason_codes"]})
         ser = lambda x: {**x, **{k: hm(x[k]) for k in ("s", "e") if k in x and x[k]}}  # noqa: E731
         return {"facility_id": fid, "now_local": hm(now), "now": now.isoformat(),
+                "clock_mode": conn.execute("SELECT mode FROM ops.clock WHERE id = 1").fetchone()[0],
                 "needs_decision": [{"kind": "CASE", "case_id": k["case_id"], "shipment_id": k["shipment_id"], "priority": k["priority_code"],
                                     "trigger": k["trigger"], "status": k["status"], "owner": k["owner_principal"], "due_local": hm(k["due_at"]),
                                     "overdue": k["due_at"] < now, "notification": k["notification_status"], "reason": k["reason"]} for k in open_cases]
@@ -357,6 +377,182 @@ def case_resolve(case_id: str, body: TextIn, request: Request, authorization: st
         out = cases.resolve(conn, c, case_id, body.text)
     worker.tick(pool)
     return out
+
+
+@app.post("/api/coordinator/cases/{case_id}/confirm-no-show")
+def case_confirm_no_show(case_id: str, request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    with pool.connection() as conn:
+        out = cases.confirm_no_show(conn, c, case_id)
+    worker.tick(pool)
+    return out
+
+
+# ====================================================================== Live operation: add and manage data
+from datetime import time as _time  # noqa: E402
+
+from app import admin, live  # noqa: E402
+
+
+class DriverIn(BaseModel):
+    display_name: str = Field(min_length=2, max_length=80)
+    phone: str = Field(min_length=6, max_length=20)
+    carrier_id: str | None = Field(None, max_length=20)
+    email: str | None = Field(None, max_length=120)
+
+
+class DriverPatch(BaseModel):
+    display_name: str | None = Field(None, max_length=80)
+    phone: str | None = Field(None, max_length=20)
+    email: str | None = Field(None, max_length=120)
+    active: bool | None = None
+
+
+class VehicleIn(BaseModel):
+    registration: str = Field(min_length=4, max_length=15)
+    vehicle_type: str = Field(min_length=2, max_length=30)
+    max_gvw_kg: int | None = Field(None, ge=1000, le=60000)
+    refrigerated: bool = False
+    carrier_id: str | None = Field(None, max_length=20)
+
+
+class ShipmentIn(BaseModel):
+    driver_id: str = Field(max_length=20)
+    vehicle_id: str = Field(max_length=20)
+    destination_facility_id: str = Field(max_length=20)
+    load_weight_kg: int = Field(ge=100, le=45000)
+    expected_unload_min: int = Field(ge=15, le=240)
+    planned_arrival: datetime
+    priority_code: str = Field("NORMAL", pattern="^(CRITICAL|HIGH|NORMAL|LOW)$")
+    required_dock_type: str | None = Field(None, pattern="^(STANDARD|REEFER|HEAVY)$")
+    temperature_control_required: bool = False
+    verified_gvw_kg: int | None = Field(None, ge=1000, le=60000)
+    order_reference: str | None = Field(None, max_length=30)
+    departed: bool = False
+
+
+class CancelIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=200)
+
+
+class CheckinIn(BaseModel):
+    step: str = Field(pattern="^(GATE_IN|DOCK_IN|UNLOAD_START|UNLOAD_END|GATE_OUT)$")
+    dock_id: str | None = Field(None, max_length=40)
+
+
+class DockIn(BaseModel):
+    dock_code: str = Field(min_length=1, max_length=8)
+    dock_type: str = Field(pattern="^(STANDARD|REEFER|HEAVY)$")
+    refrigerated: bool = False
+    max_vehicle_weight_kg: int = Field(ge=1000, le=80000)
+
+
+class HoursIn(BaseModel):
+    first_slot: _time
+    last_slot_start: _time
+    slot_minutes: int = Field(ge=15, le=240)
+
+
+class OutageIn2(BaseModel):
+    dock_id: str = Field(max_length=40)
+    start: datetime
+    end: datetime
+    reason: str = Field(min_length=3, max_length=200)
+    kind: str = Field("BREAKDOWN", pattern="^(BREAKDOWN|MAINTENANCE|CAPACITY_REDUCTION)$")
+
+
+def _with_conn(request, authorization, fn, *args):
+    c = ctx(request, authorization)
+    with pool.connection() as conn:
+        return fn(conn, c, *args)
+
+
+@app.get("/api/admin/drivers")
+def drivers_list(request: Request, authorization: str | None = Header(None)):
+    return {"drivers": _with_conn(request, authorization, admin.list_drivers)}
+
+
+@app.post("/api/admin/drivers")
+def drivers_create(body: DriverIn, request: Request, authorization: str | None = Header(None)):
+    return _with_conn(request, authorization, admin.create_driver, body.display_name, body.phone, body.carrier_id, body.email)
+
+
+@app.patch("/api/admin/drivers/{driver_id}")
+def drivers_update(driver_id: str, body: DriverPatch, request: Request, authorization: str | None = Header(None)):
+    return _with_conn(request, authorization, admin.update_driver, driver_id, body.model_dump(exclude_none=True))
+
+
+@app.get("/api/admin/vehicles")
+def vehicles_list(request: Request, authorization: str | None = Header(None)):
+    return {"vehicles": _with_conn(request, authorization, admin.list_vehicles)}
+
+
+@app.post("/api/admin/vehicles")
+def vehicles_create(body: VehicleIn, request: Request, authorization: str | None = Header(None)):
+    return _with_conn(request, authorization, admin.create_vehicle, body.registration, body.vehicle_type, body.max_gvw_kg,
+                      body.refrigerated, body.carrier_id)
+
+
+@app.get("/api/admin/facilities/{fid}/shipments")
+def shipments_list(fid: str, request: Request, authorization: str | None = Header(None)):
+    return {"shipments": _with_conn(request, authorization, admin.list_shipments, fid)}
+
+
+@app.post("/api/admin/shipments")
+def shipments_create(body: ShipmentIn, request: Request, authorization: str | None = Header(None)):
+    return _with_conn(request, authorization, admin.create_shipment, body.model_dump())
+
+
+@app.post("/api/admin/shipments/{sid}/cancel")
+def shipments_cancel(sid: str, body: CancelIn, request: Request, authorization: str | None = Header(None)):
+    return _with_conn(request, authorization, admin.cancel_shipment, sid, body.reason)
+
+
+@app.post("/api/admin/shipments/{sid}/checkin")
+def shipments_checkin(sid: str, body: CheckinIn, request: Request, authorization: str | None = Header(None)):
+    out = _with_conn(request, authorization, admin.checkin, sid, body.step, body.dock_id)
+    worker.tick(pool)
+    return out
+
+
+@app.get("/api/admin/facilities/{fid}/setup")
+def facility_setup(fid: str, request: Request, authorization: str | None = Header(None)):
+    return _with_conn(request, authorization, admin.facility_setup, fid)
+
+
+@app.post("/api/admin/facilities/{fid}/docks")
+def docks_create(fid: str, body: DockIn, request: Request, authorization: str | None = Header(None)):
+    return _with_conn(request, authorization, admin.create_dock, fid, body.dock_code, body.dock_type, body.refrigerated,
+                      body.max_vehicle_weight_kg)
+
+
+@app.put("/api/admin/facilities/{fid}/hours")
+def hours_update(fid: str, body: HoursIn, request: Request, authorization: str | None = Header(None)):
+    return _with_conn(request, authorization, admin.update_hours, fid, body.first_slot, body.last_slot_start, body.slot_minutes)
+
+
+@app.post("/api/admin/outages")
+def outages_create(body: OutageIn2, request: Request, authorization: str | None = Header(None)):
+    out = _with_conn(request, authorization, admin.outage, body.dock_id, body.start, body.end, body.reason, body.kind)
+    worker.tick(pool)
+    return out
+
+
+@app.post("/api/admin/base/reload")
+def base_reload(request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    if c.principal["role"] != "DEMO_ADMIN":
+        raise DomainError("FORBIDDEN", 403, "Admin only")
+    return live.load_base()
+
+
+@app.get("/api/cron/daily")
+def cron_daily(authorization: str | None = Header(None)):
+    """Vercel Cron (daily): reload the base data for the new day. Protected by CRON_SECRET."""
+    secret = os.environ.get("CRON_SECRET")
+    if not secret or authorization != f"Bearer {secret}":
+        raise DomainError("FORBIDDEN", 403, "Cron only")
+    return live.load_base()
 
 
 @app.get("/api/coordinator/ops-status")

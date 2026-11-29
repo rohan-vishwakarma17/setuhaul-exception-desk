@@ -24,13 +24,17 @@ from datetime import datetime, timedelta
 from psycopg.types.json import Jsonb
 
 from app import booking, cases
-from app.booking import Ctx, DomainError, clock_now, one, rows
+from app.booking import Ctx, DomainError, audit, clock_now, one, rows
 from app.feasibility import IST, Constraints, hm
 from app.llm import ModelUnavailable, default_adapter
 from app.pii import Masker
 
 MAX_INPUT_CHARS = 500
 MAX_TURNS = 30
+# A messaging-provider retry arrives with a new transport id (MSG015 ~ MSG001, 62 s apart, audit A15): the same text
+# from the same driver within this wall-clock window is the same message. Short replies ("yes") are never folded.
+RESEND_WINDOW_S = 120
+RESEND_MIN_CHARS = 12
 MAX_TOOL_CALLS_PER_TURN = 6
 MAX_MODEL_CALLS_PER_CONVERSATION = int(os.environ.get("SETUHAUL_MAX_MODEL_CALLS_PER_CONVERSATION", "60"))
 SAFETY = re.compile(r"\b(accident|injur|hurt|fire|bleed|ambulance|collapsed|police|chot|aag)\w*", re.I)
@@ -38,6 +42,9 @@ SAFETY = re.compile(r"\b(accident|injur|hurt|fire|bleed|ambulance|collapsed|poli
 SYSTEM = """You are SetuHaul's dock-appointment assistant. You talk to one truck driver about their own trip.
 
 Rules:
+- Decide the NEXT BEST ACTION before calling any tool. If the driver is on time, already at the gate, or just
+  informing you, acknowledge (after get_trip_context if needed) and stop: do not search options or change bookings
+  unless the current booking is affected or the driver asks for a change. Call only the tools the answer needs.
 - Facts about trips, docks, times and bookings come ONLY from tool results. Never invent a time, dock or status.
 - Booking status words ("confirmed", "requested", "held") may only repeat what a tool returned.
 - Ask at most ONE short question per reply, and only when the missing fact changes the answer.
@@ -47,6 +54,7 @@ Rules:
 - Driver times like "after 7" or "leave by 9" are local times; pass them as "HH:MM" or the bare number and let
   set_constraints resolve them. "Leave by / must go by" means GATE_OUT; "finish unloading by" means UNLOAD_END.
 - Options are numbered as returned by get_options. "The second one" means option_number 2 of the latest list.
+- Every slot carries a "day" (today / tomorrow / a date). Always say the day with the time.
 - Only call select_option when the driver clearly chooses an option. If they add a new constraint in the same
   message, call set_constraints first, then select_option.
 - If get_options returns no options, or the driver asks for a person, or mentions an accident/injury/emergency,
@@ -182,6 +190,7 @@ class Tools:
         self.times: set[str] = set()       # clock times present in tool output this turn (guard)
         self.cards: list[dict] = []
         self.no_options_seen = False
+        self.trace: list[dict] = []        # every tool run this turn (for the model's explanation of button actions)
 
     def _note_times(self, obj) -> None:
         for t in re.findall(r"\b([01]?\d|2[0-3]):([0-5]\d)\b", json.dumps(obj, default=str, ensure_ascii=False)):
@@ -204,6 +213,7 @@ class Tools:
         except TypeError as e:
             out = {"error": "BAD_ARGUMENTS", "message": str(e)[:200]}
         self._note_times(out)
+        self.trace.append({"tool": name, "args": args, "result": out})
         return out
 
     def t_get_trip_context(self) -> dict:
@@ -258,6 +268,12 @@ class Tools:
                     if minutes_meaning == "REPAIR_TIME":
                         return {"recorded": False, "needs_clarification": "ARRIVAL_TIME",
                                 "ask": "A repair time is not an arrival time. When do you expect to reach the facility?"}
+                    if minutes_meaning == "UNKNOWN":
+                        # "late by one hour" (MSG005): late against what, and is it final? Never guess a basis (decision 2).
+                        st["pending_clarification"] = "DELAY_BASIS"
+                        self._save(conn, st)
+                        return {"recorded": False, "needs_clarification": "DELAY_BASIS",
+                                "ask": "What time do you now expect to reach the gate, and could the delay still grow?"}
                     appt = one(conn, """SELECT lower(service) AS st FROM ops.appointments WHERE shipment_id = %s AND is_current
                                         AND status IN ('PENDING_CONFIRMATION','CONFIRMED')""", sid)
                     basis = appt["st"] if appt else s["original_eta_ts"]
@@ -319,7 +335,7 @@ class Tools:
             conn.rollback()
             cons = Constraints.from_json(st.get("constraints"))
             res = booking.get_options(conn, self.ctx, c["shipment_id"], cons, limit)
-            shown = [{"n": i, "quote_id": o["quote_id"], "dock": o["dock"], "local": o["local"], "start": o["start"],
+            shown = [{"n": i, "quote_id": o["quote_id"], "dock": o["dock"], "local": o["local"], "day": o.get("day"), "start": o["start"],
                       "committable": o["committable"], "needs": o["needs"]} for i, o in enumerate(res["options"], start=1)]
             with conn.transaction():
                 c, st = self._state(conn)
@@ -332,9 +348,9 @@ class Tools:
         if not shown:
             self.no_options_seen = True
         self.cards = [c for c in self.cards if c["type"] != "options"] + [{"type": "options", "checked_at": hm(datetime.fromisoformat(res["checked_at"])),
-                                                                            "options": [{k: o[k] for k in ("n", "dock", "local", "committable", "needs")} for o in shown]}]
+                                                                            "options": [{k: o.get(k) for k in ("n", "dock", "local", "day", "committable", "needs")} for o in shown]}]
         return {"checked_at_local": hm(datetime.fromisoformat(res["checked_at"])), "label": "available when checked; not reserved",
-                "options": [{"option_number": o["n"], "dock": o["dock"], "window": o["local"], "can_confirm_now": o["committable"],
+                "options": [{"option_number": o["n"], "dock": o["dock"], "day": o.get("day"), "window": o["local"], "can_confirm_now": o["committable"],
                              "still_needed": o["needs"]} for o in shown],
                 "no_options": not shown, "constraints": cons.to_json(),
                 "blocked_earlier": [{"dock": b["dock"], "at": b["local"], "why": b["reasons"]} for b in res["earlier_windows_blocked"][:4]],
@@ -371,6 +387,7 @@ class Tools:
                 conn.execute("UPDATE ops.requests SET state = 'RESOLVED' WHERE shipment_id = %s AND state = 'OPEN'", (c["shipment_id"],))
                 self._save(conn, st)
             self.cards.append({"type": "confirmed", "appointment_id": body["appointment_id"], "dock": body["dock"], "local": body["local"],
+                               "day": body.get("day"),
                                "replaced": body.get("replaced_appointment_id")})
         elif body.get("outcome") in ("AWAITING_WAREHOUSE", "HELD"):
             self.cards.append({"type": body["outcome"].lower(), "dock": body.get("dock"), "local": body.get("local"),
@@ -448,7 +465,7 @@ def _template(tools: Tools, conv_state: dict, reason: str) -> str:
     cards = {c["type"]: c for c in tools.cards}
     if "confirmed" in cards:
         c = cards["confirmed"]
-        return f"Confirmed: {c['dock']}, {c['local']} today." + (f" Your earlier booking {c['replaced']} is released." if c.get("replaced") else "")
+        return f"Confirmed: {c['dock']}, {c['local']} {c.get('day', '')}".rstrip() + "." + (f" Your earlier booking {c['replaced']} is released." if c.get("replaced") else "")
     if "case" in cards:
         c = cards["case"]
         return f"I couldn't find a safe slot, so I've passed this to {c['owner_text']} (case {c['case_id']}). They will reply by {c['due_local']}. Your current booking stays on record until then."
@@ -459,6 +476,51 @@ def _template(tools: Tools, conv_state: dict, reason: str) -> str:
         return ("Our assistant is unavailable right now, but your trip is saved. You can tap 'Show options' to see open windows, "
                 "or 'Ask a coordinator' and a person will pick this up.")
     return "Sorry, I couldn't complete that. Your current booking is unchanged. Tap 'Ask a coordinator' if you need a person."
+
+
+def _count_model_call(pool, cid: str) -> None:
+    with pool.connection() as conn:
+        used = conn.execute("UPDATE ops.conversations SET model_calls = model_calls + 1 WHERE conversation_id = %s RETURNING model_calls",
+                            (cid,)).fetchone()[0]
+    if used > MAX_MODEL_CALLS_PER_CONVERSATION:
+        raise ModelUnavailable("CAP_REACHED", "per-conversation model call cap")
+
+
+def _model_reply(pool, cid: str, adapter, sys_prompt: str, contents: list[dict], instruction: str) -> str | None:
+    """One tool-free model call that writes the driver-facing reply from what the tools already returned."""
+    _count_model_call(pool, cid)
+    parts = adapter.generate(sys_prompt, contents + [{"role": "user", "parts": [{"text": instruction}]}], [])
+    return " ".join(p.get("text", "") for p in parts if "text" in p).strip() or None
+
+
+def _times_not_from_tools(pool, ctx: Ctx, cid: str, tools: "Tools", state: dict, text: str) -> set[str]:
+    """Clock times in a reply that no backend tool returned in this conversation (or that state does not hold)."""
+    with pool.connection() as conn:
+        tools._note_times(_conv(conn, ctx, cid)["state"])
+        for (tt,) in conn.execute("SELECT tool_trace FROM ops.chat_turns WHERE conversation_id = %s AND role = 'ASSISTANT'", (cid,)).fetchall():
+            tools._note_times([t.get("result") for t in (tt or [])])
+    tools._note_times(state)
+    stated = {f"{int(h):02d}:{m}" for h, m in re.findall(r"\b([01]?\d|2[0-3])[:.]([0-5]\d)\b", text)}
+    return stated - set(tools.times)
+
+
+def _checked_reply(pool, ctx, cid, adapter, sys_prompt, contents, tools, state, draft, instruction):
+    """Return (text, guard). The model writes; a draft that states a time no tool returned is sent back once with the
+    exact violation. Only if the rewrite still fails is None returned (caller falls back to fixed text)."""
+    guard = None
+    if draft is None:
+        draft = _model_reply(pool, cid, adapter, sys_prompt, contents, instruction)
+    bad = _times_not_from_tools(pool, ctx, cid, tools, state, draft or "")
+    if draft and not bad:
+        return draft, None
+    if draft:
+        guard = f"TIMES_NOT_FROM_TOOLS:{sorted(bad)}"
+        retry = _model_reply(pool, cid, adapter, sys_prompt, contents + [{"role": "model", "parts": [{"text": draft}]}],
+                             f"Your reply stated {', '.join(sorted(bad))}, which no tool returned. Rewrite it using only times "
+                             f"that appear in tool results. {instruction}")
+        if retry and not _times_not_from_tools(pool, ctx, cid, tools, state, retry):
+            return retry, guard + "|REWRITTEN"
+    return None, guard or "EMPTY_REPLY"
 
 
 def handle_message(pool, ctx: Ctx, cid: str, text: str, idem_key: str | None, adapter=None) -> dict:
@@ -476,6 +538,14 @@ def handle_message(pool, ctx: Ctx, cid: str, text: str, idem_key: str | None, ad
             dup = one(conn, "SELECT turn_id FROM ops.chat_turns WHERE conversation_id = %s AND idem_key = %s", cid, idem_key)
             if dup:   # a retried send: return the reply already produced, do not run tools again
                 return {**view(conn, ctx, cid), "replayed": True}
+            norm = " ".join(text.casefold().split())
+            last = one(conn, """SELECT turn_id, text_raw, clock_timestamp() - created_at <= %s * interval '1 second' AS recent
+                                FROM ops.chat_turns WHERE conversation_id = %s AND role = 'DRIVER' ORDER BY turn_id DESC LIMIT 1""",
+                       RESEND_WINDOW_S, cid)
+            if last and last["recent"] and len(norm) >= RESEND_MIN_CHARS and " ".join(last["text_raw"].casefold().split()) == norm:
+                audit(conn, ctx, clock_now(conn), "chat_message", "conversation", cid, "DUPLICATE_RESEND",
+                      {"duplicate_of_turn": last["turn_id"], "idem_key": idem_key})
+                return {**view(conn, ctx, cid), "replayed": True, "duplicate_of_turn": last["turn_id"]}
             if conv["turn_count"] >= MAX_TURNS:
                 raise DomainError("TURN_LIMIT", 429, "This chat is at its limit; a coordinator can help further")
             now = clock_now(conn)
@@ -503,14 +573,9 @@ def handle_message(pool, ctx: Ctx, cid: str, text: str, idem_key: str | None, ad
         contents = history
         calls = 0
         try:
-            with pool.connection() as conn:
-                used = conn.execute("SELECT model_calls FROM ops.conversations WHERE conversation_id = %s", (cid,)).fetchone()[0]
-            if used >= MAX_MODEL_CALLS_PER_CONVERSATION:
-                raise ModelUnavailable("CAP_REACHED", "per-conversation model call cap")
             for _ in range(MAX_TOOL_CALLS_PER_TURN + 1):
+                _count_model_call(pool, cid)
                 parts = adapter.generate(sys_prompt, contents, decls)
-                with pool.connection() as conn:
-                    conn.execute("UPDATE ops.conversations SET model_calls = model_calls + 1 WHERE conversation_id = %s", (cid,))
                 contents = contents + [{"role": "model", "parts": parts}]
                 fcalls = [p["functionCall"] for p in parts if "functionCall" in p]
                 if not fcalls:
@@ -543,22 +608,22 @@ def handle_message(pool, ctx: Ctx, cid: str, text: str, idem_key: str | None, ad
             logging.getLogger("setuhaul.llm").warning("model unavailable conv=%s reason=%s detail=%s", cid, e.reason, e.detail)
             mode, guard = "DEGRADED", f"MODEL_UNAVAILABLE:{e.reason}"
             final = None
-        # deterministic safety net: no options and no case -> open one (decision 10)
+        # deterministic safety net: no options and no case -> open one (decision 10); the model then explains it
+        handoff_note = None
         if tools.no_options_seen and not any(c["type"] == "case" for c in tools.cards):
             out = tools.run("hand_off", {"trigger": "NO_FEASIBLE_SLOT", "summary": "no feasible replacement window"})
             trace.append({"tool": "hand_off", "args": {"trigger": "NO_FEASIBLE_SLOT"}, "by": "no-slot-guard", "result": out})
-            final, guard = None, (guard or "") + "|AUTO_HANDOFF"
-        if final:
-            # allowed = every clock time that backend tools returned in this conversation (this turn or earlier) plus state
-            with pool.connection() as conn:
-                tools._note_times(_conv(conn, ctx, cid)["state"])
-                for (tt,) in conn.execute("SELECT tool_trace FROM ops.chat_turns WHERE conversation_id = %s AND role = 'ASSISTANT'", (cid,)).fetchall():
-                    tools._note_times([t.get("result") for t in (tt or [])])
-                tools._note_times(state)
-            allowed = set(tools.times)
-            stated = {f"{int(h):02d}:{m}" for h, m in re.findall(r"\b([01]?\d|2[0-3])[:.]([0-5]\d)\b", final)}
-            if stated - allowed:
-                guard, final = f"TIMES_NOT_FROM_TOOLS:{sorted(stated - allowed)}", None
+            guard, final = (guard or "") + "|AUTO_HANDOFF", None
+            handoff_note = ("No window fits, so the backend opened a coordinator case. Case result (authoritative): "
+                            + json.dumps(masker.mask_obj(json.loads(json.dumps(out, default=str))), ensure_ascii=False))
+        if mode != "DEGRADED":
+            try:
+                written, g = _checked_reply(pool, ctx, cid, adapter, sys_prompt, contents, tools, state,
+                                            None if handoff_note else final,
+                                            (handoff_note or "") + " Write the reply to the driver now, from the tool results only.")
+                final, guard = written, ("|".join(x for x in (guard, g) if x) or None)
+            except ModelUnavailable as e:
+                mode, guard, final = "DEGRADED", f"MODEL_UNAVAILABLE:{e.reason}", None
         if not final:
             final = _template(tools, state, "DEGRADED" if mode == "DEGRADED" else "")
             if mode != "DEGRADED":
@@ -579,8 +644,11 @@ def handle_message(pool, ctx: Ctx, cid: str, text: str, idem_key: str | None, ad
         return view(conn, ctx, cid)
 
 
-def structured_action(pool, ctx: Ctx, cid: str, action: str, option_number: int | None, idem_key: str | None) -> dict:
-    """Buttons in the UI (and the degraded path): the same tools, no model."""
+def structured_action(pool, ctx: Ctx, cid: str, action: str, option_number: int | None, idem_key: str | None,
+                      adapter=None) -> dict:
+    """Buttons in the UI: the tools run deterministically (no model decides a booking); the model then explains the
+    result like any other reply. Fixed text only if the model cannot be reached (the degraded path)."""
+    adapter = adapter or default_adapter()
     if not idem_key:
         raise DomainError("IDEMPOTENCY_KEY_REQUIRED", 400, "Idempotency-Key header required")
     with pool.connection() as conn, conn.transaction():
@@ -604,12 +672,29 @@ def structured_action(pool, ctx: Ctx, cid: str, action: str, option_number: int 
         tools.run("select_option", {"option_number": option_number})
     else:
         tools.run("hand_off", {"trigger": "DRIVER_REQUESTED_HUMAN", "summary": "driver asked for a coordinator"})
-    final = _template(tools, {}, "")
-    refused = next((c for c in tools.cards if c["type"] == "refused"), None)
-    if refused:
-        final = refused["message"]
+    with pool.connection() as conn:
+        conv2, masker = _conv(conn, ctx, cid), Masker.load(conn)
+        history = _history(conn, cid)
+    state = conv2["state"]
+    results = masker.mask_obj(json.loads(json.dumps([{"tool": t["tool"], "result": t["result"]} for t in tools.trace], default=str)))
+    sys_prompt = SYSTEM + "\nStructured state (authoritative, masked):\n" + json.dumps(
+        {k: state.get(k) for k in ("eta", "constraints", "shown_options", "confirmed", "case_id", "pending_clarification")}, default=str)
+    mode, guard, final = adapter.mode, None, None
+    try:
+        final, guard = _checked_reply(pool, ctx, cid, adapter, sys_prompt, history, tools, state, None,
+                                      f"The driver tapped '{label}'. The backend already ran it; results (authoritative): "
+                                      f"{json.dumps(results, ensure_ascii=False)}. Explain the outcome to the driver now.")
+    except ModelUnavailable as e:
+        mode, guard = "DEGRADED", f"MODEL_UNAVAILABLE:{e.reason}"
+    if not final:
+        refused = next((c for c in tools.cards if c["type"] == "refused"), None)
+        final = refused["message"] if refused else _template(tools, {}, "DEGRADED" if mode == "DEGRADED" and not tools.cards else "")
+        mode = "DEGRADED" if mode == "DEGRADED" else "TEMPLATE"
     with pool.connection() as conn, conn.transaction():
-        conn.execute("""INSERT INTO ops.chat_turns (conversation_id, role, text_raw, text_redacted, mode, cards, correlation_id, scenario_ts)
-                        VALUES (%s,'ASSISTANT',%s,%s,'TEMPLATE',%s,%s,%s)""", (cid, final, final, Jsonb(tools.cards), ctx.correlation_id, clock_now(conn)))
+        conn.execute("""INSERT INTO ops.chat_turns (conversation_id, role, text_raw, text_redacted, mode, provider, model, cards, tool_trace,
+                        guard, correlation_id, scenario_ts) VALUES (%s,'ASSISTANT',%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                     (cid, final, masker.mask(final)[0], mode, adapter.provider if mode in ("LIVE", "REPLAY") else None,
+                      adapter.model if mode in ("LIVE", "REPLAY") else None, Jsonb(tools.cards), Jsonb(results), guard,
+                      ctx.correlation_id, clock_now(conn)))
     with pool.connection() as conn:
         return view(conn, ctx, cid)

@@ -122,6 +122,15 @@ def test_reply_guard_replaces_invented_time(pool, db):
     assert t["guard"].startswith("TIMES_NOT_FROM_TOOLS") and "12:10" not in t["text"] and t["mode"] == "TEMPLATE"
 
 
+def test_reply_guard_sends_invented_time_back_to_the_model(pool, db):
+    """The model writes the reply: a draft with an invented time is returned once with the exact violation, and the
+    corrected model text is what the driver sees (no fixed Python text)."""
+    ctx, cid, v = run(pool, db, scenarios.FABRICATED_TIME_FIXED)
+    t = last_assistant(v[0])
+    assert t["mode"] == "REPLAY" and t["guard"] == "TIMES_NOT_FROM_TOOLS:['12:10']|REWRITTEN"
+    assert "12:10" not in t["text"] and "D2 13:00" in t["text"]
+
+
 def test_degraded_mode_preserves_case_and_buttons_work(pool, db, monkeypatch):
     fixture.build("morning")
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)

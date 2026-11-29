@@ -89,6 +89,12 @@ def hm(d: datetime | None) -> str:
     return d.astimezone(IST).strftime("%H:%M") if d else "-"
 
 
+def day_label(d: datetime, now: datetime) -> str:
+    """'today' / 'tomorrow' / 'Tue 01 Dec' relative to the clock (live or scenario), in facility local time."""
+    delta = (d.astimezone(IST).date() - now.astimezone(IST).date()).days
+    return "today" if delta == 0 else "tomorrow" if delta == 1 else "yesterday" if delta == -1 else d.astimezone(IST).strftime("%a %d %b")
+
+
 class Snapshot:
     """All state for one facility at the scenario clock, read in one transaction."""
 

@@ -38,11 +38,18 @@ class Settings:
             jwt_audience=os.environ.get("SETUHAUL_JWT_AUDIENCE", "authenticated"),
             jwt_issuer=os.environ.get("SETUHAUL_JWT_ISSUER") or None,
             race_barrier=os.environ.get("SETUHAUL_RACE_BARRIER") == "1" and env != "prod",
-            supabase_url=(os.environ.get("SUPABASE_URL") or "").rstrip("/") or None,
-            supabase_publishable_key=os.environ.get("SUPABASE_PUBLISHABLE_KEY") or None,
+            supabase_url=(os.environ.get("SUPABASE_URL") or os.environ.get("NEXT_PUBLIC_SUPABASE_URL") or "").rstrip("/") or None,
+            # accepted names for the same browser-safe key (Supabase dashboard / Vercel integration naming)
+            supabase_publishable_key=(os.environ.get("SUPABASE_PUBLISHABLE_KEY") or os.environ.get("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
+                                      or os.environ.get("SUPABASE_ANON_KEY") or None),
             supabase_legacy_jwt_secret=os.environ.get("SUPABASE_LEGACY_JWT_SECRET") or None,
             allow_dev_auth=env != "prod" and os.environ.get("SETUHAUL_ALLOW_DEV_AUTH", "1") == "1",
         )
+
+
+def pg_kwargs(url: str) -> dict:
+    """Supabase's transaction pooler (Supavisor, port 6543) does not support prepared statements: disable them there."""
+    return {"prepare_threshold": None} if ":6543/" in url or os.environ.get("PG_NO_PREPARE") == "1" else {}
 
 
 def _load_dotenv() -> None:

@@ -82,12 +82,39 @@ THR011 = {
     ],
 }
 
+SHP1013 = {   # MSG005 "I am late by one hour." — late against what, and is it final? (decision register, MSG005)
+    "fixture": "morning", "principal": "driver:DRV013", "shipment": "SHP1013",
+    "turns": [
+        ("I am late by one hour.", [
+            {"call": "get_trip_context"},
+            {"call": "record_eta", "args": {"kind": "DELAY_MINUTES", "minutes": 60, "minutes_meaning": "UNKNOWN",
+                                            "cause": "UNKNOWN", "hedged": False}},
+            {"text": "Thanks for telling us. What time do you now expect to reach the gate, and could the delay still grow?"},
+        ]),
+        ("reaching the gate at 11, it won't get worse", [
+            {"call": "record_eta", "args": {"kind": "ARRIVAL_TIME", "arrival_local": "11", "cause": "UNKNOWN", "hedged": False}},
+            {"text": "Noted: about 11:00 at the gate. Your request is still waiting for confirmation; nothing has been booked or changed."},
+        ]),
+    ],
+}
+
 FABRICATED_TIME = {
     "fixture": "morning", "principal": "driver:DRV006", "shipment": "SHP1006",
     "turns": [("any slot after 12?", [
         {"call": "set_constraints", "args": {"earliest_local": "12"}},
         {"call": "get_options", "args": {"limit": 3}},
         {"text": "Good news, D4 is free at 12:10 for you."},          # 12:10 never appeared in tool output
+        {"text": "Sorry — D4 at 12:10 then."},                         # the rewrite invents it again -> fixed text
+    ])],
+}
+
+FABRICATED_TIME_FIXED = {
+    "fixture": "morning", "principal": "driver:DRV006", "shipment": "SHP1006",
+    "turns": [("any slot after 12?", [
+        {"call": "set_constraints", "args": {"earliest_local": "12"}},
+        {"call": "get_options", "args": {"limit": 3}},
+        {"text": "Good news, D4 is free at 12:10 for you."},
+        {"text": "Free when checked: 1) D1 13:00–13:45, 2) D2 13:00–13:45, 3) D3 13:00–13:45. Which one?"},   # corrected
     ])],
 }
 

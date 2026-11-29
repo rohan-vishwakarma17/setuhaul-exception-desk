@@ -1,0 +1,97 @@
+{
+  "scenario": "SHP1013",
+  "title": "\"Late by one hour\": ask, never guess a basis; record once clarified",
+  "fixture": "morning",
+  "entry_point": "conversation engine (REPLAY)",
+  "result": "PASS",
+  "ran_at_utc": "2026-11-29T11:31:23+00:00",
+  "checks": [
+    {
+      "check": "unclear delay is not recorded",
+      "pass": true
+    },
+    {
+      "check": "assistant asks one focused question",
+      "pass": true
+    },
+    {
+      "check": "clarified arrival recorded as 11:00",
+      "pass": true
+    },
+    {
+      "check": "exactly one new ETA event",
+      "pass": true
+    },
+    {
+      "check": "no booking change without a choice",
+      "pass": true
+    },
+    {
+      "check": "pending request APT1013A still current",
+      "pass": true
+    }
+  ],
+  "facts": {
+    "transcript": [
+      {
+        "role": "DRIVER",
+        "mode": "DRIVER",
+        "text": "I am [PERSON] one hour.",
+        "tools": null,
+        "guard": null
+      },
+      {
+        "role": "ASSISTANT",
+        "mode": "REPLAY",
+        "text": "Thanks for telling us. What time do you now expect to reach the gate, and could the delay still grow?",
+        "tools": [
+          "get_trip_context",
+          "record_eta"
+        ],
+        "guard": null
+      },
+      {
+        "role": "DRIVER",
+        "mode": "DRIVER",
+        "text": "reaching the gate at 11, it won't get worse",
+        "tools": null,
+        "guard": null
+      },
+      {
+        "role": "ASSISTANT",
+        "mode": "REPLAY",
+        "text": "Noted: about 11:00 at the gate. Your request is still waiting for confirmation; nothing has been booked or changed.",
+        "tools": [
+          "record_eta"
+        ],
+        "guard": null
+      }
+    ],
+    "first_record_eta": {
+      "ask": "What time do you now expect to reach the gate, and could the delay still grow?",
+      "recorded": false,
+      "needs_clarification": "DELAY_BASIS"
+    },
+    "second_record_eta": {
+      "basis": "time stated by driver",
+      "recorded": true,
+      "confidence": "HIGH",
+      "eta_event_id": "ETA-RT-d1809c54b9",
+      "range_end_local": null,
+      "expected_arrival_local": "11:00",
+      "current_appointment_local": "11:00–12:00",
+      "current_appointment_affected": true
+    },
+    "eta_events": {
+      "before": 2,
+      "after": 3
+    },
+    "current": [
+      {
+        "appointment_id": "APT1013A",
+        "status": "PENDING_CONFIRMATION",
+        "dock_id": "DOCK-JAI-D2"
+      }
+    ]
+  }
+}

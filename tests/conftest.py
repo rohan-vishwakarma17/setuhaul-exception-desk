@@ -18,6 +18,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 os.environ.setdefault("SETUHAUL_DB", "setuhaul_test")
 os.environ.setdefault("SETUHAUL_ENV", "test")
+os.environ["LLM_PROVIDER"] = "none"     # the test server never calls a live model; chat tests inject REPLAY adapters
 sys.path.insert(0, str(ROOT))
 
 from app import fixture  # noqa: E402

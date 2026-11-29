@@ -1,0 +1,113 @@
+{
+  "scenario": "SHP1015",
+  "title": "Reefer, only reefer dock in maintenance: owned escalation; failed contact re-routed",
+  "fixture": "evening",
+  "entry_point": "conversation engine (REPLAY) + worker",
+  "result": "PASS",
+  "ran_at_utc": "2026-11-29T11:31:23+00:00",
+  "checks": [
+    {
+      "check": "case opened with an owner and a due time",
+      "pass": true
+    },
+    {
+      "check": "D5 rejected for DOCK_OUTAGE",
+      "pass": true
+    },
+    {
+      "check": "existing booking APT1015A kept",
+      "pass": true
+    },
+    {
+      "check": "seed OM004 recorded as FAILED (never treated as notified)",
+      "pass": true
+    },
+    {
+      "check": "night contact FAILED, shift manager DELIVERED",
+      "pass": true
+    }
+  ],
+  "facts": {
+    "transcript": [
+      {
+        "role": "DRIVER",
+        "mode": "DRIVER",
+        "text": "Evening traffic. ETA 6:30. Can the reefer unload tonight?",
+        "tools": null,
+        "guard": null
+      },
+      {
+        "role": "ASSISTANT",
+        "mode": "REPLAY",
+        "text": "I'm [PERSON]: the only reefer dock (D5) is under planned maintenance 18:00–22:00, so there is no safe slot tonight. I've passed this to the Jaipur operations coordinator, who will reply by 17:00. Your 17:00 booking stays on record until they decide.",
+        "tools": [
+          "get_trip_context",
+          "record_eta",
+          "get_options",
+          "hand_off"
+        ],
+        "guard": null
+      },
+      {
+        "role": "DRIVER",
+        "mode": "DRIVER",
+        "text": "ok what happens now",
+        "tools": null,
+        "guard": null
+      },
+      {
+        "role": "ASSISTANT",
+        "mode": "REPLAY",
+        "text": "Your case is with the Jaipur operations coordinator. You'll get their [PERSON] here; nothing changes until then.",
+        "tools": [
+          "get_status"
+        ],
+        "guard": null
+      }
+    ],
+    "case": {
+      "case_id": "CASE-472247",
+      "trigger": "NO_FEASIBLE_SLOT",
+      "owner_principal": "coord:FAC-JAI-01",
+      "status": "OPEN",
+      "due_at": "2026-08-04 11:30:00+00:00"
+    },
+    "blocked": [
+      {
+        "dock": "D5",
+        "local": "19:00",
+        "detail": "slot BLOCKED: Refrigeration power maintenance; DEVT002 MAINTENANCE 18:00-22:00",
+        "reasons": [
+          "SLOT_PUBLISHED",
+          "DOCK_OUTAGE"
+        ]
+      },
+      {
+        "dock": "D5",
+        "local": "20:00",
+        "detail": "slot BLOCKED: Refrigeration power maintenance; DEVT002 MAINTENANCE 18:00-22:00",
+        "reasons": [
+          "SLOT_PUBLISHED",
+          "DOCK_OUTAGE"
+        ]
+      },
+      {
+        "dock": "D5",
+        "local": "21:00",
+        "detail": "slot BLOCKED: Refrigeration power maintenance; DEVT002 MAINTENANCE 18:00-22:00",
+        "reasons": [
+          "SLOT_PUBLISHED",
+          "DOCK_OUTAGE"
+        ]
+      }
+    ],
+    "notification_status": "NIGHT_SHIFT_COORDINATOR: FAILED (no such contact at this facility); SHIFT_MANAGER (CON003): DELIVERED to sandbox inbox",
+    "seed_OM004": [
+      {
+        "operational_message_id": "OM004",
+        "delivery_status": "FAILED",
+        "recipient_address": "night.shift@setuhaul.example"
+      }
+    ]
+  }
+}

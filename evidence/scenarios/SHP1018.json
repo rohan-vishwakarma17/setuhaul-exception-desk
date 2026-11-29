@@ -1,0 +1,94 @@
+{
+  "scenario": "SHP1018",
+  "title": "No gate-in by slot + facility grace: flagged and handed to a coordinator, who confirms",
+  "fixture": "morning → 12:25 → 12:30",
+  "entry_point": "HTTP API (demo clock) + worker + coordinator action",
+  "result": "PASS",
+  "ran_at_utc": "2026-11-29T11:31:23+00:00",
+  "checks": [
+    {
+      "check": "grace is facility-local (JAI 30, GGN 20)",
+      "pass": true
+    },
+    {
+      "check": "not flagged at 12:25 (inside grace)",
+      "pass": true
+    },
+    {
+      "check": "flagged at 12:30 but booking and dock still held",
+      "pass": true
+    },
+    {
+      "check": "case owned by the Jaipur coordinator",
+      "pass": true
+    },
+    {
+      "check": "driver told the slot is still held",
+      "pass": true
+    },
+    {
+      "check": "Gurugram coordinator cannot confirm",
+      "pass": true
+    },
+    {
+      "check": "coordinator confirm: NO_SHOW and dock released",
+      "pass": true
+    },
+    {
+      "check": "second confirm refused",
+      "pass": true
+    }
+  ],
+  "facts": {
+    "grace_by_facility": {
+      "FAC-JAI-01": 30,
+      "FAC-GGN-01": 20
+    },
+    "at_12_25": {
+      "f": false,
+      "status": "CONFIRMED",
+      "is_current": true
+    },
+    "at_12_30": {
+      "f": true,
+      "status": "CONFIRMED",
+      "is_current": true
+    },
+    "claim_at_12_30": "ACTIVE",
+    "case": {
+      "case_id": "CASE-9AAB48",
+      "trigger": "NO_SHOW_SUSPECTED",
+      "owner_principal": "coord:FAC-JAI-01",
+      "status": "OPEN",
+      "due_at": "2026-08-04 07:15:00+00:00",
+      "next_action": "call the driver; confirm the no-show to free the dock, or resolve if the truck has arrived"
+    },
+    "driver_message": "We haven't seen your truck at the gate for your 12:00 booking. Your slot is still held for now; a coordinator will contact you. Reply here if you are on the way.",
+    "other_facility_http": 403,
+    "confirm": {
+      "case_id": "CASE-9AAB48",
+      "status": "RESOLVED",
+      "trigger": "NO_SHOW_SUSPECTED",
+      "owner_role": "FACILITY_COORDINATOR",
+      "owner_principal": "coord:FAC-JAI-01",
+      "due_local": "12:45",
+      "next_action": "call the driver; confirm the no-show to free the dock, or resolve if the truck has arrived",
+      "notification_status": "WAREHOUSE_COORDINATOR (CON001): DELIVERED to sandbox inbox",
+      "reason": "No-show suspected: no gate-in by 12:30 (slot 12:00 + 30 min facility grace)",
+      "appointment_status": "NO_SHOW"
+    },
+    "second_confirm_http": 409,
+    "after_confirm": {
+      "f": true,
+      "status": "NO_SHOW",
+      "is_current": false
+    },
+    "claim_after_confirm": "RELEASED",
+    "invariants": {
+      "overlapping_active_claims": 0,
+      "shipments_with_multiple_current_active": 0,
+      "active_claims_without_live_owner": 0,
+      "live_appointment_without_claim": 0
+    }
+  }
+}

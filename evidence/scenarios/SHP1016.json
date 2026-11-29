@@ -1,0 +1,32 @@
+{
+  "scenario": "SHP1016",
+  "title": "31 t heavy load: only the heavy dock D6 is ever offered",
+  "fixture": "morning",
+  "entry_point": "HTTP API",
+  "result": "PASS",
+  "ran_at_utc": "2026-11-29T11:31:23+00:00",
+  "checks": [
+    {
+      "check": "options exist",
+      "pass": true
+    },
+    {
+      "check": "every option is on D6",
+      "pass": true
+    }
+  ],
+  "facts": {
+    "offered": [
+      "D6 12:30–14:00",
+      "D6 14:00–15:30",
+      "D6 15:30–17:00"
+    ],
+    "release": {
+      "ready_at": "2026-08-04T05:15:00+00:00",
+      "source": "PLAN",
+      "confidence": "MEDIUM",
+      "precision": "POINT",
+      "ref": "shipments.original_eta_ts"
+    }
+  }
+}

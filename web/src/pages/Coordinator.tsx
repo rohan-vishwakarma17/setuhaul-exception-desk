@@ -30,7 +30,7 @@ export default function Coordinator() {
   return (
     <div className="coord">
       <div className="ops-strip" role="status">
-        <span><strong>{board?.now_local ?? "—"}</strong> scenario time</span>
+        <span><strong>{board?.now_local ?? "—"}</strong> {board?.clock_mode === "LIVE" ? "live (IST)" : "scenario time"}</span>
         <span>Last batch: {ops?.last_batch ? `${ops.last_batch.window_start} window, ${ops.last_batch.trigger_events} events` : "none yet"}</span>
         <span className={ops?.overdue_min ? "warn" : ""}>Pending jobs: {ops?.pending_jobs ?? 0}{ops?.overdue_min ? ` (overdue ${ops.overdue_min} min)` : ""}</span>
         <span className={ops?.outbox_failed ? "warn" : ""}>Failed deliveries: {ops?.outbox_failed ?? 0}</span>
@@ -40,8 +40,9 @@ export default function Coordinator() {
             <select id="fac" value={fid} onChange={(e) => { setFid(e.target.value); setSel(null); }}>
               <option value="FAC-JAI-01">Jaipur DC</option><option value="FAC-GGN-01">Gurugram</option>
             </select>
+            {board?.clock_mode !== "LIVE" && <>
             <button onClick={() => act("/api/demo/clock/advance", { minutes: 5 }, "Clock +5 min")} disabled={busy}>+5 min</button>
-            <button onClick={() => act("/api/demo/clock/advance", { minutes: 30 }, "Clock +30 min")} disabled={busy}>+30 min</button>
+            <button onClick={() => act("/api/demo/clock/advance", { minutes: 30 }, "Clock +30 min")} disabled={busy}>+30 min</button></>}
           </span>
         )}
       </div>
@@ -101,6 +102,10 @@ export default function Coordinator() {
               <ul className="small">{detail.appointments.map((a: any) => <li key={a.appointment_id}>{a.appointment_id} · {a.dock_code} {a.local} · {a.status}{a.is_current ? " (current)" : ""}{a.at_risk_reason ? ` · at risk: ${a.at_risk_reason}` : ""}</li>)}</ul>
               <div className="actions">
                 <button onClick={() => act(`/api/coordinator/cases/${sel}/take-over`, {}, "You now own this case; the driver has been told.")} disabled={busy || detail.case.status !== "OPEN"}>Take over</button>
+                {detail.case.trigger === "NO_SHOW_SUSPECTED" && detail.case.status !== "RESOLVED" ? (
+                  <button onClick={() => act(`/api/coordinator/cases/${sel}/confirm-no-show`, {}, "No-show confirmed; the dock is released and the driver told.")} disabled={busy}
+                    title="Marks the booking NO_SHOW and frees its dock. If the truck has arrived, resolve the case instead.">Confirm no-show</button>
+                ) : null}
                 <label htmlFor="m" className="sr-only">Message to driver</label>
                 <textarea id="m" rows={2} maxLength={500} placeholder="Message to the driver" value={msg} onChange={(e) => setMsg(e.target.value)} />
                 <button onClick={() => { act(`/api/coordinator/cases/${sel}/message`, { text: msg }, "Message sent to the driver's chat."); setMsg(""); }} disabled={busy || !msg.trim()}>Send to driver</button>

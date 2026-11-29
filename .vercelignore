@@ -1,0 +1,13 @@
+# Never upload: official inputs (redistribution unconfirmed), local data, secrets, evidence, local tooling
+inputs/
+data/
+.env
+.env.*
+!.env.example
+.venv/
+web/node_modules/
+evidence/
+audit/
+tests/
+.claude/
+.vscode/

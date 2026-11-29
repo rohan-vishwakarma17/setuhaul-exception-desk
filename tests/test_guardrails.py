@@ -1,0 +1,61 @@
+"""Behavioural guardrails from the brief and instructor Q&A: next best action (an on-time driver is acknowledged, not
+rescheduled) and bounded follow-ups (two reminders, then a coordinator owns it). REPLAY adapter, real tools/DB/worker."""
+import uuid
+
+import pytest
+from psycopg_pool import ConnectionPool
+
+from app import conversation, fixture
+from app.booking import Ctx
+from app.llm import ScriptedAdapter
+from app.settings import settings
+from tests import scenarios
+from tests.conftest import client, q
+
+
+@pytest.fixture(scope="module")
+def pool():
+    with ConnectionPool(settings.database_url, min_size=1, max_size=4) as p:
+        yield p
+
+
+def chat(pool, db, principal, shipment, turns):
+    ctx = Ctx(q(db, "SELECT * FROM ops.principals WHERE principal_id = %s", principal)[0], f"g-{uuid.uuid4().hex[:6]}")
+    with pool.connection() as conn:
+        cid = conversation.start(conn, ctx, shipment)["conversation_id"]
+    for text, script in turns:
+        a = ScriptedAdapter(script, principal)
+        conversation.handle_message(pool, ctx, cid, text, uuid.uuid4().hex, a)
+        assert a.i == len(script)
+    return cid
+
+
+def test_on_time_driver_is_acknowledged_not_rescheduled(pool, db, server):
+    fixture.build("morning")
+    before = q(db, "SELECT count(*) n FROM ops.quotes")[0]["n"], q(db, "SELECT md5(string_agg(appointment_id||status, ',' ORDER BY 1)) d FROM ops.appointments")[0]["d"]
+    cid = chat(pool, db, "driver:DRV008", "SHP1019", [("On schedule, will reach Jaipur DC by 3:30 pm", [
+        {"call": "get_trip_context"},
+        {"text": "Thanks for the update. Your 16:00–17:00 slot on D4 is unchanged; see you at the gate."}])])
+    tools = [t["tool"] for r in q(db, "SELECT tool_trace FROM ops.chat_turns WHERE conversation_id = %s AND role = 'ASSISTANT'", cid)
+             for t in r["tool_trace"]]
+    after = q(db, "SELECT count(*) n FROM ops.quotes")[0]["n"], q(db, "SELECT md5(string_agg(appointment_id||status, ',' ORDER BY 1)) d FROM ops.appointments")[0]["d"]
+    assert tools == ["get_trip_context"] and after == before            # no option search, no booking change
+
+
+def test_silent_driver_gets_two_reminders_then_a_coordinator(pool, db, server):
+    fixture.build("morning")
+    cid = chat(pool, db, "driver:DRV013", "SHP1013", scenarios.SHP1013["turns"][:1])    # assistant asks a question
+    admin = client("admin")
+    roles = lambda: [r["role"] for r in q(db, "SELECT role FROM ops.chat_turns WHERE conversation_id = %s ORDER BY turn_id", cid)]  # noqa: E731
+    admin.post("/api/demo/clock/advance", json={"minutes": 9})
+    assert roles() == ["DRIVER", "ASSISTANT"]                                            # not yet
+    admin.post("/api/demo/clock/advance", json={"minutes": 1})
+    admin.post("/api/demo/clock/advance", json={"minutes": 10})
+    assert roles() == ["DRIVER", "ASSISTANT", "SYSTEM", "SYSTEM"]                        # two reminders, same question
+    reminders = [r["text_raw"] for r in q(db, "SELECT text_raw FROM ops.chat_turns WHERE conversation_id = %s AND role = 'SYSTEM'", cid)]
+    assert all(r.startswith("Reminder: ") and r.endswith("?") for r in reminders)
+    admin.post("/api/demo/clock/advance", json={"minutes": 10})
+    case = q(db, "SELECT trigger, owner_principal, driver_followups FROM ops.cases WHERE shipment_id = 'SHP1013'")
+    assert case == [{"trigger": "DRIVER_UNRESPONSIVE", "owner_principal": "coord:FAC-JAI-01", "driver_followups": 2}]
+    admin.post("/api/demo/clock/advance", json={"minutes": 30})
+    assert roles().count("SYSTEM") == 2 and len(q(db, "SELECT 1 FROM ops.cases WHERE shipment_id = 'SHP1013'")) == 1   # bounded
