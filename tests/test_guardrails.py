@@ -105,3 +105,17 @@ def test_coordinator_sees_driver_chats_live(pool, db, server):
     assert [t["role"] for t in v["turns"]] == ["DRIVER", "ASSISTANT", "DRIVER", "ASSISTANT"] and v["turns"][1]["tools"]
     assert client("coord:FAC-GGN-01").get(f"/api/coordinator/conversations/{cid}").status_code == 403
     assert client("driver:DRV006").get("/api/coordinator/facilities/FAC-JAI-01/conversations").status_code == 403
+
+
+def test_tapping_a_trip_binds_the_same_chat(pool, db, server):
+    """Two trips: the driver describes the delay first, then taps a trip button; the same chat is bound (context kept)."""
+    fixture.build("morning")
+    drv = client("driver:DRV004")
+    conv = drv.post("/api/chat/conversations", json={}).json()
+    assert conv["shipment_id"] is None
+    v = drv.post(f"/api/chat/conversations/{conv['conversation_id']}/actions", json={"action": "choose_trip", "shipment_id": "SHP1020"},
+                 headers={"Idempotency-Key": uuid.uuid4().hex}).json()
+    assert v["conversation_id"] == conv["conversation_id"] and v["shipment_id"] == "SHP1020"
+    bad = drv.post(f"/api/chat/conversations/{conv['conversation_id']}/actions", json={"action": "choose_trip", "shipment_id": "SHP1006"},
+                   headers={"Idempotency-Key": uuid.uuid4().hex}).json()
+    assert bad["shipment_id"] == "SHP1020"                                   # someone else's trip never binds

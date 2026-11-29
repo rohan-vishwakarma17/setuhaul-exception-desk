@@ -64,7 +64,11 @@ export default function Driver() {
 
   async function pickTrip(shipment_id: string) {
     setBusy(true); setErr(null);
-    try { setV(await api<View>("/api/chat/conversations", { body: { shipment_id } })); }
+    try {
+      // bind the current chat (keeps what the driver already said); start one only if there is none
+      setV(v ? await api<View>(`/api/chat/conversations/${v.conversation_id}/actions`, { body: { action: "choose_trip", shipment_id }, idem: idemKey() })
+             : await api<View>("/api/chat/conversations", { body: { shipment_id } }));
+    }
     catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   }
 
@@ -101,7 +105,7 @@ export default function Driver() {
             </div>
           </>
         )}
-        <div className="clock muted">Scenario time {v.trip?.clock ? new Date(v.trip.clock).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) : "—"}
+        <div className="clock muted">Facility time {v.trip?.clock ? new Date(v.trip.clock).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) : "—"}
           {!v.model.live_available && <span className="tag">assistant offline</span>}</div>
       </section>
 

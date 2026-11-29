@@ -251,8 +251,9 @@ class MsgIn(BaseModel):
 
 
 class ActionIn(BaseModel):
-    action: str = Field(pattern="^(show_options|choose|ask_coordinator)$")
+    action: str = Field(pattern="^(show_options|choose|ask_coordinator|choose_trip)$")
     option_number: int | None = Field(None, ge=1, le=6)
+    shipment_id: str | None = Field(None, max_length=20)
 
 
 @app.post("/api/chat/conversations")
@@ -283,7 +284,7 @@ def chat_message(cid: str, body: MsgIn, request: Request, authorization: str | N
 def chat_action(cid: str, body: ActionIn, request: Request, authorization: str | None = Header(None),
                 idempotency_key: str | None = Header(None)):
     c = ctx(request, authorization)
-    conversation.structured_action(pool, c, cid, body.action, body.option_number, idempotency_key)
+    conversation.structured_action(pool, c, cid, body.action, body.option_number, idempotency_key, shipment_id=body.shipment_id)
     worker.tick(pool)
     with pool.connection() as conn:
         return conversation.view(conn, c, cid)

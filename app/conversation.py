@@ -732,7 +732,7 @@ def handle_message(pool, ctx: Ctx, cid: str, text: str, idem_key: str | None, ad
 
 
 def structured_action(pool, ctx: Ctx, cid: str, action: str, option_number: int | None, idem_key: str | None,
-                      adapter=None) -> dict:
+                      adapter=None, shipment_id: str | None = None) -> dict:
     """Buttons in the UI: the tools run deterministically (no model decides a booking); the model then explains the
     result like any other reply. Fixed text only if the model cannot be reached (the degraded path)."""
     adapter = adapter or default_adapter()
@@ -745,7 +745,8 @@ def structured_action(pool, ctx: Ctx, cid: str, action: str, option_number: int 
         if one(conn, "SELECT 1 AS x FROM ops.chat_turns WHERE conversation_id = %s AND idem_key = %s", cid, idem_key):
             return {**view(conn, ctx, cid), "replayed": True}
         now = clock_now(conn)
-        label = {"show_options": "Show options", "choose": f"Choose option {option_number}", "ask_coordinator": "Ask a coordinator"}.get(action)
+        label = {"show_options": "Show options", "choose": f"Choose option {option_number}", "ask_coordinator": "Ask a coordinator",
+                 "choose_trip": f"This is about trip {shipment_id}"}.get(action)
         if not label:
             raise DomainError("BAD_ACTION", 422, "unknown action")
         conn.execute("""INSERT INTO ops.chat_turns (conversation_id, role, text_raw, text_redacted, mode, idem_key, correlation_id, scenario_ts)
@@ -757,6 +758,9 @@ def structured_action(pool, ctx: Ctx, cid: str, action: str, option_number: int 
             tools.run("hand_off", {"trigger": "NO_FEASIBLE_SLOT", "summary": "no feasible replacement window"})
     elif action == "choose":
         tools.run("select_option", {"option_number": option_number})
+    elif action == "choose_trip":       # tap on a trip button: bind THIS chat (the driver's earlier words stay in context)
+        tools.run("choose_trip", {"shipment_id": shipment_id or ""})
+        tools.run("get_trip_context", {})
     else:
         tools.run("hand_off", {"trigger": "DRIVER_REQUESTED_HUMAN", "summary": "driver asked for a coordinator"})
     with pool.connection() as conn:
@@ -770,7 +774,8 @@ def structured_action(pool, ctx: Ctx, cid: str, action: str, option_number: int 
     try:
         final, guard = _checked_reply(pool, ctx, cid, adapter, sys_prompt, history, tools, state, None,
                                       f"The driver tapped '{label}'. The backend already ran it; results (authoritative): "
-                                      f"{json.dumps(results, ensure_ascii=False)}. Explain the outcome to the driver now.")
+                                      f"{json.dumps(results, ensure_ascii=False)}. Explain the outcome to the driver now; if they already described a delay "
+                                      f"earlier in this chat, continue with it (record it, or ask the one question still needed).")
     except ModelUnavailable as e:
         mode, guard = "DEGRADED", f"MODEL_UNAVAILABLE:{e.reason}"
     if not final:
