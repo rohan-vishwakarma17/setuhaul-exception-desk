@@ -1,21 +1,21 @@
 {
   "target": "hosted",
-  "ran_at_utc": "2026-11-29T15:29:17+00:00",
+  "ran_at_utc": "2026-11-29T16:37:17+00:00",
   "checks": [
     {
       "check": "hosted /driver: phone + code sign-in (Supabase test number)",
       "pass": true,
-      "s": 5.8
+      "s": 3.2
     },
     {
       "check": "hosted driver chat: live model replies",
       "pass": true,
-      "s": 8.5
+      "s": 24.9
     },
     {
       "check": "hosted coordinator: email sign-in \u2192 exceptions board",
       "pass": true,
-      "s": 2.5
+      "s": 3.4
     },
     {
       "check": "hosted coordinator: Driver chats shows the driver's chat",
@@ -34,10 +34,10 @@
     }
   ],
   "screenshots": [
-    "docs/screenshots/hosted-coordinator-board.png",
-    "docs/screenshots/hosted-driver-chats.png",
-    "docs/screenshots/hosted-driver-live-reply.png",
-    "docs/screenshots/hosted-driver-signed-in.png",
-    "docs/screenshots/hosted-manage.png"
+    "evidence/browser/screens/hosted-coordinator-board.png",
+    "evidence/browser/screens/hosted-driver-chats.png",
+    "evidence/browser/screens/hosted-driver-live-reply.png",
+    "evidence/browser/screens/hosted-driver-signed-in.png",
+    "evidence/browser/screens/hosted-manage.png"
   ]
 }
