@@ -27,8 +27,8 @@ Everything below was produced by running the system; ✅ = verified by a real ex
 | M3 One journey | SHP1006 live (hosted, phone login), SHP1015 escalation, coordinator action visible to the driver | ✅ |
 | M4 Break and evaluate | scenarios 14/14, connected demo, metrics ([docs/10](docs/10_evaluation.md)), drills 4/4, load run, browser smoke local 5/5 + hosted 6/6, 10 failure→fix→regression examples | ✅ |
 | M5 Package | one-command startup, pinned deps, migrations, deploy guide, README, diagrams ([architecture](docs/architecture.md)), screenshots, readout, this index | ✅ |
-| M5 CI | [.github/workflows/ci.yml](.github/workflows/ci.yml) on a private GitHub repository — UI build + Python checks, then the full database suite, race and scenarios on a fresh Ubuntu runner (inputs from an encrypted secret) | ⏳ first run pending |
-| M5 clean checkout | reproduced from a fresh clone (see [docs/12](docs/12_reproduction.md)) | ✅ |
+| M5 CI | [.github/workflows/ci.yml](.github/workflows/ci.yml) on a private GitHub repository — UI build + Python checks, then the full database suite, race and scenarios on a fresh Ubuntu runner (inputs from an encrypted secret) | ✅ green on run `46278308991`: build, then 111 tests + race 13 + scenarios 14/14 on a fresh Ubuntu 24.04 runner |
+| M5 clean checkout | reproduced from a fresh clone on macOS and on the CI runner (see [docs/12](docs/12_reproduction.md)) | ✅ |
 
 ## Measured results (sample sizes in [docs/10](docs/10_evaluation.md))
 

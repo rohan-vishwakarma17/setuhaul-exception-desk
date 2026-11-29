@@ -1,13 +1,18 @@
 # 12 · Reproduction from a clean checkout
 
-Verified 29 Nov 2026 (macOS, Homebrew PostgreSQL 16, Python 3.12, Node 22): a fresh `git clone` of commit `7853083` into an
-empty directory, with only the private academy inputs copied into `inputs/` (they are git-ignored), and no `.env`.
+Verified twice on 29 Nov 2026, from a fresh clone with only the private academy inputs added and no `.env`:
+
+- **macOS** (Homebrew PostgreSQL 16, Python 3.12, Node 22), commit `cd530ff`: `make test` 111 passed, `make race` 13 passed,
+  `make scenarios` 14/14 — 26 s wall time, isolated Postgres on `PGPORT=54339`.
+- **Ubuntu 24.04 GitHub Actions runner** (CI run `46278308991`, private repository): UI build, then 111 passed, race 13
+  passed, scenarios 14/14. The runner receives only the SQL dump, the shipped `.db` and `MANIFEST.sha256` (an encrypted
+  secret); the input check reports the other official files as not present instead of failing.
 
 ```bash
 git clone <repo> setuhaul && cd setuhaul
 cp /path/to/official/inputs/* inputs/          # the five official files (private)
 make setup                                     # venv + pinned deps + Chromium for browser tests + local Postgres
-make test                                      # → 96 passed (4-worker API + Postgres, no model needed)
+make test                                      # → 111 passed (4-worker API + Postgres, no model needed)
 make race                                      # → 13 passed; integrity report regenerated
 make scenarios                                 # → 14/14 scenarios passed
 ```

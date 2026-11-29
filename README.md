@@ -66,7 +66,7 @@ Python 3.12, PostgreSQL 16 (Homebrew), Node 22. The official inputs go in `input
 
 ```bash
 make dev        # install, local Postgres, database + UI build, serve on http://127.0.0.1:8000 (dev sign-in)
-make test       # 102 tests on a real 4-worker server + Postgres
+make test       # 111 tests on a real 4-worker server + Postgres
 make race       # the integrity proof
 make m4         # scenarios, evaluation, failure drills, browser smoke
 make deploy     # Supabase + Vercel (docs/07; needs SUPABASE_DB_URL and a Vercel token in .env)
@@ -96,5 +96,5 @@ baseline before claiming time saved.
 ## Repository map
 
 `app/` service (booking, feasibility, scheduler, conversation, live clock, admin, worker) · `web/` React UI (design ported from the Lovable "Jaipur Dockflow Control Tower" project; Tailwind) ·
-`migrations/` schema + roles · `tests/` 102 integration tests · `scripts/` audit, import, race, evaluation, drills, load,
+`migrations/` schema + roles · `tests/` 111 integration tests · `scripts/` audit, import, race, evaluation, drills, load,
 browser, deploy · `docs/` 01–12 + architecture · `evidence/` every generated result · [PROGRESS.md](PROGRESS.md) resume notes.
