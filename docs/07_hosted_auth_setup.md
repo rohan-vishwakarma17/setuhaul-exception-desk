@@ -1,4 +1,4 @@
-# 7 · Hosted Supabase Auth — setup (you do steps 1–4 in your own account)
+# 7 · Hosted Supabase Auth - setup (you do steps 1–4 in your own account)
 
 The code is ready: the server verifies Supabase access tokens (asymmetric signing keys via JWKS, or the legacy HS256 secret if your project still uses it), and the sign-in page shows an e-mail/password form whenever `SUPABASE_URL` is set. Nothing here costs money on the Free plan; nothing is created on your behalf. Dashboard menu names below are as of November 2026 and may move.
 
@@ -9,7 +9,7 @@ The code is ready: the server verifies Supabase access tokens (asymmetric signin
    - `SUPABASE_URL` = your Project URL (`https://<project-ref>.supabase.co`)
    - `SUPABASE_PUBLISHABLE_KEY` = the **publishable** key (`sb_publishable_…`) or, on older projects, the legacy `anon` key.
    Never put the secret / service-role key in `.env.example`, the UI or chat; this milestone doesn't need it.
-3. **Signing keys:** *Project Settings → JWT Keys*. New projects sign with asymmetric keys (published at `…/auth/v1/.well-known/jwks.json`) — nothing to do. If the project still uses only the legacy JWT secret, either switch to signing keys there (recommended) or put the legacy secret in `.env` as `SUPABASE_LEGACY_JWT_SECRET` (server-only).
+3. **Signing keys:** *Project Settings → JWT Keys*. New projects sign with asymmetric keys (published at `…/auth/v1/.well-known/jwks.json`) - nothing to do. If the project still uses only the legacy JWT secret, either switch to signing keys there (recommended) or put the legacy secret in `.env` as `SUPABASE_LEGACY_JWT_SECRET` (server-only).
 4. **Accounts:** *Authentication → Sign In / Providers*: keep Email enabled and **turn off new-user sign-ups** so only accounts you create can sign in. *Authentication → Users → Add user*: create e.g. `you+driver@…`, `you+coord@…`, `you+wh@…` with *Auto Confirm User* and strong passwords.
 5. **Link each account to one demo role** (owner script, local database):
    ```bash
@@ -39,4 +39,4 @@ The code is ready: the server verifies Supabase access tokens (asymmetric signin
 | Local / CI | dev issuer (HS256, `setuhaul-local-dev`) only when `SETUHAUL_ENV != prod`; tests use a locally generated ES256 key in place of the JWKS (`tests/test_auth.py`) |
 | Data API exposure | our tables live in `source` / `ops` / `meta`, not `public`; when the database moves to Supabase (Milestone 5) those schemas stay out of the Data API and get RLS enabled with no policies as defence in depth |
 
-**Verified so far:** unit tests with a local ES256 key (signature, issuer, audience, expiry, algorithm, link/unlink, reset survival). **Not yet verified:** a sign-in against your real project — that is `scripts/supabase_check.py` after steps 1–5.
+**Verified so far:** unit tests with a local ES256 key (signature, issuer, audience, expiry, algorithm, link/unlink, reset survival). **Not yet verified:** a sign-in against your real project - that is `scripts/supabase_check.py` after steps 1–5.

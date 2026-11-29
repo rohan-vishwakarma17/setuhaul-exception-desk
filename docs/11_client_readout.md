@@ -1,9 +1,9 @@
-# Client readout — SetuHaul exception desk
+# Client readout - SetuHaul exception desk
 
-*For: Head of Operations and the Jaipur / Gurugram warehouse planners · one page · demo on synthetic/academy data*
+*For: Head of Operations and the Jaipur / Gurugram warehouse planners · one page · demo on the 4 August 2026 snapshot*
 
-**What changes for your team.** A driver who is late types it in their own words — Hindi, Hinglish, English or another
-language — on a phone page. The assistant asks at most one question, records the new arrival, shows dock windows that are
+**What changes for your team.** A driver who is late types it in their own words - Hindi, Hinglish, English or another
+language - on a phone page. The assistant asks at most one question, records the new arrival, shows dock windows that are
 genuinely free *for that truck*, and books the one the driver picks. Coordinators open the portal to see only what needs a
 decision, every driver chat as it happens, and who owns each open case.
 
@@ -13,11 +13,11 @@ decision, every driver chat as it happens, and who owns each open case.
   start. A cargo weight above a dock's limit is never offered.
 - Trucks already unloading are protected until a conservative end (expected end or now + 10 min, whichever is later).
 - Competing requests in the same 5-minute window are ranked by priority with bounded ageing (+1 per 30 min waited, capped
-  at HIGH — a LOW truck cannot wait forever, nothing overtakes CRITICAL), then waiting time.
+  at HIGH - a LOW truck cannot wait forever, nothing overtakes CRITICAL), then waiting time.
 - Jaipur (company-operated) confirms immediately; Gurugram (third-party) holds the window up to 30 minutes for the
   warehouse's approval. A sent e-mail never counts as a confirmation.
 
-**Results so far (measured, small samples — see docs/10).**
+**Results so far (measured, small samples - see docs/10).**
 - 0 double bookings: 5 runs of 10 drivers racing for one window (1 winner, 9 truthful refusals each); 5 drivers chatting at
   once; every test run checks the database afterwards.
 - Live assistant: 6/6 labelled conversations reached the right outcome; 0 model errors; mean 0.67 clarifying questions.
@@ -36,10 +36,9 @@ automatic.
 - Phone login uses Supabase *test numbers*; real phones need an SMS provider (paid).
 - Free-tier model: replies take ~20–60 s and depend on free-tier availability; the honest fallback keeps the booking
   path working.
-- No GPS/FASTag feed yet — arrival times come from drivers and gate events.
+- No GPS/FASTag feed yet - arrival times come from drivers and gate events.
 - Names written in non-Latin scripts are not yet masked before the model call.
 - Hosted on free tiers (Vercel + Supabase): no always-on worker; due work runs on requests and a nightly job.
 
 **Decisions we need from you.** Confirm the gate-to-dock allowance and no-show grace per site; whether the 21:00 last-start
-rule may be overridden by a shift manager; the warehouse approval window for third-party sites; and permission to show the
-academy data outside the team (until then it stays behind sign-in).
+rule may be overridden by a shift manager; and the warehouse approval window for third-party sites.

@@ -133,14 +133,14 @@ function CaseDetail({ id, onChanged }: { id: string; onChanged: () => void }) {
           <div className="font-semibold">System feasibility proof</div>
           {d.rejected_options.length === 0 ? <p className="mt-1 text-muted-foreground">No rejected windows recorded for this case.</p> : (
             <ul className="mt-1 space-y-1 text-muted-foreground">
-              {d.rejected_options.map((b: any, i: number) => <li key={i}><span className="font-mono font-semibold text-foreground">{b.dock} {b.local}</span>: {b.reasons.map(pretty).join(", ")}{b.detail ? ` — ${b.detail}` : ""}</li>)}
+              {d.rejected_options.map((b: any, i: number) => <li key={i}>{b.dock && b.dock !== "-" && <><span className="font-mono font-semibold text-foreground">{b.dock} {b.local}</span>: </>}{b.reasons.map(pretty).join(", ")}{b.detail ? ` — ${b.detail}` : ""}</li>)}
             </ul>
           )}
         </div>
         <div className="rounded-md bg-muted/50 p-3">
           <div className="font-semibold">Load &amp; constraints</div>
           <p className="mt-1 leading-relaxed text-muted-foreground">
-            {s.priority_code} · {pretty(s.required_dock_type)}{s.temperature_control_required ? " reefer" : ""} · {s.load_weight_kg.toLocaleString()} kg · {s.expected_unload_min} min unload.
+            {s.priority_code} · {pretty(s.required_dock_type)}{s.temperature_control_required && s.required_dock_type !== "REEFER" ? " reefer" : ""} · {s.load_weight_kg.toLocaleString()} kg · {s.expected_unload_min} min unload.
             {" "}Driver limits: {d.driver_constraints ? Object.entries(d.driver_constraints).filter(([, v]) => v).map(([k2, v]) => `${pretty(k2)} ${String(v).length > 20 ? new Date(String(v)).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) : v}`).join(" · ") || "none" : "none stated"}.
           </p>
         </div>

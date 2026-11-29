@@ -1,8 +1,8 @@
 # Failure drills (M4)
 
-Run 2026-11-29T13:43:23+00:00 by `scripts/failure_drills.py` — real servers, real Postgres stop/start, real SIGKILL. No mocks.
+Run 2026-11-29T16:28:09+00:00 by `scripts/failure_drills.py` — real servers, real Postgres stop/start, real SIGKILL. No mocks.
 
-## ✅ Database pause (Postgres stopped under a running 2-worker API)
+## PASS: Database pause (Postgres stopped under a running 2-worker API)
 
 ```json
 {
@@ -26,7 +26,7 @@ Run 2026-11-29T13:43:23+00:00 by `scripts/failure_drills.py` — real servers, r
     }
   },
   "seconds_to_answer_while_down": 0.0,
-  "seconds_to_recover_after_restart": 1.1,
+  "seconds_to_recover_after_restart": 0.0,
   "retry_same_key_after_recovery": {
     "status": 200,
     "outcome": "CONFIRMED"
@@ -43,7 +43,7 @@ Run 2026-11-29T13:43:23+00:00 by `scripts/failure_drills.py` — real servers, r
 }
 ```
 
-## ✅ Model timeout (OpenRouter timeout forced to 1 ms)
+## PASS: Model timeout (OpenRouter timeout forced to 1 ms)
 
 ```json
 {
@@ -62,7 +62,7 @@ Run 2026-11-29T13:43:23+00:00 by `scripts/failure_drills.py` — real servers, r
 }
 ```
 
-## ✅ Model usage cap / quota exhausted (per-conversation cap 0)
+## PASS: Model usage cap / quota exhausted (per-conversation cap 0)
 
 ```json
 {
@@ -74,7 +74,7 @@ Run 2026-11-29T13:43:23+00:00 by `scripts/failure_drills.py` — real servers, r
 }
 ```
 
-## ✅ Worker crash (SIGKILL) with a queued batch, restart after the window passed
+## PASS: Worker crash (SIGKILL) with a queued batch, restart after the window passed
 
 ```json
 {

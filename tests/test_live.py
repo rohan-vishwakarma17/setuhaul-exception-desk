@@ -165,3 +165,26 @@ def test_anchor_to_now_story_clock(server, db):
 def test_live_clock_cannot_be_advanced(live_base, db):
     r = client("admin").post("/api/demo/clock/advance", json={"minutes": 5})
     assert r.status_code == 409 and r.json()["code"] == "LIVE_CLOCK"
+
+
+def test_public_demo_drivers_are_reset_by_the_nightly_reload(live_base, db):
+    """The demo driver logins are published in the README. Whatever a visitor does as a seed driver (chat, ETA, booking,
+    case) is discarded by the daily reload; data coordinators add is kept."""
+    drv = client("driver:DRV006")
+    cid = drv.post("/api/chat/conversations", json={"shipment_id": "SHP1006"}).json()["conversation_id"]
+    drv.post(f"/api/chat/conversations/{cid}/actions", json={"action": "ask_coordinator"}, headers=key())
+    q1 = drv.post("/api/driver/trips/SHP1006/options", json={}).json()["options"][0]
+    drv.post(f"/api/driver/quotes/{q1['quote_id']}/select", json={"commit": True}, headers=key())
+    unbound = drv.post("/api/chat/conversations", json={}).json()["conversation_id"]                # chat with no trip yet
+    assert q(db, "SELECT count(*) n FROM ops.cases WHERE shipment_id = 'SHP1006' AND status <> 'RESOLVED'")[0]["n"] == 1
+    assert q(db, "SELECT count(*) n FROM ops.appointments WHERE shipment_id = 'SHP1006' AND provenance = 'RUNTIME'")[0]["n"] >= 1
+    kept = client("coord:FAC-JAI-01").post("/api/admin/drivers", json={"display_name": "Kept Person", "phone": "9800033333"}).json()["driver_id"]
+
+    live.load_base()                                                                           # 00:05 IST cron
+    for cid_ in (cid, unbound):
+        assert not q(db, "SELECT 1 FROM ops.conversations WHERE conversation_id = %s", cid_)
+    assert q(db, "SELECT count(*) n FROM ops.cases WHERE shipment_id = 'SHP1006'")[0]["n"] == 0
+    assert q(db, "SELECT count(*) n FROM ops.appointments WHERE shipment_id = 'SHP1006' AND provenance = 'RUNTIME'")[0]["n"] == 0
+    assert q(db, "SELECT status FROM ops.appointments WHERE appointment_id = 'APT1006'")[0]["status"] == "CONFIRMED"   # seed state back
+    assert q(db, "SELECT 1 FROM ops.drivers WHERE driver_id = %s", kept)
+    assert_invariants(db)

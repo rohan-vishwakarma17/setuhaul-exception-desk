@@ -1,4 +1,4 @@
--- Live operation (decision 2026-11-29, Rohan): real time in Asia/Kolkata; the 4 Aug 2026 seed is base data moved onto
+-- Live operation (product decision 2026-11-29): real time in Asia/Kolkata; the 4 Aug 2026 seed is base data moved onto
 -- the current day; coordinators/admins add drivers, vehicles, shipments, docks, hours and outages.
 
 -- Clock: SCENARIO = injected clock (tests, evidence replays); LIVE = now(). day_offset = days the seed was moved forward.

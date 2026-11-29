@@ -1,4 +1,4 @@
-# Never upload: official inputs (redistribution unconfirmed), local data, secrets, evidence, local tooling
+# Never upload: official inputs, local data, secrets, evidence, local tooling
 inputs/
 data/
 .env

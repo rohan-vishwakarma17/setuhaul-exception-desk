@@ -35,7 +35,7 @@ def main() -> int:
     for s in ORDER:
         d = docs.get(s)
         if d:
-            lines += [f"## {s} — {d['title']}", ""] + [f"- {'✅' if c['pass'] else '❌'} {c['check']}" for c in d["checks"]] + [""]
+            lines += [f"## {s} — {d['title']}", ""] + [f"- {'pass' if c['pass'] else 'FAIL'}: {c['check']}" for c in d["checks"]] + [""]
     (OUT / "index.md").write_text("\n".join(lines))
     print(f"{passed}/{len(ORDER)} scenarios passed -> {OUT / 'index.md'}")
     return 0 if passed == len(ORDER) else 1

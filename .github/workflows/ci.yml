@@ -18,7 +18,7 @@ jobs:
 
   full-suite:
     # Full integration suite + race on a real PostgreSQL 16, only when the private academy inputs are provided as an
-    # encrypted secret (they are git-ignored until redistribution permission is confirmed).
+    # encrypted secret (the academy files are not committed to the repository).
     runs-on: ubuntu-24.04   # pinned: PostgreSQL 16 is packaged for 24.04, not for newer images
     needs: build
     env:

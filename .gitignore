@@ -1,4 +1,4 @@
-# Official inputs: kept out of git until redistribution permission is confirmed.
+# Official inputs from the FDE Academy challenge pack: imported locally, not committed.
 # inputs/MANIFEST.sha256 is committed so a reviewer can verify their own copy.
 inputs/*
 !inputs/MANIFEST.sha256
@@ -24,3 +24,8 @@ data/backups/
 .vercel
 .env*
 data/private/
+
+# local working notes (not part of the project)
+CLAUDE.md
+PROGRESS.md
+.claude/

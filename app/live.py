@@ -9,7 +9,7 @@
                   paths a coordinator, the gate or a driver would use.
 * ensure_slots()— rolling published slots per dock from each facility's slot settings (first start, last start, length).
 
-Decision 2026-11-29 (Rohan): real time; seed moved to today; seed visible only to signed-in, linked accounts.
+Product decision 2026-11-29: real time; seed moved to today; seed visible only to signed-in, linked accounts.
 """
 from __future__ import annotations
 

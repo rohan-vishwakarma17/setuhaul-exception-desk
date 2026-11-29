@@ -57,6 +57,10 @@ export default function Driver() {
     return () => clearInterval(t);
   }, [v?.conversation_id]);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [v?.turns.length]);
+  useEffect(() => {      // a slow reply may outlive the request; once the message is stored, clear the box
+    const last = v ? [...v.turns].reverse().find((t) => t.role === "DRIVER") : undefined;
+    if (last && text.trim() && last.text === text.trim()) { setText(""); setErr(null); }
+  }, [v?.turns.length]);
 
   async function send(e?: FormEvent) {
     e?.preventDefault();
@@ -88,7 +92,7 @@ export default function Driver() {
 
   const trip = trips.find((t) => t.shipment_id === v.shipment_id);
   const eligible = trips.filter((t) => t.eligible);
-  const lastCard = [...v.turns].reverse().flatMap((t) => [...t.cards].reverse()).find((c) => ["options", "confirmed", "case", "awaiting"].includes(c.type));
+  const lastCard = [...v.turns].reverse().flatMap((t) => [...t.cards].reverse()).find((c) => ["options", "confirmed", "case", "held", "awaiting_warehouse"].includes(c.type));
   const latestOptions = lastCard?.type === "options" ? lastCard : undefined;    // buttons only on a list nothing has superseded
   const handedOff = v.status === "HANDED_OFF";
   const st = status(v);
@@ -105,7 +109,7 @@ export default function Driver() {
                 <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-primary">My active load · {trip.order_reference}</div>
                 <h1 className="mt-1 text-3xl leading-none">
                   {trip.facility_name.replace("SetuHaul ", "")}
-                  {trip.dock_type && <span className="text-muted-foreground"> ({pretty(trip.dock_type)}{trip.reefer ? " reefer" : ""} bay)</span>}
+                  {trip.dock_type && <span className="text-muted-foreground"> ({pretty(trip.dock_type)}{trip.reefer && trip.dock_type !== "REEFER" ? " reefer" : ""} bay)</span>}
                 </h1>
               </div>
               <Badge variant={st.variant}>{st.text}</Badge>
@@ -207,14 +211,15 @@ function CardView({ c, latest, disabled, onChoose, onAct }: { c: Card; latest: b
     if (!c.options?.length) return <div className={cn(box, "bg-muted/40")}>No window fits right now.</div>;
     return (
       <div className="mt-3 space-y-2 border-t pt-2.5">
-        <div className="font-mono text-[10px] uppercase text-muted-foreground">Available when checked at {ist(c.checked_at)} · not reserved until you choose</div>
+        <div className="font-mono text-[10px] uppercase text-muted-foreground">Available when checked at {c.checked_at} · not reserved until you choose</div>
         <ul className="space-y-1.5">
           {c.options.map((o: any) => (
             <li key={o.n} className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/40 px-3 py-2 text-xs">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary font-mono text-[11px] text-primary-foreground" aria-hidden>{o.n}</span>
                 <div>
-                  <div className="font-mono font-semibold">Dock {o.dock} · {o.local}{o.day && o.day !== "today" ? ` · ${o.day}` : ""}</div>
+                  <div className="font-mono font-semibold">Dock {o.dock} · {o.local}{o.day && o.day !== "today" ? ` · ${o.day}` : ""}
+                    {o.plan && <Badge variant="coord" className="ml-1.5 align-middle font-sans" title="Chosen for your truck by the facility's 5-minute plan">facility plan pick</Badge>}</div>
                   {o.needs?.length > 0 && <div className="text-[11px] text-signal-pending-foreground">needs {o.needs.map(pretty).join(", ")}</div>}
                 </div>
               </div>
@@ -230,7 +235,7 @@ function CardView({ c, latest, disabled, onChoose, onAct }: { c: Card; latest: b
     );
   }
   if (c.type === "confirmed") return <div className={cn(box, "border-signal-confirmed-foreground/20 bg-signal-confirmed text-signal-confirmed-foreground")}><CheckCircle2 className="mr-1 inline h-3.5 w-3.5" /><strong>Confirmed</strong> · Dock {c.dock} · {c.local}{c.day && c.day !== "today" ? ` ${c.day}` : ""}{c.replaced && <span className="opacity-80"> · replaces {c.replaced}</span>}</div>;
-  if (c.type === "awaiting") return <div className={cn(box, "border-dashed border-signal-pending-foreground/40 bg-signal-pending text-signal-pending-foreground")}><strong>Awaiting warehouse</strong> · Dock {c.dock} · {c.local} · answer due by {c.expires_local}. Your current booking stays until then.</div>;
+  if (c.type === "awaiting_warehouse") return <div className={cn(box, "border-dashed border-signal-pending-foreground/40 bg-signal-pending text-signal-pending-foreground")}><strong>Awaiting warehouse</strong> · Dock {c.dock} · {c.local} · answer due by {c.expires_local}. Your current booking stays until then.</div>;
   if (c.type === "held") return <div className={cn(box, "border-dashed border-signal-pending-foreground/40 bg-signal-pending text-signal-pending-foreground")}><strong>Held for you</strong> · Dock {c.dock} · {c.local} until {c.expires_local}{c.needs?.length ? ` · needs ${c.needs.map(pretty).join(", ")}` : ""}</div>;
   if (c.type === "case") return <div className={cn(box, "bg-signal-coord text-signal-coord-foreground")}><Headset className="mr-1 inline h-3.5 w-3.5" /><strong>Assigned to a coordinator</strong> · {c.owner_text} · case {c.case_id} · reply by {c.due_local}</div>;
   if (c.type === "refused") return <div className={cn(box, "border-destructive/30 bg-destructive/10 text-destructive")}><strong>Not available</strong> · {c.message}</div>;

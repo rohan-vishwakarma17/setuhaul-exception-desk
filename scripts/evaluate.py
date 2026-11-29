@@ -277,7 +277,7 @@ def render(doc) -> str:
           "| Conversation | Expected | Outcome | Driver turns | Model tool calls | Unnecessary | Degraded | Guarded | Questions | Usable after (ms) |",
           "|---|---|---|---|---|---|---|---|---|---|"]
     for r in doc["runs"]:
-        L.append(f"| {r['name']} | {r['expected']} | {r['outcome']}{'' if r['correct_outcome'] else ' ❌'} | {r['driver_turns']} | {r['model_tool_calls']} | "
+        L.append(f"| {r['name']} | {r['expected']} | {r['outcome']}{'' if r['correct_outcome'] else ' (wrong)'} | {r['driver_turns']} | {r['model_tool_calls']} | "
                  f"{r['unnecessary_tool_calls']} | {r['degraded_turns']} | {r['guarded_turns']} | {r['clarifying_questions']} | {r['message_to_usable_ms']} |")
     if doc["mode"] == "live":
         L += ["", "## Live transcripts (redacted)", ""]

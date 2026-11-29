@@ -4,7 +4,7 @@
   "fixture": "early0825 (08:25)",
   "entry_point": "HTTP API",
   "result": "PASS",
-  "ran_at_utc": "2026-11-29T15:21:18+00:00",
+  "ran_at_utc": "2026-11-29T16:29:59+00:00",
   "checks": [
     {
       "check": "release from observed gate-in (08:20 + 15 min)",

@@ -36,9 +36,9 @@ SetuHaul drivers report delays in free text. Today a coordinator turns each mess
 | CSV data dictionary | `inputs/setuhaul_data_dictionary.csv` | `04611db3b329` | column inventory |
 | Core ER diagram | `inputs/setuhaul_er_diagram_core.png` | `09eec408899` | relationships |
 
-`SetuHaul_Stage_1_Audit.sql` was **not found** anywhere under `~/Downloads`; this audit is written from scratch. No previous attempt was used. `inputs/` is git-ignored until redistribution permission is confirmed; `inputs/MANIFEST.sha256` is committed and every rebuild verifies it.
+`SetuHaul_Stage_1_Audit.sql` was **not found** anywhere under `~/Downloads`; this audit is written from scratch. No previous attempt was used. `inputs/` holds the academy's files and is not committed; `inputs/MANIFEST.sha256` is, and every rebuild verifies it.
 
-## 1.4 Rebuild and inventory — verified
+## 1.4 Rebuild and inventory - verified
 
 `python scripts/rebuild_sqlite.py` → `evidence/audit/rebuild.json`, **13/13 checks pass**:
 
@@ -76,7 +76,7 @@ Full SQL, asserted expectation and result rows: [`evidence/audit/audit_results.m
 | A19 | med | Live shipments with no current booking: SHP1012, SHP1016, SHP1018, SHP1021 | Scheduler reads demand from shipments, not only appointments |
 | A20 | low | `priority_code` sorts lexically (NORMAL > LOW > HIGH > CRITICAL) | Explicit rank map everywhere |
 | A21 | info | Seed = 2 facilities / 9 docks / 21 loads / 13 active bookings; peak 8 driver msgs per 30 min | Tagged synthetic fixture for the 10-client race and load |
-| A22 | **crit** | Probes: overlapping slot with a new ID, is_current=0 second booking, BLOCKED slot, heavy load on 20 t dock, GGN shipment on JAI slot, cancelled shipment — all **accepted**; same-slot duplicate rejected | Interval exclusion constraint + service validation |
+| A22 | **crit** | Probes: overlapping slot with a new ID, is_current=0 second booking, BLOCKED slot, heavy load on 20 t dock, GGN shipment on JAI slot, cancelled shipment - all **accepted**; same-slot duplicate rejected | Interval exclusion constraint + service validation |
 
 ## 1.6 Case reproductions (must hold before any test uses them)
 
@@ -93,9 +93,9 @@ Full SQL, asserted expectation and result rows: [`evidence/audit/audit_results.m
 
 | Source | The question it actually answers | The question it does **not** answer | Seed proof |
 |---|---|---|---|
-| `v_slot_availability` = AVAILABLE | "Does any active appointment row reference this slot ID right now?" | "Can *this* truck physically use this dock at this time?" — ignores unload duration, dock events, weight, type, clock | SLOT-JAI-047 AVAILABLE while SHP1009 occupies D4 to 12:15 (A07); SLOT-JAI-030 OCCUPIED/OPEN during breakdown (A08) |
+| `v_slot_availability` = AVAILABLE | "Does any active appointment row reference this slot ID right now?" | "Can *this* truck physically use this dock at this time?" - ignores unload duration, dock events, weight, type, clock | SLOT-JAI-047 AVAILABLE while SHP1009 occupies D4 to 12:15 (A07); SLOT-JAI-030 OCCUPIED/OPEN during breakdown (A08) |
 | An operational email with `delivery_status = SENT/DELIVERED` | "Did we attempt (or succeed) to tell someone?" | "Did an authorised person accept the booking?" | OM001 SENT, APT1014A still PENDING, 0 replies; OM004 FAILED (A14) |
-| A driver-declared ETA | "What does the driver believe or say, at the time they said it?" | "When will the truck be ready at a dock?" — not observed, may be a range, a repair time, or stale after gate-in | ETA006 "around" → HIGH (A03); SHP1004 ETA 09:20 after 09:25 gate-in (A05) |
+| A driver-declared ETA | "What does the driver believe or say, at the time they said it?" | "When will the truck be ready at a dock?" - not observed, may be a range, a repair time, or stale after gate-in | ETA006 "around" → HIGH (A03); SHP1004 ETA 09:20 after 09:25 gate-in (A05) |
 
 ## 1.8 What the snapshot cannot tell us
 
@@ -117,8 +117,8 @@ Full SQL, asserted expectation and result rows: [`evidence/audit/audit_results.m
 
 | # | Contradiction | Consequence if ignored | Proposed handling |
 |---|---|---|---|
-| X1 | Guide: index gives "race condition protection" — but slots are not physical capacity (A07, A22) | A test that only proves slot-ID uniqueness passes while D4 is double-booked | Integrity proof asserts interval non-overlap per dock |
-| X2 | Guide: APT1012A/APT1016A show replacement history via `replaced_appointment_id` — column is never set (A10) | "Old booking retained" cannot be shown from seed | Runtime replacement links; seed gap documented |
+| X1 | Guide: index gives "race condition protection" - but slots are not physical capacity (A07, A22) | A test that only proves slot-ID uniqueness passes while D4 is double-booked | Integrity proof asserts interval non-overlap per dock |
+| X2 | Guide: APT1012A/APT1016A show replacement history via `replaced_appointment_id` - column is never set (A10) | "Old booking retained" cannot be shown from seed | Runtime replacement links; seed gap documented |
 | X3 | Facilities are SetuHaul-named with `@setuhaul.example` contacts (company-operated?) yet APT1013A/APT1014A wait on warehouse email and every planner booking has a `WH-JAI-…` warehouse ref | Choosing wrong makes drivers wait 30 min needlessly, or auto-confirms docks we don't own | **Needs your decision** (§1.10) |
 | X4 | DEVT003 reason "prior shift" vs SHP1002 started 08:08 the same shift (A17) | Wrong root cause in coordinator view | Show both, flag as contradictory material data |
 | X5 | RULE005 "no new start after 21:00" vs five 21:00 slots | 21:00 offered or refused inconsistently | [A] 21:00 allowed; configurable |
@@ -126,7 +126,7 @@ Full SQL, asserted expectation and result rows: [`evidence/audit/audit_results.m
 | X7 | Brief: "ten drivers want the same slot" vs seed max 4 contenders (A21) | Race test impossible on raw seed | Tagged synthetic fixture with documented differences |
 | X8 | Driver assignments overlap physically (A11) | Wrong trip resolved for DRV006/DRV007 | Thread binding + driver selection; flag in coordinator view |
 
-## 1.10 Most consequential unresolved policy — warehouse authority (decision 6)
+## 1.10 Most consequential unresolved policy - warehouse authority (decision 6)
 
 **Question:** at Jaipur DC, may an authorised SetuHaul action confirm a replacement immediately, or must the warehouse accept it?
 
@@ -146,7 +146,7 @@ Out (documented as production gaps): live GPS/tolls, real email/SMS/WhatsApp, mu
 |---|---|---|---|
 | Scenario day and zone | 2026-08-04, Asia/Kolkata (+05:30) | F | brief p6, guide §1 |
 | Facility hours | JAI 06:00–22:00, GGN 07:00–21:00 | F | `facilities` |
-| Last new start (JAI only) | 21:00, start at 21:00 allowed | F + A (boundary) | RULE005; Rohan to confirm |
+| Last new start (JAI only) | 21:00, start at 21:00 allowed | F + A (boundary) | RULE005; to confirm with the client |
 | No-show grace | JAI 30 min, GGN 20 min | F | RULE002 / RULE006 (+ `checkin_grace_min`) |
 | Early check-in | JAI ≤ 60 min before slot | F | RULE001 |
 | Heavy threshold | > 25,000 kg → heavy dock (JAI) | F | RULE004 |

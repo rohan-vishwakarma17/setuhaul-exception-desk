@@ -392,7 +392,7 @@ UNION ALL SELECT 'live GPS feeds', 0, '0'""",
     },
 ]
 
-# Scenario case reproductions required by the build prompt (section 1). Each must reproduce
+# Scenario case reproductions required by the project plan (section 1). Each must reproduce
 # exactly before it is used in a test.
 CASES = [
     {

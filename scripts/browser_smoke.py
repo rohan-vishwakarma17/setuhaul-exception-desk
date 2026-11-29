@@ -1,10 +1,10 @@
-"""Browser smoke tests (M4) with real Chromium, plus the screenshots used in the README.
+"""Browser smoke tests (M4) with real Chromium; each check saves a screenshot as evidence.
 
   python scripts/browser_smoke.py local    # local 4-worker server, dev sign-in, model off (deterministic)
   python scripts/browser_smoke.py hosted   # the deployed site: driver phone OTP (Supabase test number) + coordinator email login
 
 Hosted credentials come from .env (SUPABASE_TEST_EMAIL/PASSWORD) and data/private/driver_test_logins.csv; nothing is printed.
-Screenshots: docs/screenshots/<target>-*.png (contain the academy's dummy data — keep private until redistribution is confirmed).
+Screenshots: evidence/browser/screens/<target>-*.png (the README's curated screenshots live in docs/screenshots/).
 Evidence: evidence/browser/smoke_<target>.json.
 """
 from __future__ import annotations
@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT))
 import httpx  # noqa: E402
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
-SHOTS = ROOT / "docs" / "screenshots"
+SHOTS = ROOT / "evidence" / "browser" / "screens"
 HOSTED = "https://setuhaul-exception-desk.vercel.app"
 PHONE = {"viewport": {"width": 390, "height": 844}, "device_scale_factor": 2, "is_mobile": True, "has_touch": True}
 

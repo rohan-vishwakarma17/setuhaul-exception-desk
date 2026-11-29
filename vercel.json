@@ -5,7 +5,7 @@
   "outputDirectory": "web/dist",
   "functions": {
     "api/index.py": {
-      "maxDuration": 60,
+      "maxDuration": 300,
       "excludeFiles": "{web,tests,evidence,audit,inputs,data,scripts,docs/screenshots}/**"
     }
   },

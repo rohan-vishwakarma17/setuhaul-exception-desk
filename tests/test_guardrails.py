@@ -215,3 +215,36 @@ def test_chat_changes_reach_the_coordinator_and_scheduler(pool, db, server):
     assert job["outcome"] != "PROPOSED" or job["local"] >= "13:00"                  # scheduler honours "after 1 pm"
     conv = coord.get(f"/api/coordinator/conversations/{cid}").json()
     assert conv["state"]["eta"]["local"] == "11:10" and conv["state"]["constraints"]["latest_meaning"] == "GATE_OUT"
+
+
+def test_tool_call_written_as_text_never_reaches_the_driver(pool, db, server):
+    """Found on the hosted site (free model): after 'Show options' the reply was a tool call written out as JSON.
+    The draft goes back once; a plain rewrite is kept, and if it is still JSON the driver gets honest fixed text."""
+    fixture.build("morning")
+    leaked = '{"tool": "record_eta", "arguments": {"trip_id": "SHP1006", "local": "13:00"}}'
+    ctx = Ctx(q(db, "SELECT * FROM ops.principals WHERE principal_id = 'driver:DRV006'")[0], "tooltext")
+    with pool.connection() as conn:
+        cid = conversation.start(conn, ctx, "SHP1006")["conversation_id"]
+    conversation.structured_action(pool, ctx, cid, "show_options", None, uuid.uuid4().hex,
+                                   ScriptedAdapter([{"text": leaked}, {"text": "Here are the windows that are free now. Which one suits you?"}]))
+    t = q(db, "SELECT text_raw, guard FROM ops.chat_turns WHERE conversation_id = %s AND role = 'ASSISTANT' ORDER BY turn_id DESC", cid)[0]
+    assert t["guard"] == "TOOL_TEXT|REWRITTEN" and "{" not in t["text_raw"]
+
+    conversation.structured_action(pool, ctx, cid, "show_options", None, uuid.uuid4().hex,
+                                   ScriptedAdapter([{"text": leaked}, {"text": "```json\n" + leaked + "\n```"}]))
+    t = q(db, "SELECT text_raw, guard FROM ops.chat_turns WHERE conversation_id = %s AND role = 'ASSISTANT' ORDER BY turn_id DESC", cid)[0]
+    assert "TOOL_TEXT" in (t["guard"] or "") and "{" not in t["text_raw"] and "record_eta" not in t["text_raw"]
+
+
+def test_gurugram_request_card_reaches_the_driver_with_its_details(db, server):
+    """Found in review: the allow-list knew an 'awaiting' card while the service emits 'awaiting_warehouse', so a
+    driver at the third-party site saw an empty card. The card must carry dock, window and the answer deadline."""
+    fixture.build("morning")
+    drv = client("driver:DRV006")
+    cid = drv.post("/api/chat/conversations", json={"shipment_id": "SHP1021"}).json()["conversation_id"]
+    k = lambda: {"Idempotency-Key": uuid.uuid4().hex}  # noqa: E731
+    drv.post(f"/api/chat/conversations/{cid}/actions", json={"action": "show_options"}, headers=k())
+    v = drv.post(f"/api/chat/conversations/{cid}/actions", json={"action": "choose", "option_number": 1}, headers=k()).json()
+    card = next(c for t in reversed(v["turns"]) for c in t["cards"] if c["type"] in ("awaiting_warehouse", "held", "refused", "confirmed"))
+    assert card["type"] == "awaiting_warehouse", card
+    assert card["dock"] and card["local"] and card["expires_local"]

@@ -131,6 +131,12 @@ def drill_db_pause():
         stop(p)
 
 
+def stored_guard(turn_id: int) -> str | None:
+    """The guard verdict is internal (drivers no longer receive it), so read it from the stored turn."""
+    with psycopg.connect(settings.admin_database_url) as c:
+        return c.execute("SELECT guard FROM ops.chat_turns WHERE turn_id = %s", (turn_id,)).fetchone()[0]
+
+
 def drill_model_timeout():
     fixture.build("morning")
     p = server(LLM_PROVIDER="openrouter", OPENROUTER_TIMEOUT_S="0.001", **dotenv("OPENROUTER_API_KEY", "OPENROUTER_MODEL"))
@@ -141,10 +147,10 @@ def drill_model_timeout():
         turn = [t for t in v["turns"] if t["role"] == "ASSISTANT"][-1]
         b = drv.post(f"/api/chat/conversations/{cid}/actions", json={"action": "show_options"}, headers=key()).json()
         bt = [t for t in b["turns"] if t["role"] == "ASSISTANT"][-1]
-        return {"drill": "Model timeout (OpenRouter timeout forced to 1 ms)", "turn_mode": turn["mode"], "guard": turn["guard"],
+        return {"drill": "Model timeout (OpenRouter timeout forced to 1 ms)", "turn_mode": turn["mode"], "guard": stored_guard(turn["turn_id"]),
                 "reply": turn["text"], "degraded_buttons_offered": any(c["type"] == "degraded" for c in turn["cards"]),
                 "show_options_button": {"mode": bt["mode"], "cards": [c["type"] for c in bt["cards"]], "text": bt["text"]},
-                "pass": turn["mode"] == "DEGRADED" and "TIMEOUT" in (turn["guard"] or "")
+                "pass": turn["mode"] == "DEGRADED" and "TIMEOUT" in (stored_guard(turn["turn_id"]) or "")
                         and any(c["type"] == "options" for c in bt["cards"])}
     finally:
         stop(p)
@@ -160,9 +166,9 @@ def drill_model_cap():
         turn = [t for t in v["turns"] if t["role"] == "ASSISTANT"][-1]
         with psycopg.connect(settings.admin_database_url) as c:
             calls = c.execute("SELECT model_calls FROM ops.conversations WHERE conversation_id = %s", (cid,)).fetchone()[0]
-        return {"drill": "Model usage cap / quota exhausted (per-conversation cap 0)", "turn_mode": turn["mode"], "guard": turn["guard"],
+        return {"drill": "Model usage cap / quota exhausted (per-conversation cap 0)", "turn_mode": turn["mode"], "guard": stored_guard(turn["turn_id"]),
                 "reply": turn["text"], "model_calls_recorded": calls,
-                "pass": turn["mode"] == "DEGRADED" and "CAP_REACHED" in (turn["guard"] or "")}
+                "pass": turn["mode"] == "DEGRADED" and "CAP_REACHED" in (stored_guard(turn["turn_id"]) or "")}
     finally:
         stop(p)
 
@@ -216,7 +222,7 @@ def main() -> int:
     L = ["# Failure drills (M4)", "", f"Run {doc['ran_at_utc']} by `scripts/failure_drills.py` — real servers, real Postgres stop/start, "
          "real SIGKILL. No mocks.", ""]
     for r in results:
-        L += [f"## {'✅' if r['pass'] else '❌'} {r['drill']}", "", "```json", json.dumps({k: v for k, v in r.items() if k not in ("drill",)},
+        L += [f"## {'PASS' if r['pass'] else 'FAIL'}: {r['drill']}", "", "```json", json.dumps({k: v for k, v in r.items() if k not in ("drill",)},
               indent=2, default=str, ensure_ascii=False)[:3000], "```", ""]
     (OUT / "drills.md").write_text("\n".join(L))
     return 0 if all(r["pass"] for r in results) else 1

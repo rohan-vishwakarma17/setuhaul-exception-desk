@@ -37,7 +37,7 @@ test failed on exactly the listed checks, then passed again with the fix restore
 | 1 | Live smoke: 2 of 3 driver turns came back as "assistant unavailable" | Free Gemma primary rate-limited (429); the reasoning fallback spent all 512 `max_tokens` on hidden reasoning (`finish_reason=length`) and returned no text | Separate reasoning budget (`OPENROUTER_REASONING_TOKENS`, reasoning excluded from the reply); EMPTY errors log served model, finish reason and reasoning size; stronger free fallback first | `test_openrouter.py::test_reasoning_budget_is_separate_and_empty_reply_is_explained`; live smoke PASS |
 | 2 | Scenario probe: "late by one hour" with an unclear meaning was recorded as 60 min after the booked start (12:00), where the source's own coordinator read 11:00 and asked | `record_eta` only asked for breakdown/repair ambiguity | `minutes_meaning = UNKNOWN` → `needs_clarification: DELAY_BASIS`, nothing recorded | `test_scenarios.py::test_shp1013_uncertain_delay` (pre-fix: *unclear delay is not recorded*, *exactly one new ETA event* fail) |
 | 3 | Scenario probe: a messaging-provider resend (same text, new transport id, as MSG015) would run the model and tools a second time | Live dedupe keyed only on the idempotency id; audit A15 says transport ids are not enough | Fold an identical driver message (≥ 12 chars, ≤ 120 s, wall clock) into the earlier turn; audit `DUPLICATE_RESEND` | `test_scenarios.py::test_thr001_thr009_duplicate` (pre-fix: three runtime checks fail) |
-| 4 | Scenario probe: with the clock past SHP1018's slot + grace and no gate-in, its booking held D2 indefinitely and nobody was told | No no-show handling | Worker flags + `NO_SHOW_SUSPECTED` case; coordinator confirms (Rohan, 2026-11-29: human decides); facility-local grace; snapshot backlog logged `UNOBSERVED` | `test_scenarios.py::test_shp1018_no_show` (pre-fix: six checks fail) |
+| 4 | Scenario probe: with the clock past SHP1018's slot + grace and no gate-in, its booking held D2 indefinitely and nobody was told | No no-show handling | Worker flags + `NO_SHOW_SUSPECTED` case; coordinator confirms (product decision 2026-11-29: a human decides); facility-local grace; snapshot backlog logged `UNOBSERVED` | `test_scenarios.py::test_shp1018_no_show` (pre-fix: six checks fail) |
 
 | 5 | Connected demo: the facility plan listed SHP1006 twice, each copy taking a tentative window | The chat opened a new request while the seed request EXC001 was still open; the scheduler planned per request, not per truck | One open request per truck in the chat; scheduler takes one job per truck (earliest request keeps its queue position) | `test_connected_demo.py` (pre-fix: `fcfs [... 'SHP1006', 'SHP1006']`) |
 
@@ -64,11 +64,11 @@ unloading truck kept fixed; maintenance on the only heavy dock → SHP1016 escal
 
 `tests/test_scheduler_replay.py` → [`evidence/scheduler/replay.md`](../evidence/scheduler/replay.md): the facility planned at 08:25 and
 09:36 with an early (SHP1003), a late (SHP1004) and an unloading (SHP1002) truck; no booking created by planning; SHP1002's
-protected end grows 09:18 → 09:46 with the overrun. Ageing: +1 per 30 min, cap 3 — LOW ties a fresh HIGH after 60 min, never
+protected end grows 09:18 → 09:46 with the overrun. Ageing: +1 per 30 min, cap 3 - LOW ties a fresh HIGH after 60 min, never
 outranks CRITICAL.
 
-## 8.6 Milestone 4 items — done
+## 8.6 Milestone 4 items - done
 
 Nine page-9 measures with numerators and denominators ([docs/10](10_evaluation.md)); browser smoke (local 5/5, hosted 6/6,
 [`evidence/browser/`](../evidence/browser/)); 5-user interactive load run ([`evidence/load/`](../evidence/load/)); failure
-drills — database pause, model timeout, usage cap, worker SIGKILL — 4/4 ([`evidence/drills/drills.md`](../evidence/drills/drills.md)).
+drills - database pause, model timeout, usage cap, worker SIGKILL - 4/4 ([`evidence/drills/drills.md`](../evidence/drills/drills.md)).

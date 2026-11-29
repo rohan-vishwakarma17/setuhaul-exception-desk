@@ -33,9 +33,9 @@ FIXTURES = {
 # Demo assumptions (docs/01 ledger). Labelled; not client facts.
 POLICY = {
     "FAC-JAI-01": dict(authority="COMPANY_OPERATED", gate_to_dock_min=15, exit_allowance_min=10, hold_ttl_min=5,
-                       warehouse_window_min=30, provenance="ASSUMPTION: Rohan accepted 2026-11-28 (docs/01 §1.10)"),
+                       warehouse_window_min=30, provenance="ASSUMPTION: product decision 2026-11-28 (docs/01 §1.10)"),
     "FAC-GGN-01": dict(authority="THIRD_PARTY", gate_to_dock_min=15, exit_allowance_min=10, hold_ttl_min=5,
-                       warehouse_window_min=30, provenance="ASSUMPTION: Rohan accepted 2026-11-28 (docs/01 §1.10)"),
+                       warehouse_window_min=30, provenance="ASSUMPTION: product decision 2026-11-28 (docs/01 §1.10)"),
 }
 # Synthetic verified gross vehicle weights so a commit is demonstrable (U03). Invented, labelled.
 SYNTHETIC_GVW = {"SHP1006": 13500, "SHP1012": 14000, "SHP1013": 23500, "SHP1021": 12000}

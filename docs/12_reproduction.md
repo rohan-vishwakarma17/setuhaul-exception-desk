@@ -1,16 +1,16 @@
 # 12 · Reproduction from a clean checkout
 
-Verified twice on 29 Nov 2026, from a fresh clone with only the private academy inputs added and no `.env`:
+Verified twice on 29 Nov 2026, from a fresh clone with only the academy's input files added and no `.env`:
 
-- **macOS** (Homebrew PostgreSQL 16, Python 3.12, Node 22), commit `cd530ff`: `make test` 111 passed, `make race` 13 passed,
-  `make scenarios` 14/14 — 26 s wall time, isolated Postgres on `PGPORT=54339`.
-- **Ubuntu 24.04 GitHub Actions runner** (CI run `46278308991`, private repository): UI build, then 111 passed, race 13
+- **macOS** (Homebrew PostgreSQL 16, Python 3.12, Node 22): `make test` 111 passed, `make race` 13 passed,
+  `make scenarios` 14/14 - 26 s wall time, isolated Postgres on `PGPORT=54339`.
+- **Ubuntu 24.04 GitHub Actions runner** (GitHub Actions run `46278308991`): UI build, then 111 passed, race 13
   passed, scenarios 14/14. The runner receives only the SQL dump, the shipped `.db` and `MANIFEST.sha256` (an encrypted
   secret); the input check reports the other official files as not present instead of failing.
 
 ```bash
 git clone <repo> setuhaul && cd setuhaul
-cp /path/to/official/inputs/* inputs/          # the five official files (private)
+cp /path/to/official/inputs/* inputs/          # the five files from the FDE Academy challenge pack
 make setup                                     # venv + pinned deps + Chromium for browser tests + local Postgres
 make test                                      # → 111 passed (4-worker API + Postgres, no model needed)
 make race                                      # → 13 passed; integrity report regenerated
@@ -23,4 +23,4 @@ at `/driver`). With a free OpenRouter key in `.env`, `make smoke` and `make eval
 the assistant shows its honest degraded state and the buttons still work.
 
 Hosted deployment (Supabase + Vercel): [docs/07](07_hosted_auth_setup.md) and `make deploy` (needs `SUPABASE_DB_URL`, a
-Vercel token, and — for driver phone login — `SUPABASE_ACCESS_TOKEN` once for `scripts/supabase_phone_setup.py`).
+Vercel token, and - for driver phone login - `SUPABASE_ACCESS_TOKEN` once for `scripts/supabase_phone_setup.py`).
