@@ -1,6 +1,6 @@
 # Connected demo (M4-AT2)
 
-Run 2026-11-29T14:15:26+00:00 · fixture morning (09:36 IST, 4 Aug 2026 snapshot) · chat steps **REPLAY** (scripted model words and tool choices; real tools, database, booking service and worker) · invariants after the run: overlapping_active_claims=0, shipments_with_multiple_current_active=0, active_claims_without_live_owner=0, live_appointment_without_claim=0
+Run 2026-11-29T14:26:47+00:00 · fixture morning (09:36 IST, 4 Aug 2026 snapshot) · chat steps **REPLAY** (scripted model words and tool choices; real tools, database, booking service and worker) · invariants after the run: overlapping_active_claims=0, shipments_with_multiple_current_active=0, active_claims_without_live_owner=0, live_appointment_without_claim=0
 
 ## 1 · Delay, clarification, later options, comparison
 - From 13:00: D1 13:00–13:45, D2 13:00–13:45, D3 13:00–13:45
@@ -21,13 +21,13 @@ Run 2026-11-29T14:15:26+00:00 · fixture morning (09:36 IST, 4 Aug 2026 snapshot
 - SHP1006 then: CONFIRMED D2 13:00–13:45
 
 ## 4 · Check-in batched; scheduler recalculates, fixed work kept
-- Gate-in SHP1013 at 09:36 → batch window ending 09:40 (events: ETA:SHP1006, CONFIRMED:SHP1012, CONFIRMED:SHP1006, CHECKIN:SHP1013:GATE_IN)
+- Gate-in SHP1013 at 09:36 → batch window ending 09:40 (events: ETA:SHP1006, CONSTRAINTS:SHP1006, CONSTRAINTS:SHP1006, CONSTRAINTS:SHP1006, CONFIRMED:SHP1012, CONFIRMED:SHP1006, CHECKIN:SHP1013:GATE_IN)
 - SHP1013 in the recalculated plan: [{'dock': 'D4', 'local': '10:00–11:00', 'needs': [], 'ready': '09:51', 'start': '2026-08-04T04:30:00+00:00', 'outcome': 'PROPOSED', 'slot_id': 'SLOT-JAI-045', 'position': 2, 'priority': 'NORMAL', 'delay_min': 9, 'requested': '09:19', 'waited_min': 22, 'committable': True, 'shipment_id': 'SHP1013', 'reason_codes': ['EARLIEST_FEASIBLE'], 'changes_current': True, 'effective_priority': 2}]
 - APT1002 (SHP1002 unloading) before = after: {'status': 'IN_PROGRESS', 'service': Range(datetime.datetime(2026, 8, 4, 2, 30, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 8, 4, 3, 30, tzinfo=datetime.timezone.utc), '[)')}
 
 ## 5 · No safe slot → owned escalation
-- Outage OUT-RT-932da58c on D6; stale holds [], flagged bookings ['APT1011', 'APT1016A']
-- Case CASE-7FC2C5: NO_FEASIBLE_SLOT, owner coord:FAC-JAI-01, reply due 10:11
+- Outage OUT-RT-7b416e0e on D6; stale holds [], flagged bookings ['APT1011', 'APT1016A']
+- Case CASE-8B41FB: NO_FEASIBLE_SLOT, owner coord:FAC-JAI-01, reply due 10:11
 
 ## Transcript · SHP1006 (DRV006)
 

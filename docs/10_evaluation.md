@@ -59,10 +59,12 @@ driver session refused on the coordinator portal. Screenshots: [`docs/screenshot
 
 ## 10.5 Failure → fix → regression (observed, none injected)
 
-Twelve in total — five in [docs/08 §8.2](08_scenarios_and_failures.md) plus: two questions per reply (live) → one-question
+Fourteen in total — five in [docs/08 §8.2](08_scenarios_and_failures.md) plus: two questions per reply (live) → one-question
 guard; a stated arrival not recorded (live, SHP1013) → prompt rule, now 6/6; needless "late against what?" question with a
 single basis (live, THR010) → ask only with two bases; second chat for a trip → 500 on the hosted driver page → continue the
 existing chat; restored runtime claims colliding with rebuilt seed ids on the hosted reload → fresh ids; a truck that had declared
 a later ETA flagged as a suspected no-show (hosted board) → declared-late trucks and unobserved seed trucks excluded.
-Each has a test that fails on the pre-fix code. Also found on the hosted site: the coordinator board took 6–9 s because the
+Plus two from a privacy/data-flow audit: the driver's chat view exposed internal case data (coordinator next action,
+escalation contacts, owner ids, guard verdicts) → allow-list projection; a driver's chat ETA and time limits never reached
+the board, Manage or the scheduler's request → propagated. Each has a test that fails on the pre-fix code. Also found on the hosted site: the coordinator board took 6–9 s because the
 function ran in Mumbai and the database in Tokyo; moving the function next to the database brought it to 0.3 s.

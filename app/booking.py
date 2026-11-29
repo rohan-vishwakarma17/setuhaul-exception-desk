@@ -146,6 +146,21 @@ def status(conn, ctx: Ctx, sid: str) -> dict:
     }
 
 
+def mark_eta_risk(conn, sid: str, eta: datetime) -> None:
+    """A new driver ETA updates what coordinators see at once: the current booking is flagged at risk when the truck
+    (ETA + gate-to-dock allowance) cannot make its start, and the flag is cleared when a new ETA fits again."""
+    a = one(conn, """SELECT a.appointment_id, lower(a.service) AS st, a.at_risk_reason, p.gate_to_dock_min FROM ops.appointments a
+                     JOIN ops.facility_policy p USING (facility_id) WHERE a.shipment_id = %s AND a.is_current
+                     AND a.status IN ('PENDING_CONFIRMATION','CONFIRMED') FOR UPDATE OF a""", sid)
+    if not a:
+        return
+    others = [r for r in (a["at_risk_reason"] or "").split("; ") if r and not r.startswith("declared ETA")]
+    if eta + timedelta(minutes=a["gate_to_dock_min"]) > a["st"]:
+        others.append(f"declared ETA {hm(eta)} misses the {hm(a['st'])} start")
+    conn.execute("UPDATE ops.appointments SET at_risk_reason = %s WHERE appointment_id = %s",
+                 ("; ".join(others) or None, a["appointment_id"]))
+
+
 def record_eta(conn, ctx: Ctx, sid: str, eta_start: datetime, eta_end: datetime | None, confidence: str, precision: str,
                note: str) -> dict:
     with conn.transaction():
@@ -156,6 +171,7 @@ def record_eta(conn, ctx: Ctx, sid: str, eta_start: datetime, eta_end: datetime 
         eid = f"ETA-RT-{uuid.uuid4().hex[:10]}"
         conn.execute("""INSERT INTO ops.eta_events VALUES (%s,%s,'DRIVER_DECLARED',%s,%s,%s,%s,%s,%s,%s,%s,%s,'RUNTIME')""",
                      (eid, sid, precision, eta_start, eta_end or eta_start, confidence, now, now, now, f"driver:{ctx.correlation_id}", note))
+        mark_eta_risk(conn, sid, eta_end or eta_start)
         bump(conn, s["destination_facility_id"])
         from app.worker import enqueue_batch
         enqueue_batch(conn, s["destination_facility_id"], now, f"ETA:{sid}")

@@ -47,7 +47,8 @@ def test_coordinator_takeover_and_message_reach_driver_view(server, db):
     conv = drv.post("/api/chat/conversations", json={}).json()
     cid = conv["conversation_id"]
     r = drv.post(f"/api/chat/conversations/{cid}/actions", json={"action": "show_options"}, headers=key()).json()   # no options -> case
-    assert r["status"] == "HANDED_OFF" and r["case"]["trigger"] == "NO_FEASIBLE_SLOT"
+    assert r["status"] == "HANDED_OFF" and q(db, "SELECT trigger FROM ops.cases WHERE case_id = %s", r["case"]["case_id"])[0]["trigger"] == "NO_FEASIBLE_SLOT"
+    assert set(r["case"]) == {"case_id", "status", "due_local"}           # the driver never sees owner ids, next action or contacts
     coord = client("coord:FAC-JAI-01")
     board = coord.get("/api/coordinator/facilities/FAC-JAI-01/board").json()
     item = next(i for i in board["needs_decision"] if i["kind"] == "CASE" and i["shipment_id"] == "SHP1015")

@@ -4,7 +4,7 @@
   "fixture": "evening",
   "entry_point": "HTTP API",
   "result": "PASS",
-  "ran_at_utc": "2026-11-29T14:15:32+00:00",
+  "ran_at_utc": "2026-11-29T14:26:52+00:00",
   "checks": [
     {
       "check": "status is CANCELLED with a dispatch message",
@@ -23,8 +23,10 @@
     "status": {
       "shipment_id": "SHP1019",
       "trip_status": "CANCELLED",
+      "clock": null,
+      "message": "This trip is closed. Contact dispatch before travelling.",
       "appointment": null,
-      "message": "This trip is closed. Contact dispatch before travelling."
+      "pending": null
     },
     "options_http": 409,
     "options_body": {

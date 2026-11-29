@@ -187,6 +187,45 @@ def _conv(conn, ctx: Ctx, cid: str, lock=False) -> dict:
     raise DomainError("NOT_YOUR_CONVERSATION", 403, "Conversation not found for this account")
 
 
+CARD_FIELDS = {"options": ("checked_at", "options"), "confirmed": ("dock", "local", "day", "replaced"),
+               "case": ("case_id", "status", "due_local", "owner_text"), "refused": ("message", "next_option"),
+               "held": ("dock", "local", "day", "expires_local", "needs"), "awaiting": ("dock", "local", "day", "expires_local"),
+               "degraded": ("actions",)}
+OPTION_FIELDS = ("n", "dock", "local", "day", "committable", "needs")
+
+
+def driver_trip_status(st: dict | None) -> dict | None:
+    """What a driver may see about their own trip: no internal reasons, ids or contact data."""
+    if not st:
+        return st
+    out = {k: st.get(k) for k in ("shipment_id", "trip_status", "clock", "message")}
+    a = st.get("appointment")
+    out["appointment"] = a and {"status": a["status"], "dock": a["dock"], "local": a["local"], "day": a.get("day"),
+                                "at_risk": bool(a.get("at_risk"))}
+    pend = st.get("pending")
+    out["pending"] = pend and {"state": pend["state"], "local": pend["local"]}
+    return out
+
+
+def _driver_safe(v: dict) -> dict:
+    """Allow-list projection of a chat for its driver (audit 2026-11-29: the raw view exposed the coordinator's next action,
+    the escalation contact chain, owner ids, guard verdicts, correlation ids and quote ids). Coordinators use staff_view."""
+    def card(c):
+        keep = {"type": c["type"], **{k: c.get(k) for k in CARD_FIELDS.get(c["type"], ()) if k in c}}
+        if c["type"] == "options":
+            keep["options"] = [{k: o.get(k) for k in OPTION_FIELDS} for o in c.get("options", [])]
+        return keep
+    st = v.get("state") or {}
+    case = v.get("case")
+    return {"conversation_id": v["conversation_id"], "status": v["status"], "shipment_id": v["shipment_id"],
+            "state": {"eta": st.get("eta"), "confirmed": st.get("confirmed")},
+            "turns": [{"turn_id": t["turn_id"], "role": t["role"], "text": t["text"], "mode": t["mode"], "at": t["at"],
+                       "cards": [card(c) for c in (t["cards"] or [])]} for t in v["turns"]],
+            "trip": driver_trip_status(v.get("trip")),
+            "case": case and {"case_id": case["case_id"], "status": case["status"], "due_local": case["due_local"]},
+            "model": {"live_available": v["model"]["live_available"]}}
+
+
 def view(conn, ctx: Ctx, cid: str) -> dict:
     c = _conv(conn, ctx, cid)
     turns = rows(conn, """SELECT turn_id, role, text_raw AS text, mode, provider, model, cards, guard, correlation_id,
@@ -196,7 +235,10 @@ def view(conn, ctx: Ctx, cid: str) -> dict:
     case = one(conn, "SELECT * FROM ops.cases WHERE shipment_id = %s ORDER BY created_scenario DESC LIMIT 1", c["shipment_id"]) if c["shipment_id"] else None
     return {"conversation_id": cid, "status": c["status"], "shipment_id": c["shipment_id"], "state": c["state"], "turns": turns,
             "trip": trip, "case": case and cases.case_view(case),
-            "model": {"live_available": (a := default_adapter()).available, "provider": a.provider, "model": a.model or None}}
+            "model": {"live_available": (a := default_adapter()).available, "provider": a.provider, "model": a.model or None}} \
+        if ctx.principal["role"] != "DRIVER" else _driver_safe(
+        {"conversation_id": cid, "status": c["status"], "shipment_id": c["shipment_id"], "state": c["state"], "turns": turns,
+         "trip": trip, "case": case and cases.case_view(case), "model": {"live_available": default_adapter().available}})
 
 
 # ---------------------------------------------------------------------- coordinator views of driver chats
@@ -426,6 +468,19 @@ class Tools:
                 cons["latest_meaning"] = latest_meaning
             st["constraints"] = cons
             self._save(conn, st)
+            if c["shipment_id"]:
+                # the facility scheduler plans from requests: the driver's limits must reach it, not stay in the chat
+                s = one(conn, "SELECT destination_facility_id AS f FROM ops.shipments WHERE shipment_id = %s", c["shipment_id"])
+                vals = (cons.get("earliest_start"), cons.get("latest_finish"), cons.get("latest_meaning") or "UNKNOWN")
+                upd = conn.execute("""UPDATE ops.requests SET earliest_start = %s, latest_finish = %s, latest_meaning = %s
+                                      WHERE shipment_id = %s AND state IN ('OPEN','ESCALATED')""", (*vals, c["shipment_id"])).rowcount
+                if not upd:
+                    conn.execute("""INSERT INTO ops.requests VALUES (%s,%s,%s,%s,%s,%s,%s,'DELAY','OPEN',%s,'RUNTIME')
+                                    ON CONFLICT (request_id) DO UPDATE SET earliest_start = EXCLUDED.earliest_start,
+                                    latest_finish = EXCLUDED.latest_finish, latest_meaning = EXCLUDED.latest_meaning, state = 'OPEN'""",
+                                 (f"REQ-{self.cid}", c["shipment_id"], s["f"], now, *vals, f"conversation:{self.cid}"))
+                from app.worker import enqueue_batch
+                enqueue_batch(conn, s["f"], now, f"CONSTRAINTS:{c['shipment_id']}")
             return {"earliest_local": hm(datetime.fromisoformat(cons["earliest_start"])) if cons.get("earliest_start") else None,
                     "latest_local": hm(datetime.fromisoformat(cons["latest_finish"])) if cons.get("latest_finish") else None,
                     "latest_meaning": cons.get("latest_meaning")}

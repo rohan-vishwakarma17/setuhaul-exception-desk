@@ -43,7 +43,8 @@ class Chat:
         a = ScriptedAdapter(script, self.principal)
         v = conversation.handle_message(self.pool, self.ctx, self.cid, text, uuid.uuid4().hex, a)
         assert a.i == len(script), f"script not consumed at {text!r}"
-        last = [t for t in v["turns"] if t["role"] == "ASSISTANT"][-1]
+        tid = [t for t in v["turns"] if t["role"] == "ASSISTANT"][-1]["turn_id"]
+        last = q(self.db, "SELECT guard, text_raw FROM ops.chat_turns WHERE turn_id = %s", tid)[0]
         assert last["guard"] is None, last           # every scripted reply states only tool-returned times
         return v
 

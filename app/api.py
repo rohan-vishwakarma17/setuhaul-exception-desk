@@ -153,7 +153,7 @@ def trips(request: Request, authorization: str | None = Header(None)):
 def trip_status(sid: str, request: Request, authorization: str | None = Header(None)):
     c = ctx(request, authorization)
     with pool.connection() as conn:
-        return booking.status(conn, c, sid)
+        return conversation.driver_trip_status(booking.status(conn, c, sid)) if c.principal["role"] == "DRIVER" else booking.status(conn, c, sid)
 
 
 @app.post("/api/driver/trips/{sid}/eta")
@@ -301,7 +301,7 @@ def chat_message(cid: str, body: MsgIn, request: Request, authorization: str | N
     out = conversation.handle_message(pool, ctx(request, authorization), cid, body.text, idempotency_key)
     after_reply()
     with pool.connection() as conn:
-        return {**out, **{k: v for k, v in conversation.view(conn, ctx(request, authorization), out["conversation_id"]).items() if k == "turns"}}
+        return conversation.view(conn, ctx(request, authorization), out["conversation_id"])
 
 
 @app.post("/api/chat/conversations/{cid}/actions")

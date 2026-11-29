@@ -129,13 +129,17 @@ function Shipments({ fid, run, busy }: { fid: string; run: Run; busy: boolean })
 
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Shipment</th><th>Driver</th><th>Planned</th><th>Booking</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Shipment</th><th>Driver</th><th>Planned → latest ETA</th><th>Booking</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>{list.map((s) => (
             <tr key={s.shipment_id}>
               <td><strong>{s.shipment_id}</strong><br /><span className="muted small">{s.order_reference} · {s.priority_code} · {s.load_weight_kg.toLocaleString()} kg {s.required_dock_type}{s.provenance === "RUNTIME" ? " · added" : ""}</span></td>
               <td>{s.driver_id}{s.driver_name ? <><br /><span className="muted small">{s.driver_name}</span></> : null}</td>
-              <td>{s.original_eta_ts_local}</td>
-              <td>{s.appointment_id ? <>{s.dock_code} {s.appt_start_local}<br /><span className="muted small">{s.appointment_status}</span></> : <span className="muted">none</span>}</td>
+              <td>{s.original_eta_ts_local}
+                {s.latest_eta_ts_local && <><br /><strong>→ {s.latest_eta_ts_local}</strong> <span className="muted small">{s.latest_eta_source === "DRIVER_DECLARED" ? "from driver chat" : s.latest_eta_source?.toLowerCase().replace(/_/g, " ")}</span></>}
+                {(s.req_earliest_local || s.req_latest_local) && <><br /><span className="small">driver limits: {s.req_earliest_local ? `after ${s.req_earliest_local.slice(-5)}` : ""}{s.req_earliest_local && s.req_latest_local ? ", " : ""}{s.req_latest_local ? `by ${s.req_latest_local.slice(-5)}` : ""}</span></>}
+              </td>
+              <td>{s.appointment_id ? <>{s.dock_code} {s.appt_start_local}<br /><span className="muted small">{s.appointment_status}</span>
+                {s.at_risk_reason && <><br /><span className="pill pill-risk small">at risk: {s.at_risk_reason}</span></>}</> : <span className="muted">none</span>}</td>
               <td>{s.current_status}{s.gate_in_ts_local ? <><br /><span className="muted small">gate in {s.gate_in_ts_local}</span></> : null}</td>
               <td className="row">
                 {!["CANCELLED", "COMPLETED", "IN_DOCK"].includes(s.current_status) && <button onClick={() => find(s.shipment_id)} disabled={busy}>Find slots</button>}

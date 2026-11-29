@@ -133,15 +133,22 @@ def list_shipments(conn, ctx: Ctx, facility_id: str) -> list[dict]:
                         s.priority_code, s.load_weight_kg, s.required_dock_type, s.temperature_control_required, s.expected_unload_min,
                         s.current_status, s.original_eta_ts, s.verified_gvw_kg, s.provenance,
                         a.appointment_id, a.status AS appointment_status, k.dock_code, lower(a.service) AS appt_start, upper(a.service) AS appt_end,
-                        c.gate_in_ts, c.dock_in_ts, c.gate_out_ts
+                        c.gate_in_ts, c.dock_in_ts, c.gate_out_ts, a.at_risk_reason,
+                        le.eta AS latest_eta_ts, le.source_kind AS latest_eta_source, r.earliest_start AS req_earliest,
+                        r.latest_finish AS req_latest
                         FROM ops.shipments s JOIN ops.drivers d USING (driver_id)
+                        LEFT JOIN LATERAL (SELECT COALESCE(e.eta_end, e.eta_start) AS eta, e.source_kind FROM ops.eta_events e
+                                           WHERE e.shipment_id = s.shipment_id AND e.source_kind <> 'PLAN'
+                                           ORDER BY e.recorded_ts DESC LIMIT 1) le ON true
+                        LEFT JOIN LATERAL (SELECT earliest_start, latest_finish FROM ops.requests x WHERE x.shipment_id = s.shipment_id
+                                           AND x.state IN ('OPEN','ESCALATED') ORDER BY requested_at DESC LIMIT 1) r ON true
                         LEFT JOIN ops.appointments a ON a.shipment_id = s.shipment_id AND a.is_current
                              AND a.status IN ('PENDING_CONFIRMATION','CONFIRMED','IN_PROGRESS')
                         LEFT JOIN ops.docks k ON k.dock_id = a.dock_id
                         LEFT JOIN ops.checkins c ON c.shipment_id = s.shipment_id
                         WHERE s.destination_facility_id = %s ORDER BY s.original_eta_ts""", facility_id)
     for s in out:
-        for k in ("original_eta_ts", "appt_start", "appt_end", "gate_in_ts", "dock_in_ts", "gate_out_ts"):
+        for k in ("original_eta_ts", "appt_start", "appt_end", "gate_in_ts", "dock_in_ts", "gate_out_ts", "latest_eta_ts", "req_earliest", "req_latest"):
             s[k + "_local"] = s[k].astimezone(IST).strftime("%d %b %H:%M") if s[k] else None
     return out
 

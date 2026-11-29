@@ -1,26 +1,26 @@
 {
   "target": "hosted",
-  "ran_at_utc": "2026-11-29T14:13:29+00:00",
+  "ran_at_utc": "2026-11-29T14:28:19+00:00",
   "checks": [
     {
       "check": "hosted /driver: phone + code sign-in (Supabase test number)",
       "pass": true,
-      "s": 4.6
+      "s": 6.9
     },
     {
       "check": "hosted driver chat: live model replies",
       "pass": true,
-      "s": 11.2
+      "s": 29.2
     },
     {
       "check": "hosted coordinator: email sign-in \u2192 exceptions board",
       "pass": true,
-      "s": 4.2
+      "s": 5.7
     },
     {
       "check": "hosted coordinator: Driver chats shows the driver's chat",
       "pass": true,
-      "s": 0.8
+      "s": 1.3
     },
     {
       "check": "hosted coordinator: Manage",

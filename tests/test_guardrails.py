@@ -168,3 +168,50 @@ def test_a_truck_that_reported_a_delay_is_not_flagged_as_no_show(pool, db, serve
     client("admin").post("/api/demo/clock/advance", json={"minutes": 60})            # 10:36: past 10:00 + 30 min grace
     assert q(db, "SELECT no_show_suspected_at FROM ops.appointments WHERE appointment_id = 'APT1006'")[0]["no_show_suspected_at"] is None
     assert not q(db, "SELECT 1 FROM ops.cases WHERE shipment_id = 'SHP1006' AND trigger = 'NO_SHOW_SUSPECTED'")
+
+
+def test_driver_sees_only_their_own_allow_listed_data(server, db):
+    """Audit 2026-11-29: the driver's chat view exposed the coordinator's next action, the escalation contact chain
+    (contact ids, failed deliveries), owner principals, guard verdicts, correlation and quote ids."""
+    import json as _json
+    fixture.build("evening")
+    drv = client("driver:DRV015")
+    cid = drv.post("/api/chat/conversations", json={}).json()["conversation_id"]
+    drv.post(f"/api/chat/conversations/{cid}/actions", json={"action": "show_options"}, headers={"Idempotency-Key": uuid.uuid4().hex})
+    client("coord:FAC-JAI-01").get("/api/coordinator/ops-status")           # route the escalation (contact chain recorded)
+    blobs = [drv.get(f"/api/chat/conversations/{cid}").text, drv.get("/api/driver/trips/SHP1015/status").text,
+             drv.post("/api/chat/conversations", json={}).text]
+    for b in blobs:
+        for leak in ("next_action", "notification_status", "owner_principal", "CON00", "coord:", "correlation_id", "\"guard\"",
+                     "quote_id", "\"provider\"", "last_blocked", "at_risk_reason", "SHIFT_MANAGER"):
+            assert leak not in b, (leak, b[:300])
+    st = _json.loads(blobs[1])
+    assert st["appointment"]["at_risk"] is True                               # a flag, not the internal reason
+    case = _json.loads(blobs[0])["case"]
+    assert set(case) == {"case_id", "status", "due_local"}
+    # the coordinator still sees everything
+    full = client("coord:FAC-JAI-01").get(f"/api/coordinator/conversations/{cid}").json()
+    assert full["case"]["notification_status"] and full["case"]["next_action"]
+
+
+def test_chat_changes_reach_the_coordinator_and_scheduler(pool, db, server):
+    """What a driver says in chat must change what coordinators and the scheduler see: the declared ETA flags the booking
+    at risk on the board and shows in Manage; the driver's time limits reach the facility scheduler's request."""
+    fixture.build("morning")
+    db.execute("UPDATE ops.appointments SET at_risk_reason = NULL WHERE appointment_id = 'APT1012A'")   # start from a clean board
+    cid = chat(pool, db, "driver:DRV012", "SHP1012", [("reaching the gate at 11:10, need unloading after 1 pm, must leave by 15:30", [
+        {"call": "record_eta", "args": {"kind": "ARRIVAL_TIME", "arrival_local": "11:10", "cause": "BREAKDOWN_FIXED", "hedged": False}},
+        {"call": "set_constraints", "args": {"earliest_local": "13:00", "latest_local": "15:30", "latest_meaning": "GATE_OUT"}},
+        {"text": "Noted: 11:10 at the gate, after 13:00, out by 15:30."}])])
+    coord = client("coord:FAC-JAI-01")
+    board = coord.get("/api/coordinator/facilities/FAC-JAI-01/board").json()
+    item = next(i for i in board["needs_decision"] if i.get("shipment_id") == "SHP1012")
+    assert "declared ETA 11:10 misses the 10:00 start" in item["at_risk_reason"]
+    row = next(s for s in coord.get("/api/admin/facilities/FAC-JAI-01/shipments").json()["shipments"] if s["shipment_id"] == "SHP1012")
+    assert row["latest_eta_ts_local"].endswith("11:10") and row["latest_eta_source"] == "DRIVER_DECLARED"
+    assert row["req_earliest_local"].endswith("13:00") and row["req_latest_local"].endswith("15:30")
+    plan = coord.get("/api/coordinator/facilities/FAC-JAI-01/plan").json()
+    job = next(j for j in plan["priority_ageing"]["jobs"] if j["shipment_id"] == "SHP1012")
+    assert job["outcome"] != "PROPOSED" or job["local"] >= "13:00"                  # scheduler honours "after 1 pm"
+    conv = coord.get(f"/api/coordinator/conversations/{cid}").json()
+    assert conv["state"]["eta"]["local"] == "11:10" and conv["state"]["constraints"]["latest_meaning"] == "GATE_OUT"

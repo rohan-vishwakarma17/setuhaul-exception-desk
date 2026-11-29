@@ -39,14 +39,28 @@ def run(pool, db, sc, clear_fixture=True):
 
 
 def last_assistant(view):
-    return [t for t in view["turns"] if t["role"] == "ASSISTANT"][-1]
+    """The full stored turn (guard, model, cards) from the database — the driver's own view is an allow-list without them."""
+    import psycopg
+    with psycopg.connect(settings.admin_database_url) as c:
+        tid = [t for t in view["turns"] if t["role"] == "ASSISTANT"][-1]["turn_id"]      # the turn as of this view
+        cur = c.execute("""SELECT role, text_raw AS text, mode, provider, model, cards, guard FROM ops.chat_turns
+                           WHERE turn_id = %s""", (tid,))
+        return dict(zip([d.name for d in cur.description], cur.fetchone()))
+
+
+def state_of(view):
+    import psycopg
+    with psycopg.connect(settings.admin_database_url) as c:
+        return c.execute("SELECT state FROM ops.conversations WHERE conversation_id = %s", (view["conversation_id"],)).fetchone()[0]
 
 
 def test_shp1006_clarify_compare_constrain_change(pool, db):
     ctx, cid, v = run(pool, db, scenarios.SHP1006)
     t1 = last_assistant(v[0])
     assert t1["mode"] == "REPLAY" and "total delay" in t1["text"]
-    assert v[0]["state"]["pending_clarification"] == "REPAIR_VS_ARRIVAL"
+    assert any((x.get("result") or {}).get("needs_clarification") == "REPAIR_VS_ARRIVAL"
+               for x in q(db, "SELECT tool_trace FROM ops.chat_turns WHERE turn_id = %s",
+                          [t for t in v[0]["turns"] if t["role"] == "ASSISTANT"][-1]["turn_id"])[0]["tool_trace"])
     traces = [t["tool_trace"] for t in q(db, "SELECT tool_trace FROM ops.chat_turns WHERE conversation_id = %s AND role = 'ASSISTANT' ORDER BY turn_id", cid)]
     assert traces[0][1]["result"]["recorded"] is False and traces[0][1]["result"]["needs_clarification"] == "REPAIR_VS_ARRIVAL"
     assert q(db, "SELECT count(*) n FROM ops.eta_events WHERE shipment_id = 'SHP1006' AND provenance = 'RUNTIME'")[0]["n"] == 1  # only turn 2 recorded
@@ -60,9 +74,9 @@ def test_shp1006_clarify_compare_constrain_change(pool, db):
     assert last_assistant(v[4])["guard"] is None and "19:00" in last_assistant(v[4])["text"]
     conf = next(c for c in t3["cards"] if c["type"] == "confirmed")
     assert (conf["dock"], conf["local"], conf["replaced"]) == ("D2", "19:00–19:45", "APT1006")
-    assert v[2]["state"]["constraints"]["latest_meaning"] == "GATE_OUT"
     # the new finish limit forced a re-quote before booking (constraints differ from the shown list)
     trace = q(db, "SELECT tool_trace FROM ops.chat_turns WHERE conversation_id = %s AND role = 'ASSISTANT' ORDER BY turn_id", cid)[2]["tool_trace"]
+    assert trace[0]["result"]["latest_meaning"] == "GATE_OUT"
     assert [t["tool"] for t in trace] == ["set_constraints", "select_option"]
     t5 = last_assistant(v[4])
     conf2 = next(c for c in t5["cards"] if c["type"] == "confirmed")

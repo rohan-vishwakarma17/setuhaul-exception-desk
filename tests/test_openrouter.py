@@ -82,8 +82,10 @@ def test_conversation_turn_through_openrouter_adapter(env, monkeypatch, db):
         with pool.connection() as conn:
             cid = conversation.start(conn, ctx, "SHP1006")["conversation_id"]
         v = conversation.handle_message(pool, ctx, cid, "any slot after 12?", uuid.uuid4().hex)
-    last = [t for t in v["turns"] if t["role"] == "ASSISTANT"][-1]
+    last = q(db, """SELECT mode, guard, text_raw AS text FROM ops.chat_turns WHERE conversation_id = %s AND role = 'ASSISTANT'
+                    ORDER BY turn_id DESC LIMIT 1""", cid)[0]
     assert (last["mode"], last["guard"]) == ("LIVE", None) and "D2 13:00" in last["text"]
+    assert "guard" not in v["turns"][-1] and "model" not in v["turns"][-1]          # driver view is an allow-list
     assert q(db, "SELECT provider FROM ops.chat_turns WHERE conversation_id = %s AND role = 'ASSISTANT'", cid)[0]["provider"] == "openrouter"
     final_msgs = fake.bodies[-1]["messages"]
     assert [m.get("tool_call_id") for m in final_msgs if m["role"] == "tool"] == ["c1", "c2", "c3"]

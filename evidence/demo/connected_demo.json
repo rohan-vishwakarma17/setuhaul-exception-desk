@@ -144,11 +144,14 @@
       "batch_window_end": "09:40",
       "events_in_batch": [
         "ETA:SHP1006",
+        "CONSTRAINTS:SHP1006",
+        "CONSTRAINTS:SHP1006",
+        "CONSTRAINTS:SHP1006",
         "CONFIRMED:SHP1012",
         "CONFIRMED:SHP1006",
         "CHECKIN:SHP1013:GATE_IN"
       ],
-      "batch_trigger_events": 4,
+      "batch_trigger_events": 7,
       "shp1013_in_batch": [
         {
           "dock": "D4",
@@ -180,7 +183,7 @@
     {
       "step": "5 heavy dock maintenance → owned escalation",
       "outage": {
-        "outage_id": "OUT-RT-932da58c",
+        "outage_id": "OUT-RT-7b416e0e",
         "stale_holds": [],
         "at_risk_appointments": [
           "APT1011",
@@ -188,7 +191,7 @@
         ]
       },
       "case": {
-        "case_id": "CASE-7FC2C5",
+        "case_id": "CASE-8B41FB",
         "trigger": "NO_FEASIBLE_SLOT",
         "owner_principal": "coord:FAC-JAI-01",
         "status": "OPEN",
@@ -198,7 +201,7 @@
         {
           "dock": "D6",
           "local": "11:00",
-          "detail": "OUT-RT-932da58c MAINTENANCE 09:40-21:30; appointment 11:00-12:30",
+          "detail": "OUT-RT-7b416e0e MAINTENANCE 09:40-21:30; appointment 11:00-12:30",
           "reasons": [
             "DOCK_OUTAGE",
             "INTERVAL_FREE"
@@ -207,7 +210,7 @@
         {
           "dock": "D6",
           "local": "12:30",
-          "detail": "OUT-RT-932da58c MAINTENANCE 09:40-21:30",
+          "detail": "OUT-RT-7b416e0e MAINTENANCE 09:40-21:30",
           "reasons": [
             "DOCK_OUTAGE"
           ]
@@ -215,7 +218,7 @@
         {
           "dock": "D6",
           "local": "14:00",
-          "detail": "OUT-RT-932da58c MAINTENANCE 09:40-21:30",
+          "detail": "OUT-RT-7b416e0e MAINTENANCE 09:40-21:30",
           "reasons": [
             "DOCK_OUTAGE"
           ]
@@ -223,7 +226,7 @@
         {
           "dock": "D6",
           "local": "15:30",
-          "detail": "OUT-RT-932da58c MAINTENANCE 09:40-21:30",
+          "detail": "OUT-RT-7b416e0e MAINTENANCE 09:40-21:30",
           "reasons": [
             "DOCK_OUTAGE"
           ]
@@ -231,7 +234,7 @@
         {
           "dock": "D6",
           "local": "17:00",
-          "detail": "OUT-RT-932da58c MAINTENANCE 09:40-21:30",
+          "detail": "OUT-RT-7b416e0e MAINTENANCE 09:40-21:30",
           "reasons": [
             "DOCK_OUTAGE"
           ]
@@ -363,5 +366,5 @@
       }
     ]
   },
-  "ran_at_utc": "2026-11-29T14:15:26+00:00"
+  "ran_at_utc": "2026-11-29T14:26:47+00:00"
 }
