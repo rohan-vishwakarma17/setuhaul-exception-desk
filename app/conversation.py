@@ -299,7 +299,9 @@ class Tools:
                 appt = one(conn, """SELECT appointment_id, upper(service) AS en, lower(service) AS st FROM ops.appointments WHERE shipment_id = %s
                                     AND is_current AND status IN ('PENDING_CONFIRMATION','CONFIRMED')""", sid)
                 affected = bool(appt and (end or eta) + timedelta(minutes=15) > appt["st"])
-                if affected or not appt:
+                if (affected or not appt) and not one(conn, """SELECT 1 AS x FROM ops.requests WHERE shipment_id = %s
+                                                               AND state IN ('OPEN','ESCALATED')""", sid):
+                    # one open request per truck: a further message updates the same request (its queue position is kept)
                     conn.execute("""INSERT INTO ops.requests VALUES (%s,%s,%s,%s,NULL,NULL,'UNKNOWN','DELAY','OPEN',%s,'RUNTIME')
                                     ON CONFLICT (request_id) DO NOTHING""",
                                  (f"REQ-{self.cid}", sid, s["destination_facility_id"], clock_now(conn), f"conversation:{self.cid}"))

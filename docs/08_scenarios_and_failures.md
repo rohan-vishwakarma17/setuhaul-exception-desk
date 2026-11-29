@@ -39,6 +39,8 @@ test failed on exactly the listed checks, then passed again with the fix restore
 | 3 | Scenario probe: a messaging-provider resend (same text, new transport id, as MSG015) would run the model and tools a second time | Live dedupe keyed only on the idempotency id; audit A15 says transport ids are not enough | Fold an identical driver message (≥ 12 chars, ≤ 120 s, wall clock) into the earlier turn; audit `DUPLICATE_RESEND` | `test_scenarios.py::test_thr001_thr009_duplicate` (pre-fix: three runtime checks fail) |
 | 4 | Scenario probe: with the clock past SHP1018's slot + grace and no gate-in, its booking held D2 indefinitely and nobody was told | No no-show handling | Worker flags + `NO_SHOW_SUSPECTED` case; coordinator confirms (Rohan, 2026-11-29: human decides); facility-local grace; snapshot backlog logged `UNOBSERVED` | `test_scenarios.py::test_shp1018_no_show` (pre-fix: six checks fail) |
 
+| 5 | Connected demo: the facility plan listed SHP1006 twice, each copy taking a tentative window | The chat opened a new request while the seed request EXC001 was still open; the scheduler planned per request, not per truck | One open request per truck in the chat; scheduler takes one job per truck (earliest request keeps its queue position) | `test_connected_demo.py` (pre-fix: `fcfs [... 'SHP1006', 'SHP1006']`) |
+
 Earlier (M3): approval racing expiry could overwrite an in-flight EXPIRED hold
 (`test_expiry_sweep_in_flight_cannot_be_overwritten_by_approval`).
 
@@ -51,9 +53,21 @@ Earlier (M3): approval racing expiry could overwrite an in-flight EXPIRED hold
 - **Live model quality** varies with which free model OpenRouter serves; the reply guard and template fallback are
   the safety net, and live runs are reported separately from replays.
 
-## 8.4 Still to do in Milestone 4
+## 8.4 Connected demo (M4-AT2)
 
-The connected scripted demo (two drivers on the same capacity, the loser told what changed, ending in an owned
-escalation), multi-turn evaluation metrics (the nine page-9 measures with numerators and denominators), browser
-smoke tests, a 4–5-user interactive load run, the same-input scheduler benchmark with the early/late/unloading
-replay, and failure drills (model timeout/quota, worker restart, database pause).
+`tests/test_connected_demo.py` → [`evidence/demo/connected_demo.md`](../evidence/demo/connected_demo.md): delay → clarification →
+later options → comparison; the facility plan over several requests; SHP1012 and SHP1006 choose D1 13:00, SHP1006 is told
+it was taken (STALE_OPTION, no other driver's details) and books D2; a gate-in batched into the 5-minute window with the
+unloading truck kept fixed; maintenance on the only heavy dock → SHP1016 escalated to an owned case.
+
+## 8.5 Scheduler replay and starvation bound
+
+`tests/test_scheduler_replay.py` → [`evidence/scheduler/replay.md`](../evidence/scheduler/replay.md): the facility planned at 08:25 and
+09:36 with an early (SHP1003), a late (SHP1004) and an unloading (SHP1002) truck; no booking created by planning; SHP1002's
+protected end grows 09:18 → 09:46 with the overrun. Ageing: +1 per 30 min, cap 3 — LOW ties a fresh HIGH after 60 min, never
+outranks CRITICAL.
+
+## 8.6 Still to do in Milestone 4
+
+Multi-turn evaluation metrics (the nine page-9 measures with numerators and denominators), browser
+smoke tests, a 4–5-user interactive load run, and failure drills (model timeout/quota, worker restart, database pause).

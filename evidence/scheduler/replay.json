@@ -1,0 +1,94 @@
+{
+  "ran_at_utc": "2026-11-29T11:40:10+00:00",
+  "before": {
+    "clock": "08:25",
+    "fixed_work": [
+      {
+        "dock": "D1",
+        "since": "07:55",
+        "conservative_end": "08:50",
+        "shipment": "SHP1001"
+      },
+      {
+        "dock": "D2",
+        "since": "08:05",
+        "conservative_end": "09:18",
+        "shipment": "SHP1002"
+      }
+    ],
+    "release": {
+      "SHP1002": {
+        "ready": "08:13",
+        "source": "GATE_OBSERVED"
+      },
+      "SHP1003": {
+        "ready": "08:35",
+        "source": "GATE_OBSERVED"
+      },
+      "SHP1004": {
+        "ready": "09:00",
+        "source": "PLAN"
+      }
+    },
+    "current_bookings": {
+      "SHP1003": "CONFIRMED 09:00",
+      "SHP1002": "IN_PROGRESS 08:00",
+      "SHP1004": "CONFIRMED 09:00"
+    },
+    "proposals": {
+      "SHP1003": "D4 09:00\u201309:45"
+    },
+    "reason_codes": {
+      "SHP1003": [
+        "EARLIEST_FEASIBLE",
+        "NEEDS_GROSS_WEIGHT"
+      ]
+    },
+    "bookings_created_by_planning": 0
+  },
+  "after": {
+    "clock": "09:36",
+    "fixed_work": [
+      {
+        "dock": "D2",
+        "since": "08:05",
+        "conservative_end": "09:46",
+        "shipment": "SHP1002"
+      }
+    ],
+    "release": {
+      "SHP1002": {
+        "ready": "08:13",
+        "source": "GATE_OBSERVED"
+      },
+      "SHP1003": {
+        "ready": "08:35",
+        "source": "GATE_OBSERVED"
+      },
+      "SHP1004": {
+        "ready": "09:40",
+        "source": "GATE_OBSERVED"
+      }
+    },
+    "current_bookings": {
+      "SHP1003": "CONFIRMED 09:00",
+      "SHP1002": "IN_PROGRESS 08:00",
+      "SHP1004": "CONFIRMED 09:00"
+    },
+    "proposals": {
+      "SHP1003": "D2 10:00\u201310:45",
+      "SHP1004": "D1 11:00\u201312:00"
+    },
+    "reason_codes": {
+      "SHP1003": [
+        "EARLIEST_FEASIBLE",
+        "NEEDS_GROSS_WEIGHT"
+      ],
+      "SHP1004": [
+        "EARLIEST_FEASIBLE",
+        "NEEDS_GROSS_WEIGHT"
+      ]
+    },
+    "bookings_created_by_planning": 0
+  }
+}

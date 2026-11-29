@@ -25,9 +25,11 @@ AGEING_CAP = 3
 
 
 def _requests(conn, fid: str, shipment_ids: list[str] | None) -> list[dict]:
-    cur = conn.execute("""SELECT r.*, s.priority_rank, s.priority_code FROM ops.requests r JOIN ops.shipments s USING (shipment_id)
+    # one job per truck: if a truck has several open requests, the earliest keeps its queue position (FCFS age)
+    cur = conn.execute("""SELECT * FROM (SELECT DISTINCT ON (r.shipment_id) r.*, s.priority_rank, s.priority_code
+                          FROM ops.requests r JOIN ops.shipments s USING (shipment_id)
                           WHERE r.facility_id = %s AND r.state = 'OPEN' AND s.current_status NOT IN ('CANCELLED','COMPLETED','IN_DOCK')
-                          ORDER BY r.requested_at""", (fid,))
+                          ORDER BY r.shipment_id, r.requested_at) x ORDER BY requested_at""", (fid,))
     names = [d.name for d in cur.description]
     out = [dict(zip(names, r)) for r in cur.fetchall()]
     return [r for r in out if shipment_ids is None or r["shipment_id"] in shipment_ids]

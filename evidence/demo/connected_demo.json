@@ -1,0 +1,367 @@
+{
+  "fixture": "morning (09:36 IST, 4 Aug 2026 snapshot)",
+  "steps": [
+    {
+      "step": "1 delay, clarification, options, comparison",
+      "first_list": [
+        "D1 13:00–13:45",
+        "D2 13:00–13:45",
+        "D3 13:00–13:45"
+      ],
+      "later_list": [
+        "D1 15:00–15:45",
+        "D2 15:00–15:45",
+        "D3 15:00–15:45"
+      ]
+    },
+    {
+      "step": "2 facility plan over open requests (proposals only)",
+      "fcfs": [
+        [
+          "SHP1003",
+          "LOW",
+          "D2",
+          "10:00–10:45"
+        ],
+        [
+          "SHP1013",
+          "NORMAL",
+          "D2",
+          "13:00–14:00"
+        ],
+        [
+          "SHP1004",
+          "NORMAL",
+          "D1",
+          "11:00–12:00"
+        ],
+        [
+          "SHP1012",
+          "NORMAL",
+          "D1",
+          "13:00–13:45"
+        ],
+        [
+          "SHP1006",
+          "HIGH",
+          "D3",
+          "13:00–13:45"
+        ]
+      ],
+      "priority_ageing": [
+        [
+          "SHP1003",
+          "LOW",
+          "D2",
+          "10:00–10:45",
+          [
+            "EARLIEST_FEASIBLE",
+            "NEEDS_GROSS_WEIGHT"
+          ]
+        ],
+        [
+          "SHP1006",
+          "HIGH",
+          "D1",
+          "13:00–13:45",
+          [
+            "EARLIEST_FEASIBLE"
+          ]
+        ],
+        [
+          "SHP1013",
+          "NORMAL",
+          "D2",
+          "13:00–14:00",
+          [
+            "EARLIEST_FEASIBLE",
+            "NEEDS_ETA_CONFIDENCE"
+          ]
+        ],
+        [
+          "SHP1004",
+          "NORMAL",
+          "D1",
+          "11:00–12:00",
+          [
+            "EARLIEST_FEASIBLE",
+            "NEEDS_GROSS_WEIGHT"
+          ]
+        ],
+        [
+          "SHP1012",
+          "NORMAL",
+          "D3",
+          "13:00–13:45",
+          [
+            "EARLIEST_FEASIBLE",
+            "NEEDS_DRIVER_LATEST"
+          ]
+        ]
+      ],
+      "differences": [
+        {
+          "shipment_id": "SHP1012",
+          "fcfs": "D1 13:00–13:45",
+          "priority_ageing": "D3 13:00–13:45"
+        },
+        {
+          "shipment_id": "SHP1006",
+          "fcfs": "D3 13:00–13:45",
+          "priority_ageing": "D1 13:00–13:45"
+        }
+      ]
+    },
+    {
+      "step": "3 same capacity: SHP1012 first, SHP1006 refused then rebooked",
+      "shp1012": "D1 13:00–13:45 CONFIRMED",
+      "shp1006_refusal": {
+        "code": "STALE_OPTION",
+        "message": "The 13:00 window on D1 was available when checked at 09:36, but it is no longer free. Your current booking is unchanged.",
+        "outcome": "REFUSED",
+        "next_option": {
+          "end": "2026-08-04T13:45:00+05:30",
+          "dock": "D2",
+          "local": "13:00–13:45",
+          "start": "2026-08-04T13:00:00+05:30"
+        }
+      },
+      "shp1006_final": {
+        "outcome": "CONFIRMED",
+        "dock": "D2",
+        "local": "13:00–13:45",
+        "message": "Confirmed: D2, 13:00–13:45 today. Your earlier booking APT1006 is released."
+      }
+    },
+    {
+      "step": "4 gate-in batched; batch recalculated",
+      "gate_in": {
+        "shipment_id": "SHP1013",
+        "step": "GATE_IN",
+        "result": "gate_in",
+        "at_local": "09:36"
+      },
+      "batch_window_end": "09:40",
+      "events_in_batch": [
+        "ETA:SHP1006",
+        "CONFIRMED:SHP1012",
+        "CONFIRMED:SHP1006",
+        "CHECKIN:SHP1013:GATE_IN"
+      ],
+      "batch_trigger_events": 4,
+      "shp1013_in_batch": [
+        {
+          "dock": "D4",
+          "local": "10:00–11:00",
+          "needs": [],
+          "ready": "09:51",
+          "start": "2026-08-04T04:30:00+00:00",
+          "outcome": "PROPOSED",
+          "slot_id": "SLOT-JAI-045",
+          "position": 2,
+          "priority": "NORMAL",
+          "delay_min": 9,
+          "requested": "09:19",
+          "waited_min": 22,
+          "committable": true,
+          "shipment_id": "SHP1013",
+          "reason_codes": [
+            "EARLIEST_FEASIBLE"
+          ],
+          "changes_current": true,
+          "effective_priority": 2
+        }
+      ],
+      "fixed_work_APT1002": {
+        "before": "{'status': 'IN_PROGRESS', 'service': Range(datetime.datetime(2026, 8, 4, 2, 30, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 8, 4, 3, 30, tzinfo=datetime.timezone.utc), '[)')}",
+        "after": "{'status': 'IN_PROGRESS', 'service': Range(datetime.datetime(2026, 8, 4, 2, 30, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 8, 4, 3, 30, tzinfo=datetime.timezone.utc), '[)')}"
+      }
+    },
+    {
+      "step": "5 heavy dock maintenance → owned escalation",
+      "outage": {
+        "outage_id": "OUT-RT-7b4154d8",
+        "stale_holds": [],
+        "at_risk_appointments": [
+          "APT1011",
+          "APT1016A"
+        ]
+      },
+      "case": {
+        "case_id": "CASE-9C2F9F",
+        "trigger": "NO_FEASIBLE_SLOT",
+        "owner_principal": "coord:FAC-JAI-01",
+        "status": "OPEN",
+        "due_at": "10:11"
+      },
+      "blocked": [
+        {
+          "dock": "D6",
+          "local": "11:00",
+          "detail": "OUT-RT-7b4154d8 MAINTENANCE 09:40-21:30; appointment 11:00-12:30",
+          "reasons": [
+            "DOCK_OUTAGE",
+            "INTERVAL_FREE"
+          ]
+        },
+        {
+          "dock": "D6",
+          "local": "12:30",
+          "detail": "OUT-RT-7b4154d8 MAINTENANCE 09:40-21:30",
+          "reasons": [
+            "DOCK_OUTAGE"
+          ]
+        },
+        {
+          "dock": "D6",
+          "local": "14:00",
+          "detail": "OUT-RT-7b4154d8 MAINTENANCE 09:40-21:30",
+          "reasons": [
+            "DOCK_OUTAGE"
+          ]
+        },
+        {
+          "dock": "D6",
+          "local": "15:30",
+          "detail": "OUT-RT-7b4154d8 MAINTENANCE 09:40-21:30",
+          "reasons": [
+            "DOCK_OUTAGE"
+          ]
+        },
+        {
+          "dock": "D6",
+          "local": "17:00",
+          "detail": "OUT-RT-7b4154d8 MAINTENANCE 09:40-21:30",
+          "reasons": [
+            "DOCK_OUTAGE"
+          ]
+        }
+      ]
+    }
+  ],
+  "invariants": {
+    "overlapping_active_claims": 0,
+    "shipments_with_multiple_current_active": 0,
+    "active_claims_without_live_owner": 0,
+    "live_appointment_without_claim": 0
+  },
+  "transcripts": {
+    "SHP1006 (DRV006)": [
+      {
+        "role": "DRIVER",
+        "mode": "DRIVER",
+        "text": "Tyre damaged near Shahpura, around 90 minutes late",
+        "tools": null
+      },
+      {
+        "role": "ASSISTANT",
+        "mode": "REPLAY",
+        "text": "Sorry about the tyre. Is it fixed now, and is 90 minutes the total delay to reaching Jaipur DC?",
+        "tools": [
+          "get_trip_context",
+          "record_eta"
+        ]
+      },
+      {
+        "role": "DRIVER",
+        "mode": "DRIVER",
+        "text": "fixed now, 90 min is total. anything after 1 pm?",
+        "tools": null
+      },
+      {
+        "role": "ASSISTANT",
+        "mode": "REPLAY",
+        "text": "Thanks — free when I checked, from 13:00: 1) D1 13:00–13:45, 2) D2 13:00–13:45, 3) D3 13:00–13:45. Which one?",
+        "tools": [
+          "record_eta",
+          "set_constraints",
+          "get_options"
+        ]
+      },
+      {
+        "role": "DRIVER",
+        "mode": "DRIVER",
+        "text": "and what about after 3?",
+        "tools": null
+      },
+      {
+        "role": "ASSISTANT",
+        "mode": "REPLAY",
+        "text": "From 15:00: 1) D1 15:00–15:45, 2) D2 15:00–15:45, 3) D3 15:00–15:45. The earlier list started at 13:00.",
+        "tools": [
+          "set_constraints",
+          "get_options"
+        ]
+      },
+      {
+        "role": "DRIVER",
+        "mode": "DRIVER",
+        "text": "13:00 is better, show me those again",
+        "tools": null
+      },
+      {
+        "role": "ASSISTANT",
+        "mode": "REPLAY",
+        "text": "Checked again: 1) D1 13:00–13:45, 2) D2 13:00–13:45, 3) D3 13:00–13:45.",
+        "tools": [
+          "set_constraints",
+          "get_options"
+        ]
+      },
+      {
+        "role": "DRIVER",
+        "mode": "DRIVER",
+        "text": "book the first one",
+        "tools": null
+      },
+      {
+        "role": "ASSISTANT",
+        "mode": "REPLAY",
+        "text": "That window was just taken while you were deciding. Your current booking is unchanged. Shall I look again and book the next free window?",
+        "tools": [
+          "select_option"
+        ]
+      },
+      {
+        "role": "DRIVER",
+        "mode": "DRIVER",
+        "text": "yes please",
+        "tools": null
+      },
+      {
+        "role": "ASSISTANT",
+        "mode": "REPLAY",
+        "text": "Done — it's confirmed. The card shows your dock and time; your earlier booking is released.",
+        "tools": [
+          "get_options",
+          "select_option"
+        ]
+      },
+      {
+        "role": "SYSTEM",
+        "mode": "TEMPLATE",
+        "text": "Confirmed: D2, 13:00–13:45 today.",
+        "tools": null
+      }
+    ],
+    "SHP1016 (DRV007)": [
+      {
+        "role": "DRIVER",
+        "mode": "DRIVER",
+        "text": "Heavy load, reaching around 12, need a slot today",
+        "tools": null
+      },
+      {
+        "role": "ASSISTANT",
+        "mode": "REPLAY",
+        "text": "I'm [PERSON] — the only heavy dock is under maintenance for the rest of today, so there is no safe window. A Jaipur coordinator now owns this; the case card shows when they will reply. Your current booking stays on record.",
+        "tools": [
+          "get_trip_context",
+          "get_options",
+          "hand_off"
+        ]
+      }
+    ]
+  },
+  "ran_at_utc": "2026-11-29T11:40:06+00:00"
+}

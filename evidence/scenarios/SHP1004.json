@@ -4,7 +4,7 @@
   "fixture": "morning",
   "entry_point": "HTTP API",
   "result": "PASS",
-  "ran_at_utc": "2026-11-29T11:31:23+00:00",
+  "ran_at_utc": "2026-11-29T11:40:13+00:00",
   "checks": [
     {
       "check": "release from gate-in 09:25 + 15 = 09:40 (declared ETA 09:20 ignored)",
@@ -45,7 +45,7 @@
       "D1 13:00–14:00"
     ],
     "select": {
-      "hold_id": "H-2b7e2b416f",
+      "hold_id": "H-74e7f45f5e",
       "dock": "D2",
       "start": "2026-08-04T10:00:00+05:30",
       "end": "2026-08-04T11:00:00+05:30",
