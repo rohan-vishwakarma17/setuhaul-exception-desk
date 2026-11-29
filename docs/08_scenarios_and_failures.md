@@ -25,7 +25,7 @@ each writing what actually happened to `evidence/scenarios/<id>.json` before it 
 | SHP1019 | evening | Closed: minimal status, `TRIP_CLOSED` |
 
 Chat steps use the deterministic **REPLAY** adapter: the model's words and tool choices are scripted, everything
-else is real. They are never presented as live model runs; the live run is M3-AT1 (`evidence/live/smoke.json`).
+else is real. They are never presented as live model runs; live results are recorded separately in [the evaluation report](10_evaluation.md).
 
 ## 8.2 Observed failure → fix → regression test
 
@@ -41,7 +41,7 @@ test failed on exactly the listed checks, then passed again with the fix restore
 
 | 5 | Connected demo: the facility plan listed SHP1006 twice, each copy taking a tentative window | The chat opened a new request while the seed request EXC001 was still open; the scheduler planned per request, not per truck | One open request per truck in the chat; scheduler takes one job per truck (earliest request keeps its queue position) | `test_connected_demo.py` (pre-fix: `fcfs [... 'SHP1006', 'SHP1006']`) |
 
-Earlier (M3): approval racing expiry could overwrite an in-flight EXPIRED hold
+Concurrency regression: approval racing expiry could overwrite an in-flight EXPIRED hold
 (`test_expiry_sweep_in_flight_cannot_be_overwritten_by_approval`).
 
 ## 8.3 Assumptions and residual risk
@@ -53,7 +53,7 @@ Earlier (M3): approval racing expiry could overwrite an in-flight EXPIRED hold
 - **Live model quality** varies with which free model OpenRouter serves; the reply guard and template fallback are
   the safety net, and live runs are reported separately from replays.
 
-## 8.4 Connected demo (M4-AT2)
+## 8.4 Connected demo
 
 `tests/test_connected_demo.py` → [`evidence/demo/connected_demo.md`](../evidence/demo/connected_demo.md): delay → clarification →
 later options → comparison; the facility plan over several requests; SHP1012 and SHP1006 choose D1 13:00, SHP1006 is told

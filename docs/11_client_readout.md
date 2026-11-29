@@ -40,5 +40,5 @@ automatic.
 - Names written in non-Latin scripts are not yet masked before the model call.
 - Hosted on free tiers (Vercel + Supabase): no always-on worker; due work runs on requests and a nightly job.
 
-**Decisions we need from you.** Confirm the gate-to-dock allowance and no-show grace per site; whether the 21:00 last-start
+**Policies requiring client confirmation.** Confirm the gate-to-dock allowance and no-show grace per site; whether the 21:00 last-start
 rule may be overridden by a shift manager; and the warehouse approval window for third-party sites.

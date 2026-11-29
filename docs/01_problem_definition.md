@@ -25,18 +25,21 @@ SetuHaul drivers report delays in free text. Today a coordinator turns each mess
 | Postgres | Enforce one claimant per dock-time interval and one current active appointment per shipment, in a transaction | Accept a write that bypasses the service |
 | Coordinator | Displacement, contradictory data, unknown authority, after-hours, safety, penalties | Override physics (an overlap or incompatible dock stays invalid) |
 
-## 1.3 Source inventory (official inputs, unmodified)
+## 1.3 Source data
 
-| Input | Location | SHA-256 (first 12) | Used for |
-|---|---|---|---|
-| FDE Challenge brief (10 pp, tables on pp 5/6/8/9 are images; read visually) | `inputs/21182870-…Brief.pdf` | `de50f59654a7` | requirements, decisions, measures, rubric |
-| Schema + seed SQL | `inputs/setuhaul_schema_and_seed.sql` | `cdf96c15960e` | reproducible rebuild (source of truth) |
-| Shipped SQLite DB | `inputs/setuhaul_freight_operations.db` | `c02806e60827` | cross-check only |
-| Database guide | `inputs/setuhaul_database_guide.md` | `13e0ea14c0e1` | intended semantics of seeded cases |
-| CSV data dictionary | `inputs/setuhaul_data_dictionary.csv` | `04611db3b329` | column inventory |
-| Core ER diagram | `inputs/setuhaul_er_diagram_core.png` | `09eec408899` | relationships |
+The audit uses the six official files supplied with the challenge.
 
-`inputs/` holds the academy's files and is not committed; `inputs/MANIFEST.sha256` is, and every rebuild verifies it.
+| Source | Purpose |
+|---|---|
+| FDE Challenge brief | Requirements, decisions and evaluation criteria |
+| Schema and seed SQL | Reproducible database rebuild |
+| SQLite database | Cross-check against the SQL rebuild |
+| Database guide | Interpretation of the seeded cases |
+| Data dictionary | Column definitions |
+| ER diagram | Table relationships |
+
+Original files are kept unchanged in `inputs/` and excluded from the repository. Exact filenames and SHA-256 checksums
+are recorded in [the input manifest](../inputs/MANIFEST.sha256), which the rebuild uses to verify the source files.
 
 ## 1.4 Rebuild and inventory - verified
 
@@ -151,13 +154,13 @@ Out (documented as production gaps): live GPS/tolls, real email/SMS/WhatsApp, mu
 | Early check-in | JAI ≤ 60 min before slot | F | RULE001 |
 | Heavy threshold | > 25,000 kg → heavy dock (JAI) | F | RULE004 |
 | Gate-to-dock allowance | 15 min, per facility | A | proposed; configurable |
-| Service interval | `[start, start + expected_unload_min)` reserved in full | A | prompt policy (decision 4) |
+| Service interval | `[start, start + expected_unload_min)` reserved in full | A | decision 4 |
 | In-progress conservative end | max(unload_start + expected, now + 10 min) | A | proposed |
-| Warehouse authority | JAI company-operated, GGN third-party | A | **open** (§1.10) |
-| Warehouse response window | 30 min | A | prompt policy |
+| Warehouse authority | JAI company-operated, GGN third-party | A | prototype policy (§1.10); client confirmation required |
+| Warehouse response window | 30 min | A | decision 6 |
 | Hold expiry | 5 min after explicit selection | A | proposed; configurable |
-| Batch window | 5 min per facility | A | prompt policy (decision 8) |
-| Ageing rule | +1 priority level per 30 min waiting, capped at HIGH | A | proposed (decision 7; tested M2) |
-| Follow-ups | ≤ 2 unanswered per issue | A | prompt policy (decision 10) |
+| Batch window | 5 min per facility | A | decision 8 |
+| Ageing rule | +1 priority level per 30 min waiting, capped at HIGH | A | decision 7; scheduler comparison |
+| Follow-ups | ≤ 2 unanswered per issue | A | decision 10 |
 | ETA confidence for "around" | MEDIUM | A | proposed (decision 3) |
-| Verified gross weight (demo) | synthetic, labelled per shipment | A (synthetic) | prompt; only to make a commit demonstrable |
+| Verified gross weight (demo) | synthetic, labelled per shipment | A (synthetic) | synthetic fixture for booking tests |

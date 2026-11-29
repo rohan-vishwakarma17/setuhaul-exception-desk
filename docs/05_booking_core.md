@@ -60,9 +60,9 @@ Unknown authority → ASSIGNED_TO_COORDINATOR (hold kept; see [coordinator flow]
 
 **Counterexample / trade-off:** to protect SHP1012's 13:30 limit, HIGH SHP1006 yields its 13:00 window and waits until 14:00 (`YIELDED_TO_PROTECT_LATER_DEADLINE`). But SHP1012's 13:00 start is only feasible if "leave before 1:30" means *unloading starts by* 13:30; as a gate-out time it is infeasible under any window. The scheduler is protecting a deadline the driver hasn't confirmed - the right product move is to ask SHP1012's driver first (decision 1), which the conversation layer handles by clarifying the constraint. Also: ageing lifted NORMAL SHP1013 (waited 36 min) to effective 3, level with HIGH SHP1006 (waited 21 min); the wait tie-break put SHP1013 first.
 
-CP-SAT is **not** introduced: on these workloads the transparent heuristic matches or beats the baseline and every result is explainable row by row. Revisit only if the M4 benchmark shows drops the lookahead cannot avoid.
+CP-SAT is **not** introduced: on these workloads the transparent heuristic matches or beats the baseline and every result is explainable row by row. Revisit only if a future benchmark shows drops the lookahead cannot avoid.
 
-**Pending (M3/M4):** 5-minute facility batching worker; the before/after replay with an early truck (SHP1003), a late truck (SHP1004) and a truck unloading (SHP1002).
+The 5-minute facility batching worker and [before-and-after replay](../evidence/scheduler/replay.md) cover an early truck (SHP1003), a late truck (SHP1004) and a truck unloading (SHP1002).
 
 ## 5.5 Gate results (from the real HTTP entry point, 4 uvicorn workers)
 

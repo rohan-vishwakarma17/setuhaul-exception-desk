@@ -1,4 +1,4 @@
-# 09 · Instructor architecture → this build
+# 09 · Architecture requirements and implementation
 
 Principle: probabilistic LLM reasoning is decoupled from deterministic business logic and database writes.
 
