@@ -119,3 +119,21 @@ def test_tapping_a_trip_binds_the_same_chat(pool, db, server):
     bad = drv.post(f"/api/chat/conversations/{conv['conversation_id']}/actions", json={"action": "choose_trip", "shipment_id": "SHP1006"},
                    headers={"Idempotency-Key": uuid.uuid4().hex}).json()
     assert bad["shipment_id"] == "SHP1020"                                   # someone else's trip never binds
+
+
+def test_second_chat_for_a_trip_continues_the_existing_one(pool, db, server):
+    """Found on the hosted driver page: the trip already had an active chat, a new unbound chat was bound to the same trip
+    and the database refused it (500). Now the new messages move into the existing chat and the driver carries on there."""
+    fixture.build("morning")
+    drv = client("driver:DRV006")
+    first = drv.post("/api/chat/conversations", json={"shipment_id": "SHP1006"}).json()["conversation_id"]
+    db.execute("""INSERT INTO ops.conversations (conversation_id, principal_id, driver_id, shipment_id, status, state, created_scenario)
+                  VALUES ('CONV-second', 'driver:DRV006', 'DRV006', NULL, 'ACTIVE', '{}', now())""")
+    r = drv.post("/api/chat/conversations/CONV-second/actions", json={"action": "choose_trip", "shipment_id": "SHP1006"},
+                 headers={"Idempotency-Key": uuid.uuid4().hex})
+    assert r.status_code == 200, r.text
+    assert r.json()["conversation_id"] == first and r.json()["shipment_id"] == "SHP1006"
+    assert q(db, "SELECT status FROM ops.conversations WHERE conversation_id = 'CONV-second'")[0]["status"] == "CLOSED"
+    assert any(t["text"].startswith("[This is about trip") for t in r.json()["turns"])          # the tap moved with it
+    # reopening the app (no trip named, two trips) resumes the latest chat instead of starting another
+    assert drv.post("/api/chat/conversations", json={}).json()["conversation_id"] == first

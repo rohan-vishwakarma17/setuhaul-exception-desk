@@ -61,7 +61,9 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   if (opts.idem) headers["Idempotency-Key"] = opts.idem;
   const res = await fetch(path, { method: opts.method ?? (opts.body ? "POST" : "GET"), headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  let data: any = null;
+  try { data = text ? JSON.parse(text) : null; }
+  catch { throw new ApiError(res.status, "SERVER_ERROR", res.ok ? "Unexpected response from the server." : `Something went wrong on our side (${res.status}). Your trip and booking were not changed — please try again.`); }
   if (!res.ok && res.status !== 409 && res.status !== 202) {
     if (res.status === 401 && !opts.token) signOut();
     throw new ApiError(res.status, data?.code ?? "ERROR", data?.message ?? `Request failed (${res.status})`, data?.detail);

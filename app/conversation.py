@@ -149,9 +149,14 @@ def start(conn, ctx: Ctx, shipment_id: str | None = None) -> dict:
         trips = [t for t in booking.list_trips(conn, ctx) if t["eligible"]]
         if not shipment_id and len(trips) == 1:
             shipment_id = trips[0]["shipment_id"]
-        existing = one(conn, """SELECT * FROM ops.conversations WHERE principal_id = %s AND COALESCE(shipment_id,'-') = COALESCE(%s,'-')
-                                AND status IN ('ACTIVE','HANDED_OFF') ORDER BY (status = 'HANDED_OFF') DESC, turn_count DESC, updated_at DESC LIMIT 1""",
-                       p["principal_id"], shipment_id)
+        if shipment_id:
+            existing = one(conn, """SELECT * FROM ops.conversations WHERE principal_id = %s AND shipment_id = %s
+                                    AND status IN ('ACTIVE','HANDED_OFF') ORDER BY (status = 'HANDED_OFF') DESC, turn_count DESC, updated_at DESC LIMIT 1""",
+                           p["principal_id"], shipment_id)
+        else:   # several trips, none named: reopening the app resumes the driver's latest chat (found on the hosted driver page)
+            existing = one(conn, """SELECT * FROM ops.conversations WHERE principal_id = %s AND status IN ('ACTIVE','HANDED_OFF')
+                                    AND (shipment_id IS NULL OR shipment_id = ANY(%s)) ORDER BY updated_at DESC LIMIT 1""",
+                           p["principal_id"], [t["shipment_id"] for t in trips])
         if existing:
             return view(conn, ctx, existing["conversation_id"])
         cid = f"CONV-{uuid.uuid4().hex[:10]}"
@@ -313,6 +318,17 @@ class Tools:
                         "message": "Ask the driver which of their own trips they mean.",
                         "eligible_trips": [{"shipment_id": t["shipment_id"], "order_reference": t["order_reference"]} for t in own]}
             s = booking.driver_shipment(conn, self.ctx, match[0]["shipment_id"])        # own + open, else 403/409
+            other = one(conn, """SELECT conversation_id FROM ops.conversations WHERE principal_id = %s AND shipment_id = %s
+                                 AND status IN ('ACTIVE','HANDED_OFF') AND conversation_id <> %s FOR UPDATE""",
+                        self.ctx.principal["principal_id"], s["shipment_id"], self.cid)
+            if other:
+                # this trip already has a chat: move these messages into it and carry on there (one chat per trip;
+                # found on the hosted driver page — binding a second chat violated ux_one_active_conversation)
+                conn.execute("UPDATE ops.chat_turns SET conversation_id = %s WHERE conversation_id = %s", (other["conversation_id"], self.cid))
+                conn.execute("UPDATE ops.conversations SET status = 'CLOSED', updated_at = now() WHERE conversation_id = %s", (self.cid,))
+                conn.execute("UPDATE ops.conversations SET updated_at = now() WHERE conversation_id = %s", (other["conversation_id"],))
+                self.cid = other["conversation_id"]
+                return {"bound": True, "shipment_id": s["shipment_id"], "order_reference": s["order_reference"], "continued_existing_chat": True}
             self._save(conn, st, shipment_id=s["shipment_id"])
             return {"bound": True, "shipment_id": s["shipment_id"], "order_reference": s["order_reference"]}
 
@@ -686,6 +702,7 @@ def handle_message(pool, ctx: Ctx, cid: str, text: str, idem_key: str | None, ad
                         fr["id"] = fc["id"]                      # OpenAI-style tool_call_id round-trip
                     responses.append({"functionResponse": fr})
                 contents = contents + [{"role": "user", "parts": responses}]
+                cid = tools.cid                          # choose_trip may have continued an existing chat for this trip
                 with pool.connection() as conn:          # state may have changed (trip chosen, handed off): re-bind tools
                     names = bound_tools(_conv(conn, ctx, cid))
                 decls = [TOOLS[n] for n in names]
@@ -715,6 +732,7 @@ def handle_message(pool, ctx: Ctx, cid: str, text: str, idem_key: str | None, ad
             final = _template(tools, state, "DEGRADED" if mode == "DEGRADED" else "")
             if mode != "DEGRADED":
                 mode = "TEMPLATE"
+    cid = tools.cid
     if mode == "DEGRADED":
         tools.cards.append({"type": "degraded", "actions": ["show_options", "ask_coordinator"]})
     with pool.connection() as conn, conn.transaction():
@@ -763,6 +781,7 @@ def structured_action(pool, ctx: Ctx, cid: str, action: str, option_number: int 
         tools.run("get_trip_context", {})
     else:
         tools.run("hand_off", {"trigger": "DRIVER_REQUESTED_HUMAN", "summary": "driver asked for a coordinator"})
+    cid = tools.cid                                      # choose_trip may have continued an existing chat for this trip
     with pool.connection() as conn:
         conv2, masker = _conv(conn, ctx, cid), Masker.load(conn)
         history = _history(conn, cid)

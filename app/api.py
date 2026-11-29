@@ -277,17 +277,17 @@ def chat_message(cid: str, body: MsgIn, request: Request, authorization: str | N
     out = conversation.handle_message(pool, ctx(request, authorization), cid, body.text, idempotency_key)
     worker.tick(pool)
     with pool.connection() as conn:
-        return {**out, **{k: v for k, v in conversation.view(conn, ctx(request, authorization), cid).items() if k == "turns"}}
+        return {**out, **{k: v for k, v in conversation.view(conn, ctx(request, authorization), out["conversation_id"]).items() if k == "turns"}}
 
 
 @app.post("/api/chat/conversations/{cid}/actions")
 def chat_action(cid: str, body: ActionIn, request: Request, authorization: str | None = Header(None),
                 idempotency_key: str | None = Header(None)):
     c = ctx(request, authorization)
-    conversation.structured_action(pool, c, cid, body.action, body.option_number, idempotency_key, shipment_id=body.shipment_id)
+    out = conversation.structured_action(pool, c, cid, body.action, body.option_number, idempotency_key, shipment_id=body.shipment_id)
     worker.tick(pool)
-    with pool.connection() as conn:
-        return conversation.view(conn, c, cid)
+    with pool.connection() as conn:     # the chat may have continued in the trip's existing conversation
+        return conversation.view(conn, c, out["conversation_id"])
 
 
 @app.get("/api/coordinator/facilities/{fid}/board")

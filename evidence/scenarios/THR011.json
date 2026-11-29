@@ -4,7 +4,7 @@
   "fixture": "morning",
   "entry_point": "conversation engine (REPLAY)",
   "result": "PASS",
-  "ran_at_utc": "2026-11-29T12:15:48+00:00",
+  "ran_at_utc": "2026-11-29T12:29:22+00:00",
   "checks": [
     {
       "check": "booking tables unchanged (appointments, holds, active claims, status digest)",
