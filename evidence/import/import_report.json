@@ -1,0 +1,71 @@
+{
+  "generated_at_utc": "2026-11-28T18:16:56+00:00",
+  "seed_sha256": "cdf96c15960e241e9588b2e2d5a6fd2ebc26c616c31220fee39cc252944131fe",
+  "all_pass": true,
+  "checks": [
+    {
+      "check": "import action",
+      "pass": true,
+      "detail": "noop (same seed already imported)"
+    },
+    {
+      "check": "18 tables: row counts and normalised content equal SQLite",
+      "pass": true,
+      "detail": "18/18 equal"
+    },
+    {
+      "check": "foreign keys enforced (count equals SQLite)",
+      "pass": true,
+      "detail": "sqlite 30 / postgres 30"
+    },
+    {
+      "check": "status/value vocabularies equal",
+      "pass": true,
+      "detail": "8 columns equal"
+    },
+    {
+      "check": "timestamps stored as timestamptz (UTC on server, +05:30 on read)",
+      "pass": true,
+      "detail": "0 non-UTC renderings"
+    },
+    {
+      "check": "4 views: identical result sets in SQLite and Postgres",
+      "pass": true,
+      "detail": {
+        "v_latest_eta": {
+          "rows": 21,
+          "equal": true
+        },
+        "v_slot_availability": {
+          "rows": 106,
+          "equal": true
+        },
+        "v_inbound_operational_state": {
+          "rows": 21,
+          "equal": true
+        },
+        "v_current_facility_queue": {
+          "rows": 3,
+          "equal": true
+        }
+      }
+    },
+    {
+      "check": "partial index predicates",
+      "pass": true,
+      "detail": {
+        "ux_active_appointment_per_slot": "CREATE UNIQUE INDEX ux_active_appointment_per_slot ON source.appointments USING btree (slot_id) WHERE (appointment_status = ANY (ARRAY['PENDING_CONFIRMATION'::text, 'CONFIRMED'::text, 'IN_PROGRESS'::text]))",
+        "ux_current_active_appointment_per_shipment": "CREATE UNIQUE INDEX ux_current_active_appointment_per_shipment ON source.appointments USING btree (shipment_id) WHERE ((is_current = 1) AND (appointment_status = ANY (ARRAY['PENDING_CONFIRMATION'::text, 'CONFIRMED'::text, 'IN_PROGRESS'::text])))"
+      }
+    },
+    {
+      "check": "partial index behaviour matches SQLite",
+      "pass": true,
+      "detail": {
+        "second active on SLOT-JAI-045": "rejected",
+        "second current active for SHP1006": "rejected",
+        "is_current=0 escape still accepted (seed gap A22)": "accepted"
+      }
+    }
+  ]
+}

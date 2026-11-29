@@ -1,0 +1,55 @@
+{
+  "status": "PASS",
+  "provider": "openrouter",
+  "model": "google/gemma-4-31b-it:free",
+  "served_by": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "checked_at_utc": "2026-11-29T10:23:28+00:00",
+  "correlation_id": "live-76186aa6",
+  "conversation_id": "CONV-75ba7d16f5",
+  "assistant_modes": [
+    "LIVE",
+    "LIVE",
+    "LIVE"
+  ],
+  "guards": [],
+  "tools_called": [
+    "get_trip_context",
+    "record_eta",
+    "set_constraints",
+    "get_options",
+    "set_constraints",
+    "select_option"
+  ],
+  "transcript_redacted": [
+    {
+      "role": "DRIVER",
+      "text": "Tyre damaged near Shahpura, around 90 minutes late",
+      "mode": "DRIVER"
+    },
+    {
+      "role": "ASSISTANT",
+      "text": "Is the tyre fixed now, and does \"90 minutes late\" mean your new arrival time?",
+      "mode": "LIVE"
+    },
+    {
+      "role": "DRIVER",
+      "text": "fixed now, 90 min is total. anything after 7",
+      "mode": "DRIVER"
+    },
+    {
+      "role": "ASSISTANT",
+      "text": "Three docks open at 19:00\u201319:45: D1, D2, D3. Which one would you like?",
+      "mode": "LIVE"
+    },
+    {
+      "role": "DRIVER",
+      "text": "the second one works, but I must leave by 9",
+      "mode": "DRIVER"
+    },
+    {
+      "role": "ASSISTANT",
+      "text": "Confirmed: D2, 19:00\u201319:45 today. Your earlier booking APT1006 is released. New appointment: APT-RT-3a91119160.",
+      "mode": "LIVE"
+    }
+  ]
+}

@@ -1,0 +1,448 @@
+"""HTTP entry point. Thin: authenticate, validate input shape, call the booking service, map errors."""
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from fastapi import FastAPI, Header, Request
+from fastapi.responses import JSONResponse
+from psycopg_pool import ConnectionPool
+from pydantic import BaseModel, Field
+
+from app import booking, scheduler
+from app.auth import verify
+from app.booking import Ctx, DomainError
+from app.feasibility import Constraints
+from app.settings import settings
+
+app = FastAPI(title="SetuHaul driver exception desk", version="0.2.0-m2")
+pool = ConnectionPool(settings.database_url, min_size=2, max_size=20, open=False, kwargs={"application_name": "setuhaul-api"})
+
+
+@app.on_event("startup")
+def _open() -> None:
+    pool.open(wait=True)
+
+
+@app.on_event("shutdown")
+def _close() -> None:
+    pool.close()
+
+
+@app.exception_handler(DomainError)
+def _domain(request: Request, exc: DomainError):
+    return JSONResponse(status_code=exc.http, content={"code": exc.code, "message": exc.message, "detail": exc.detail},
+                        headers={"X-Request-Id": request.state.cid})
+
+
+@app.middleware("http")
+async def _correlation(request: Request, call_next):
+    request.state.cid = request.headers.get("X-Request-Id") or uuid.uuid4().hex
+    resp = await call_next(request)
+    resp.headers["X-Request-Id"] = request.state.cid
+    return resp
+
+
+def ctx(request: Request, authorization: str | None) -> Ctx:
+    with pool.connection() as conn:
+        return Ctx(verify(conn, authorization), request.state.cid)
+
+
+def reply(result: dict) -> JSONResponse:
+    return JSONResponse(status_code=result["http"], content=result["body"])
+
+
+class OptionsIn(BaseModel):
+    earliest_start: datetime | None = None
+    latest_finish: datetime | None = None
+    latest_meaning: str = Field("UNKNOWN", pattern="^(GATE_OUT|UNLOAD_END|UNLOAD_START|UNKNOWN)$")
+    limit: int = Field(3, ge=1, le=6)
+
+
+class SelectIn(BaseModel):
+    commit: bool = True
+
+
+class EtaIn(BaseModel):
+    eta_start: datetime
+    eta_end: datetime | None = None
+    precision: str = Field("POINT", pattern="^(POINT|RANGE)$")
+    confidence: str = Field("MEDIUM", pattern="^(LOW|MEDIUM|HIGH)$")
+    note: str = Field("", max_length=280)
+
+
+class RespondIn(BaseModel):
+    decision: str = Field(pattern="^(APPROVE|REJECT)$")
+    note: str = Field("", max_length=280)
+
+
+class OutageIn(BaseModel):
+    dock_id: str = Field(max_length=40)
+    start: datetime
+    end: datetime
+    reason: str = Field(max_length=200)
+
+
+class ClockIn(BaseModel):
+    minutes: int = Field(ge=1, le=1440)
+
+
+@app.get("/api/health")
+def health():
+    with pool.connection() as conn:
+        now = booking.clock_now(conn)
+    return {"ok": True, "scenario_now": now.isoformat(), "env": settings.env}
+
+
+@app.get("/api/me")
+def me(request: Request, authorization: str | None = Header(None)):
+    p = ctx(request, authorization).principal
+    return {k: p[k] for k in ("principal_id", "role", "driver_id", "facility_id")}
+
+
+@app.get("/api/driver/trips")
+def trips(request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    with pool.connection() as conn:
+        return {"trips": booking.list_trips(conn, c)}
+
+
+@app.get("/api/driver/trips/{sid}/status")
+def trip_status(sid: str, request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    with pool.connection() as conn:
+        return booking.status(conn, c, sid)
+
+
+@app.post("/api/driver/trips/{sid}/eta")
+def trip_eta(sid: str, body: EtaIn, request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    with pool.connection() as conn:
+        return booking.record_eta(conn, c, sid, body.eta_start, body.eta_end, body.confidence, body.precision, body.note)
+
+
+@app.post("/api/driver/trips/{sid}/options")
+def trip_options(sid: str, body: OptionsIn, request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    cons = Constraints(body.earliest_start, body.latest_finish, body.latest_meaning)
+    with pool.connection() as conn:
+        return booking.get_options(conn, c, sid, cons, body.limit)
+
+
+@app.post("/api/driver/quotes/{quote_id}/select")
+def select(quote_id: str, body: SelectIn, request: Request, authorization: str | None = Header(None),
+           idempotency_key: str | None = Header(None), x_race_run: str | None = Header(None),
+           x_race_client: str | None = Header(None), x_race_n: int | None = Header(None)):
+    c = ctx(request, authorization)
+    race = (x_race_run, x_race_client, x_race_n) if x_race_run and x_race_client and x_race_n else None
+    return reply(booking.select_option(pool, c, quote_id, idempotency_key, body.commit, race))
+
+
+@app.post("/api/driver/holds/{hold_id}/confirm")
+def confirm(hold_id: str, request: Request, authorization: str | None = Header(None), idempotency_key: str | None = Header(None)):
+    return reply(booking.confirm_hold(pool, ctx(request, authorization), hold_id, idempotency_key))
+
+
+@app.post("/api/warehouse/holds/{hold_id}/respond")
+def respond(hold_id: str, body: RespondIn, request: Request, authorization: str | None = Header(None),
+            idempotency_key: str | None = Header(None)):
+    return reply(booking.warehouse_respond(pool, ctx(request, authorization), hold_id, body.decision, idempotency_key, body.note))
+
+
+@app.post("/api/coordinator/outages")
+def outage(body: OutageIn, request: Request, authorization: str | None = Header(None), idempotency_key: str | None = Header(None)):
+    return reply(booking.add_outage(pool, ctx(request, authorization), body.dock_id, body.start, body.end, body.reason, idempotency_key))
+
+
+@app.get("/api/coordinator/facilities/{fid}/plan")
+def plan(fid: str, request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    booking.facility_scope(c, fid, ("COORDINATOR", "DEMO_ADMIN"))
+    with pool.connection() as conn:
+        return scheduler.compare(conn, fid)
+
+
+@app.post("/api/demo/clock/advance")
+def clock_advance(body: ClockIn, request: Request, authorization: str | None = Header(None)):
+    out = booking.advance_clock(pool, ctx(request, authorization), body.minutes)
+    from app import worker as _w
+    out["worker"] = _w.tick(pool)
+    return out
+
+
+# ====================================================================== Milestone 3
+import os  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+from fastapi.responses import FileResponse  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+from psycopg.types.json import Jsonb  # noqa: E402
+
+from app import cases, conversation, worker  # noqa: E402
+from app.booking import clock_now, one, rows  # noqa: E402
+from app.feasibility import hm  # noqa: E402
+
+
+@app.on_event("startup")
+def _worker() -> None:
+    if os.environ.get("SETUHAUL_WORKER", "1") == "1":
+        worker.start_background(pool)
+
+
+class TokenIn(BaseModel):
+    principal_id: str = Field(max_length=60)
+
+
+@app.get("/api/config")
+def public_config():
+    """Browser-safe configuration only (the publishable key is designed to be public)."""
+    return {"auth_mode": "supabase" if settings.supabase_url else "dev", "supabase_url": settings.supabase_url,
+            "supabase_publishable_key": settings.supabase_publishable_key, "dev_signin": settings.allow_dev_auth,
+            "env": settings.env}
+
+
+@app.get("/api/dev/identities")
+def dev_identities():
+    if settings.env == "prod" or not settings.allow_dev_auth:
+        raise DomainError("NOT_FOUND", 404, "Not available")
+    with pool.connection() as conn:
+        return {"identities": rows(conn, """SELECT principal_id, role, driver_id, facility_id, label, provenance FROM ops.principals
+                                            WHERE provenance = 'DEV_IDENTITY' AND (role <> 'DRIVER' OR driver_id IN
+                                            ('DRV006','DRV015','DRV004','DRV001','DRV008','DRV013','DRV014','DRV012'))
+                                            ORDER BY role, principal_id""")}
+
+
+@app.post("/api/dev/token")
+def dev_token(body: TokenIn):
+    """Local/demo sign-in only. Hosted mode verifies Supabase-issued tokens."""
+    if settings.env == "prod" or not settings.allow_dev_auth:
+        raise DomainError("NOT_FOUND", 404, "Not available")
+    from app.auth import mint_dev_token
+    with pool.connection() as conn:
+        if not one(conn, "SELECT 1 AS x FROM ops.principals WHERE principal_id = %s", body.principal_id):
+            raise DomainError("FORBIDDEN", 403, "Unknown demo identity")
+    return {"token": mint_dev_token(body.principal_id, 8 * 3600), "issuer": "setuhaul-local-dev"}
+
+
+class StartIn(BaseModel):
+    shipment_id: str | None = Field(None, max_length=40)
+
+
+class MsgIn(BaseModel):
+    text: str = Field(min_length=1, max_length=conversation.MAX_INPUT_CHARS)
+
+
+class ActionIn(BaseModel):
+    action: str = Field(pattern="^(show_options|choose|ask_coordinator)$")
+    option_number: int | None = Field(None, ge=1, le=6)
+
+
+@app.post("/api/chat/conversations")
+def chat_start(body: StartIn, request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    with pool.connection() as conn:
+        return conversation.start(conn, c, body.shipment_id)
+
+
+@app.get("/api/chat/conversations/{cid}")
+def chat_view(cid: str, request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    with pool.connection() as conn:
+        return conversation.view(conn, c, cid)
+
+
+@app.post("/api/chat/conversations/{cid}/messages")
+def chat_message(cid: str, body: MsgIn, request: Request, authorization: str | None = Header(None),
+                 idempotency_key: str | None = Header(None)):
+    out = conversation.handle_message(pool, ctx(request, authorization), cid, body.text, idempotency_key)
+    worker.tick(pool)
+    with pool.connection() as conn:
+        return {**out, **{k: v for k, v in conversation.view(conn, ctx(request, authorization), cid).items() if k == "turns"}}
+
+
+@app.post("/api/chat/conversations/{cid}/actions")
+def chat_action(cid: str, body: ActionIn, request: Request, authorization: str | None = Header(None),
+                idempotency_key: str | None = Header(None)):
+    c = ctx(request, authorization)
+    conversation.structured_action(pool, c, cid, body.action, body.option_number, idempotency_key)
+    worker.tick(pool)
+    with pool.connection() as conn:
+        return conversation.view(conn, c, cid)
+
+
+@app.get("/api/coordinator/facilities/{fid}/board")
+def board(fid: str, request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    booking.facility_scope(c, fid, ("COORDINATOR", "DEMO_ADMIN"))
+    worker.tick(pool)                                    # on wake: process overdue jobs first
+    with pool.connection() as conn:
+        now = clock_now(conn)
+        open_cases = rows(conn, """SELECT c.*, s.priority_code FROM ops.cases c JOIN ops.shipments s USING (shipment_id)
+                                   WHERE c.facility_id = %s AND c.status <> 'RESOLVED' ORDER BY c.due_at""", fid)
+        at_risk = rows(conn, """SELECT a.appointment_id, a.shipment_id, d.dock_code, a.at_risk_reason, a.quarantine_reason, s.priority_code,
+                                to_char(lower(a.service) AT TIME ZONE 'Asia/Kolkata','HH24:MI') AS start_local
+                                FROM ops.appointments a JOIN ops.docks d USING (dock_id) JOIN ops.shipments s USING (shipment_id)
+                                WHERE a.facility_id = %s AND a.is_current AND a.status IN ('CONFIRMED','PENDING_CONFIRMATION','IN_PROGRESS')
+                                AND (a.at_risk_reason IS NOT NULL OR a.quarantine_reason IS NOT NULL) AND upper(a.service) > %s
+                                AND NOT EXISTS (SELECT 1 FROM ops.cases k WHERE k.shipment_id = a.shipment_id AND k.status <> 'RESOLVED')
+                                ORDER BY lower(a.service)""", fid, now)
+        awaiting = rows(conn, """SELECT h.hold_id, h.shipment_id, d.dock_code, h.expires_at,
+                                 to_char(lower(h.service) AT TIME ZONE 'Asia/Kolkata','HH24:MI') AS start_local FROM ops.holds h
+                                 JOIN ops.docks d USING (dock_id) WHERE h.facility_id = %s AND h.state = 'AWAITING_WAREHOUSE' AND h.expires_at > %s""", fid, now)
+        docks = rows(conn, "SELECT dock_id, dock_code, dock_type, max_vehicle_weight_kg FROM ops.docks WHERE facility_id = %s ORDER BY dock_code", fid)
+        claims = rows(conn, """SELECT c.dock_id, c.kind, c.state, c.shipment_id, c.appointment_id, c.hold_id, s.priority_code,
+                               a.status AS appt_status, a.at_risk_reason, h.state AS hold_state, lower(c.during) AS s, upper(c.during) AS e
+                               FROM ops.claims c LEFT JOIN ops.shipments s USING (shipment_id)
+                               LEFT JOIN ops.appointments a ON a.appointment_id = c.appointment_id LEFT JOIN ops.holds h ON h.hold_id = c.hold_id
+                               WHERE c.facility_id = %s AND c.state IN ('ACTIVE','QUARANTINED')""", fid)
+        outs = rows(conn, """SELECT o.dock_id, o.outage_id, o.kind, o.reason, lower(o.during) AS s, upper(o.during) AS e FROM ops.outages o
+                             JOIN ops.docks d USING (dock_id) WHERE d.facility_id = %s""", fid)
+        inprog = rows(conn, """SELECT k.actual_dock_id AS dock_id, k.shipment_id, k.dock_in_ts AS s FROM ops.checkins k
+                               WHERE k.facility_id = %s AND k.dock_in_ts IS NOT NULL AND k.unload_end_ts IS NULL""", fid)
+        last = rows(conn, "SELECT result, to_char(window_start AT TIME ZONE 'Asia/Kolkata','HH24:MI') w FROM ops.batch_runs WHERE facility_id = %s ORDER BY batch_id DESC LIMIT 1", fid)
+        proposals = []
+        if last:
+            for j in last[0]["result"]["priority_ageing"]["jobs"]:
+                if j.get("outcome") == "PROPOSED":
+                    proposals.append({"shipment_id": j["shipment_id"], "dock": j["dock"], "local": j["local"], "reason_codes": j["reason_codes"]})
+        ser = lambda x: {**x, **{k: hm(x[k]) for k in ("s", "e") if k in x and x[k]}}  # noqa: E731
+        return {"facility_id": fid, "now_local": hm(now), "now": now.isoformat(),
+                "needs_decision": [{"kind": "CASE", "case_id": k["case_id"], "shipment_id": k["shipment_id"], "priority": k["priority_code"],
+                                    "trigger": k["trigger"], "status": k["status"], "owner": k["owner_principal"], "due_local": hm(k["due_at"]),
+                                    "overdue": k["due_at"] < now, "notification": k["notification_status"], "reason": k["reason"]} for k in open_cases]
+                + [{"kind": "AWAITING_WAREHOUSE", "hold_id": h["hold_id"], "shipment_id": h["shipment_id"], "dock": h["dock_code"],
+                    "start_local": h["start_local"], "expires_local": hm(h["expires_at"])} for h in awaiting]
+                + [{"kind": "AT_RISK", **a} for a in at_risk],
+                "docks": docks, "claims": [ser(x) for x in claims], "outages": [ser(x) for x in outs],
+                "in_progress": [ser(x) for x in inprog], "proposals": proposals,
+                "proposals_window": last[0]["w"] if last else None, "ops": worker.ops_status(conn)}
+
+
+@app.get("/api/coordinator/cases/{case_id}")
+def case_detail(case_id: str, request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    with pool.connection() as conn:
+        d = cases.case_detail(conn, c, case_id)
+        if d["case"]["conversation_id"]:
+            d["conversation"] = conversation.view(conn, c, d["case"]["conversation_id"])["turns"]
+        return d
+
+
+class TextIn(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+
+
+@app.post("/api/coordinator/cases/{case_id}/take-over")
+def case_take(case_id: str, request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    with pool.connection() as conn:
+        out = cases.take_over(conn, c, case_id)
+    worker.tick(pool)
+    return out
+
+
+@app.post("/api/coordinator/cases/{case_id}/message")
+def case_msg(case_id: str, body: TextIn, request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    with pool.connection() as conn:
+        out = cases.message_driver(conn, c, case_id, body.text)
+    worker.tick(pool)
+    return out
+
+
+@app.post("/api/coordinator/cases/{case_id}/resolve")
+def case_resolve(case_id: str, body: TextIn, request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    with pool.connection() as conn:
+        out = cases.resolve(conn, c, case_id, body.text)
+    worker.tick(pool)
+    return out
+
+
+@app.get("/api/coordinator/ops-status")
+def ops_status(request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    if c.principal["role"] not in ("COORDINATOR", "DEMO_ADMIN"):
+        raise DomainError("FORBIDDEN", 403, "Coordinator only")
+    worker.tick(pool)
+    with pool.connection() as conn:
+        return worker.ops_status(conn)
+
+
+@app.get("/api/warehouse/inbox")
+def wh_inbox(request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    if c.principal["role"] != "WAREHOUSE":
+        raise DomainError("FORBIDDEN", 403, "Warehouse sandbox only")
+    fid = c.principal["facility_id"]
+    worker.tick(pool)
+    with pool.connection() as conn:
+        now = clock_now(conn)
+        items = rows(conn, """SELECT h.hold_id, h.shipment_id, d.dock_code, h.state, h.expires_at, h.decided_by,
+                              to_char(lower(h.service) AT TIME ZONE 'Asia/Kolkata','HH24:MI') || '–' ||
+                              to_char(upper(h.service) AT TIME ZONE 'Asia/Kolkata','HH24:MI') AS local,
+                              o.state AS delivery_state, o.outbox_id
+                              FROM ops.holds h JOIN ops.docks d USING (dock_id)
+                              LEFT JOIN ops.outbox o ON o.dedupe_key = 'REQUEST:' || h.hold_id
+                              WHERE h.facility_id = %s AND h.state IN ('AWAITING_WAREHOUSE','CONFIRMED','REJECTED','EXPIRED')
+                                AND o.outbox_id IS NOT NULL ORDER BY h.created_scenario DESC LIMIT 20""", fid)
+        for i in items:
+            i["effective_state"] = "EXPIRED" if i["state"] == "AWAITING_WAREHOUSE" and i["expires_at"] <= now else i["state"]
+            i["respond_by_local"] = hm(i.pop("expires_at"))
+        return {"facility_id": fid, "now_local": hm(now), "label": "SIMULATED warehouse inbox (sandbox; no real e-mail is sent)", "items": items}
+
+
+@app.post("/api/warehouse/requests/{hold_id}/simulate-delivery-failure")
+def wh_fail(hold_id: str, request: Request, authorization: str | None = Header(None)):
+    """Sandbox control: the request e-mail bounced. A failed delivery is never treated as notification."""
+    c = ctx(request, authorization)
+    with pool.connection() as conn:
+        with conn.transaction():
+            h = one(conn, "SELECT * FROM ops.holds WHERE hold_id = %s", hold_id)
+            if not h:
+                raise DomainError("UNKNOWN_HOLD", 404, "No such request")
+            booking.facility_scope(c, h["facility_id"], ("WAREHOUSE", "DEMO_ADMIN"))
+            now = clock_now(conn)
+            conn.execute("UPDATE ops.outbox SET state = 'FAILED', last_error = 'SIMULATED bounce' WHERE dedupe_key = %s", (f"REQUEST:{hold_id}",))
+            conv = one(conn, "SELECT conversation_id FROM ops.conversations WHERE shipment_id = %s ORDER BY updated_at DESC LIMIT 1", h["shipment_id"])
+            case = cases.open_case(conn, c, h["shipment_id"], conv and conv["conversation_id"], "WAREHOUSE_UNREACHABLE",
+                                   "warehouse request e-mail failed (simulated)", {"hold_id": hold_id})
+            booking.outbox(conn, now, "OPERATIONS_MESSAGE", h["facility_id"], h["shipment_id"], "DRIVER",
+                           {"text": f"We couldn't reach the warehouse about your requested window. A coordinator is following up (case {case['case_id']}). Your current booking is unchanged."},
+                           f"BOUNCE:{hold_id}")
+            booking.audit(conn, c, now, "simulate_delivery_failure", "hold", hold_id, "FAILED", {"case_id": case["case_id"]})
+    worker.tick(pool)
+    return {"failed": True, "case_id": case["case_id"]}
+
+
+class ResetIn(BaseModel):
+    fixture: str = Field("morning", pattern="^(morning|msg001|batch0955|evening)$")
+
+
+@app.post("/api/demo/reset")
+def demo_reset(body: ResetIn, request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    if c.principal["role"] != "DEMO_ADMIN" or os.environ.get("SETUHAUL_ENABLE_DEMO_RESET") != "1":
+        raise DomainError("FORBIDDEN", 403, "Demo reset is disabled")
+    from app import fixture
+    clock = fixture.build(body.fixture)
+    return {"fixture": body.fixture, "clock_local": hm(clock)}
+
+
+@app.post("/api/demo/tick")
+def demo_tick(request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    if c.principal["role"] not in ("DEMO_ADMIN", "COORDINATOR"):
+        raise DomainError("FORBIDDEN", 403, "Not allowed")
+    return worker.tick(pool)
+
+
+_WEB = Path(__file__).resolve().parent.parent / "web" / "dist"
+if _WEB.exists():
+    app.mount("/assets", StaticFiles(directory=_WEB / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str):
+        if path.startswith("api/"):
+            raise DomainError("NOT_FOUND", 404, "Not found")
+        return FileResponse(_WEB / "index.html", headers={"Cache-Control": "no-cache"})

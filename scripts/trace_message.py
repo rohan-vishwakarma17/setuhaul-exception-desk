@@ -1,0 +1,332 @@
+"""Trace one driver message to the rows that decide the answer, as of an injected clock.
+
+For the message's own timestamp (or --as-of), the trace separates:
+  * rows KNOWABLE at that time (recorded at or before the clock)
+  * rows recorded LATER (excluded; listed so the reader sees what hindsight would add)
+  * DERIVED state where the snapshot overwrote a row after the clock
+    (e.g. APT1018 is NO_SHOW in the snapshot, written 12:35; at 09:34 it was an
+    active booking - the trace reconstructs it and says so)
+
+It ends with an audit-grade slot pre-check for the resolved shipment. This is a
+read-only SQL/Python check used to validate the Milestone 2 feasibility
+function later; it is NOT the booking path.
+
+Usage:
+  python scripts/trace_message.py MSG001 [--as-of 2026-08-04T09:34:00+05:30]
+         [--gate-to-dock-min 15] [--earliest 12:00] [--out evidence/audit]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sqlite3
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ACTIVE = ("PENDING_CONFIRMATION", "CONFIRMED", "IN_PROGRESS")
+PRIORITY_RANK = {"CRITICAL": 4, "HIGH": 3, "NORMAL": 2, "LOW": 1}
+
+
+def ts(s: str | None) -> datetime | None:
+    return datetime.fromisoformat(s) if s else None
+
+
+def hm(d: datetime | None) -> str:
+    return d.strftime("%H:%M") if d else "-"
+
+
+class Trace:
+    def __init__(self, con: sqlite3.Connection, clock: datetime):
+        self.con, self.clock = con, clock
+        self.lines: list[str] = []
+        self.data: dict = {"as_of": clock.isoformat(), "knowable": {}, "later": {}, "derived": []}
+
+    def q(self, sql: str, *args) -> list[dict]:
+        cur = self.con.execute(sql, args)
+        cols = [c[0] for c in cur.description]
+        return [dict(zip(cols, r)) for r in cur.fetchall()]
+
+    def out(self, s: str = "") -> None:
+        self.lines.append(s)
+
+    def split(self, label: str, rows: list[dict], ts_col: str) -> list[dict]:
+        known = [r for r in rows if ts(r[ts_col]) <= self.clock]
+        later = [r for r in rows if ts(r[ts_col]) > self.clock]
+        self.data["knowable"][label] = known
+        if later:
+            self.data["later"][label] = later
+        return known
+
+
+def appointment_state_at(row: dict, clock: datetime) -> tuple[str, int, str | None]:
+    """Reconstruct status/is_current at `clock` from the snapshot row. Returns (status, is_current, note)."""
+    if ts(row["booked_at"]) > clock:
+        return "NOT_YET_BOOKED", 0, f"booked {row['booked_at']} (after clock)"
+    if ts(row["updated_at"]) <= clock:
+        return row["appointment_status"], row["is_current"], None
+    # Row was overwritten after the clock. Roll back terminal transitions we can date.
+    if row["appointment_status"] == "CANCELLED" and row["cancelled_at"] and ts(row["cancelled_at"]) > clock:
+        prior = "CONFIRMED" if row["confirmed_at"] and ts(row["confirmed_at"]) <= clock else "PENDING_CONFIRMATION"
+        return prior, 1, f"snapshot CANCELLED at {row['cancelled_at']}; derived {prior} at clock"
+    if row["appointment_status"] == "NO_SHOW":
+        prior = "CONFIRMED" if row["confirmed_at"] and ts(row["confirmed_at"]) <= clock else "PENDING_CONFIRMATION"
+        return prior, 1, f"snapshot NO_SHOW written {row['updated_at']}; derived {prior}, is_current=1 at clock"
+    return row["appointment_status"], row["is_current"], f"row updated {row['updated_at']} after clock; status taken as-is (unverifiable)"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("message_id")
+    ap.add_argument("--db", type=Path, default=ROOT / "data" / "build" / "setuhaul_rebuilt.db")
+    ap.add_argument("--as-of", help="injected clock; default = message timestamp")
+    ap.add_argument("--gate-to-dock-min", type=int, default=15, help="assumed gate-in to dock-ready allowance (demo assumption)")
+    ap.add_argument("--earliest", help="driver's earliest acceptable start HH:MM (from conversation)")
+    ap.add_argument("--out", type=Path, default=ROOT / "evidence" / "audit")
+    args = ap.parse_args()
+
+    con = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
+    t = Trace(con, ts(args.as_of) if args.as_of else datetime.min)
+    msg = t.q("SELECT * FROM chat_messages WHERE chat_message_id = ?", args.message_id)
+    if not msg:
+        print("no such message", file=sys.stderr)
+        return 2
+    msg = msg[0]
+    if not args.as_of:
+        t.clock = ts(msg["message_ts"])
+        t.data["as_of"] = msg["message_ts"]
+    clock = t.clock
+    t.data["message"] = msg
+
+    t.out(f"# Message-to-rows trace: {msg['chat_message_id']} (clock {clock.isoformat()})")
+    t.out()
+    t.out(f"> \"{msg['message_text']}\" — {msg['sender_type']} `{msg['sender_reference']}` via `{msg['external_message_id']}` "
+          f"at {hm(ts(msg['message_ts']))}, thread `{msg['thread_id']}`")
+    t.out()
+    t.out("Generated by `python scripts/trace_message.py`. Rows recorded after the clock are excluded from the decision "
+          "and listed separately. **Identity note:** in the seed, the driver is taken from `sender_reference`; in the "
+          "product it comes from the authenticated session, never from message text.")
+    t.out()
+
+    # 1. Identity and thread
+    thread = t.q("SELECT * FROM chat_threads WHERE thread_id = ?", msg["thread_id"])[0]
+    driver = t.q("SELECT driver_id, carrier_id, driver_status FROM drivers WHERE driver_id = ?", thread["driver_id"])[0]
+    t.data["thread"], t.data["driver"] = thread, driver
+    t.out("## 1. Who is asking, about what")
+    t.out(f"- `chat_messages.{msg['chat_message_id']}` → `chat_threads.{thread['thread_id']}` "
+          f"(status {thread['thread_status']}, intent {thread['thread_intent']}, shipment `{thread['shipment_id']}`)")
+    t.out(f"- `drivers.{driver['driver_id']}`: carrier {driver['carrier_id']}, {driver['driver_status']} (name/phone/licence not needed → not read)")
+    if msg["sender_reference"] != thread["driver_id"]:
+        t.out(f"- **MISMATCH**: sender_reference {msg['sender_reference']} ≠ thread driver {thread['driver_id']}")
+
+    # 2. Candidate trips for this driver
+    cands = t.q("""SELECT s.shipment_id, s.order_reference, s.current_status, s.vehicle_id, s.destination_facility_id,
+                          s.original_eta_ts, s.updated_at, fc.gate_in_ts
+                   FROM shipments s LEFT JOIN facility_checkins fc USING (shipment_id)
+                   WHERE s.driver_id = ? ORDER BY s.original_eta_ts""", driver["driver_id"])
+    t.data["candidates"] = cands
+    t.out()
+    t.out("## 2. Candidate trips (server-side, from the driver's own assignments)")
+    t.out("| shipment | order | status | vehicle | facility | planned ETA | gate-in | eligible? |")
+    t.out("|---|---|---|---|---|---|---|---|")
+    eligible = []
+    for c in cands:
+        gate = ts(c["gate_in_ts"])
+        reason = "yes"
+        if c["current_status"] in ("CANCELLED", "COMPLETED"):
+            reason = f"no — {c['current_status'].lower()} (status-only answer allowed)"
+        elif gate and gate <= clock:
+            reason = "yes — already gated in (delay cannot mean arrival)"
+            eligible.append(c)
+        else:
+            eligible.append(c)
+        t.out(f"| {c['shipment_id']} | {c['order_reference']} | {c['current_status']} | {c['vehicle_id']} | "
+              f"{c['destination_facility_id']} | {hm(ts(c['original_eta_ts']))} | {hm(gate) if gate and gate <= clock else '-'} | {reason} |")
+
+    sid = thread["shipment_id"]
+    if not sid:
+        t.out()
+        t.out(f"**Unresolved:** thread carries no shipment and the driver has {len(eligible)} eligible trips. "
+              "The service must ask the driver to pick one of *their own* trips (shown by order reference and destination) "
+              "before any options are computed. No capacity is read or claimed.")
+        if any(ts(c["gate_in_ts"]) and ts(c["gate_in_ts"]) <= clock for c in eligible):
+            t.out("Backend context the agent may use in the question: one candidate is already in the yard, so a future "
+                  "'late by N minutes' most plausibly refers to the other trip — but this is a hint, not a resolution.")
+        t.data["resolved_shipment"] = None
+        return finish(t, args)
+    if len(eligible) > 1:
+        t.out()
+        t.out(f"Thread is bound to `{sid}`, so the trip is resolved without asking, although the driver has "
+              f"{len(eligible)} eligible trips (see audit A11 for the overlapping VEH015 assignment).")
+    t.data["resolved_shipment"] = sid
+
+    # 3. Shipment facts
+    s = t.q("SELECT * FROM shipments WHERE shipment_id = ?", sid)[0]
+    t.out()
+    t.out(f"## 3. Shipment `{sid}` facts the backend already holds (do not ask the driver)")
+    t.out(f"- facility `{s['destination_facility_id']}`, required dock {s['required_dock_type']}, reefer={s['temperature_control_required']}, "
+          f"load {s['load_weight_kg']:,} kg, unload {s['expected_unload_min']} min, priority {s['priority_code']}")
+    t.out(f"- shipment row last written {s['updated_at']}" + (" (**after clock** — status/latest_eta may include later information)"
+                                                               if ts(s["updated_at"]) > clock else ""))
+
+    # 4. ETA evidence
+    etas = t.q("SELECT * FROM eta_updates WHERE shipment_id = ? ORDER BY created_at", sid)
+    known = t.split("eta_updates", etas, "created_at")
+    t.out()
+    t.out("## 4. ETA evidence (source, recorded time, confidence)")
+    t.out(f"- original plan: {hm(ts(s['original_eta_ts']))} (shipments.original_eta_ts)")
+    for e in etas:
+        flag = "" if ts(e["created_at"]) <= clock else " — **recorded after clock, excluded**"
+        t.out(f"- `{e['eta_update_id']}` {e['source_type']} {hm(ts(e['declared_eta_ts']))} conf {e['confidence_code']} "
+              f"recorded {hm(ts(e['created_at']))}: \"{e['note']}\"{flag}")
+    if msg["extracted_eta_ts"]:
+        t.out(f"- this message states {hm(ts(msg['extracted_eta_ts']))} (\"{msg['message_text']}\"); "
+              "precision 'around' → we record it as driver-declared, MEDIUM, not HIGH (audit A03)")
+    best = ts(msg["extracted_eta_ts"]) if msg["extracted_eta_ts"] else (ts(known[-1]["declared_eta_ts"]) if known else ts(s["original_eta_ts"]))
+    t.data["eta_used"] = best.isoformat() if best else None
+
+    # 5. Current appointment and every booking on the facility, reconstructed at the clock
+    appts = t.q("""SELECT a.*, sl.dock_id, d.dock_code, d.dock_type, sl.slot_start_ts, sl.slot_end_ts, sh.expected_unload_min, sh.priority_code
+                   FROM appointments a JOIN appointment_slots sl USING (slot_id) JOIN docks d ON d.dock_id = sl.dock_id
+                   JOIN shipments sh ON sh.shipment_id = a.shipment_id WHERE sl.facility_id = ?""", s["destination_facility_id"])
+    state = {}
+    for a in appts:
+        st, cur, note = appointment_state_at(a, clock)
+        state[a["appointment_id"]] = (st, cur)
+        if note:
+            t.data["derived"].append({"appointment_id": a["appointment_id"], "note": note})
+    mine = [a for a in appts if a["shipment_id"] == sid and state[a["appointment_id"]][0] in ACTIVE and state[a["appointment_id"]][1] == 1]
+    t.out()
+    t.out("## 5. Current appointment")
+    for a in mine:
+        miss = best and best >= ts(a["slot_end_ts"])
+        t.out(f"- `appointments.{a['appointment_id']}` {state[a['appointment_id']][0]} → `appointment_slots.{a['slot_id']}` "
+              f"→ `docks.{a['dock_id']}` ({a['dock_code']}) {hm(ts(a['slot_start_ts']))}–{hm(ts(a['slot_end_ts']))}"
+              + (f" — **cannot be met**: ETA {hm(best)} ≥ slot end. Kept until a replacement commits (decision 6)." if miss else ""))
+    if not mine:
+        t.out("- none active at clock")
+
+    # 6. Exceptions and operational messages knowable at the clock
+    excs = t.split("driver_exceptions", t.q("SELECT * FROM driver_exceptions WHERE shipment_id = ?", sid), "reported_at")
+    oms = t.split("operational_messages", t.q("SELECT * FROM operational_messages WHERE shipment_id = ?", sid), "sent_at")
+    t.out()
+    t.out("## 6. Structured exception and warehouse messages")
+    for x in excs:
+        t.out(f"- `driver_exceptions.{x['exception_id']}` {x['exception_type']} {x['exception_status']} sev {x['severity_code']}, "
+              f"declared {hm(ts(x['declared_eta_ts']))}, earliest {hm(ts(x['earliest_acceptable_ts']))}, latest {hm(ts(x['latest_acceptable_ts']))}, "
+              f"dedupe `{x['dedupe_key']}`")
+    for o in oms:
+        t.out(f"- `operational_messages.{o['operational_message_id']}` {o['channel']} {o['delivery_status']}")
+    later = t.data["later"]
+    for label in ("driver_exceptions", "operational_messages"):
+        for r in later.get(label, []):
+            rid = r.get("exception_id") or r.get("operational_message_id")
+            t.out(f"- *(recorded after clock, excluded)* `{label}.{rid}`")
+    dups = t.q("""SELECT m.chat_message_id, m.thread_id, m.message_ts, m.external_message_id FROM chat_messages m
+                  JOIN chat_threads th USING (thread_id) WHERE th.shipment_id = ? AND m.sender_type = 'DRIVER'
+                  AND m.chat_message_id <> ? AND m.message_text = ?""", sid, msg["chat_message_id"], msg["message_text"])
+    for d in dups:
+        when = "before" if ts(d["message_ts"]) <= clock else "after"
+        t.out(f"- identical driver text `{d['chat_message_id']}` in `{d['thread_id']}` via `{d['external_message_id']}` "
+              f"at {d['message_ts'][11:19]} ({when} clock) → semantic duplicate, attach to this case, no new exception")
+
+    # 7. Slot pre-check
+    if s["current_status"] in ("CANCELLED", "COMPLETED"):
+        t.out()
+        t.out("## 7. No options: trip is closed. Minimal status answer only.")
+        return finish(t, args)
+    precheck(t, s, best, appts, state, args)
+    return finish(t, args)
+
+
+def precheck(t: Trace, s: dict, eta: datetime, appts: list[dict], state: dict, args) -> None:
+    clock = t.clock
+    release = eta + timedelta(minutes=args.gate_to_dock_min)
+    earliest = release
+    if args.earliest:
+        hh, mm = map(int, args.earliest.split(":"))
+        earliest = max(release, eta.replace(hour=hh, minute=mm))
+    dur = timedelta(minutes=s["expected_unload_min"])
+    fac = t.q("SELECT * FROM facilities WHERE facility_id = ?", s["destination_facility_id"])[0]
+    rules = {r["rule_type"]: r["rule_value"] for r in t.q(
+        "SELECT rule_type, rule_value FROM facility_rules WHERE facility_id = ? AND active_flag = 1", s["destination_facility_id"])}
+    last_start = rules.get("LAST_NEW_START_TIME")
+    events = [e for e in t.q("SELECT * FROM dock_status_events") if ts(e["created_at"]) <= clock]
+    later_events = [e["dock_event_id"] for e in t.q("SELECT * FROM dock_status_events") if ts(e["created_at"]) > clock]
+    occupancy = []  # (dock_id, start, end, why)
+    for a in appts:
+        st, _ = state[a["appointment_id"]]
+        if st in ACTIVE and a["shipment_id"] != s["shipment_id"]:
+            start = ts(a["slot_start_ts"])
+            occupancy.append((a["dock_id"], start, max(ts(a["slot_end_ts"]), start + timedelta(minutes=a["expected_unload_min"])),
+                              f"{a['appointment_id']}/{a['shipment_id']} {st}"))
+    slots = t.q("""SELECT sl.*, d.dock_code, d.dock_type, d.supports_refrigerated, d.max_vehicle_weight_kg, d.dock_status
+                   FROM appointment_slots sl JOIN docks d ON d.dock_id = sl.dock_id WHERE sl.facility_id = ?
+                   ORDER BY sl.slot_start_ts, d.dock_code""", s["destination_facility_id"])
+    t.out()
+    t.out(f"## 7. Audit pre-check of replacement slots for `{s['shipment_id']}` (not the booking path)")
+    t.out(f"Inputs: ETA {hm(eta)} + gate-to-dock allowance {args.gate_to_dock_min} min (**assumption**) = release {hm(release)}; "
+          f"driver earliest start {args.earliest or '-'} → earliest start {hm(earliest)}; service {s['expected_unload_min']} min as "
+          f"[start, start+{s['expected_unload_min']}); last new start {last_start or 'none'} ({'RULE005' if last_start else 'no rule'}); "
+          f"close {fac['close_time']}. Dock events known at clock: {', '.join(e['dock_event_id'] for e in events) or 'none'}"
+          + (f"; recorded later and excluded: {', '.join(later_events)}" if later_events else "") + ".")
+    t.out()
+    t.out("| slot | dock | start | view status | type | weight | release | interval clash | dock event | verdict |")
+    t.out("|---|---|---|---|---|---|---|---|---|---|")
+    view = {r["slot_id"]: r["availability_status"] for r in t.q("SELECT slot_id, availability_status FROM v_slot_availability")}
+    results = []
+    for sl in slots:
+        start = ts(sl["slot_start_ts"])
+        if start < release.replace(minute=0) or start >= earliest + timedelta(hours=3):
+            continue  # keep the table to the decision window: from the release hour to 3 h after the earliest start
+        end = start + dur
+        need = s["required_dock_type"]
+        type_ok = (need in ("ANY", sl["dock_type"])) and (not s["temperature_control_required"] or sl["supports_refrigerated"])
+        weight_ok = s["load_weight_kg"] <= sl["max_vehicle_weight_kg"]
+        time_ok = start >= earliest
+        clash = [w for d, a0, a1, w in occupancy if d == sl["dock_id"] and a0 < end and start < a1]
+        ev = [e["dock_event_id"] for e in events if e["dock_id"] == sl["dock_id"] and ts(e["event_start_ts"]) < end
+              and (e["event_end_ts"] is None or start < ts(e["event_end_ts"]))]
+        blocked = sl["slot_status"] != "OPEN"
+        ok = type_ok and weight_ok and time_ok and not clash and not ev and not blocked
+        reasons = []
+        if not type_ok: reasons.append("DOCK_TYPE")
+        if not weight_ok: reasons.append("WEIGHT")
+        if not time_ok: reasons.append("BEFORE_EARLIEST")
+        if clash: reasons.append("INTERVAL_OVERLAP")
+        if ev: reasons.append("DOCK_EVENT")
+        if blocked: reasons.append("SLOT_BLOCKED")
+        verdict = "**feasible**" if ok else ", ".join(reasons)
+        results.append({"slot_id": sl["slot_id"], "dock": sl["dock_code"], "start": hm(start), "feasible": ok, "reasons": reasons,
+                        "view_status": view[sl["slot_id"]], "clash": clash, "events": ev})
+        t.out(f"| {sl['slot_id']} | {sl['dock_code']} | {hm(start)} | {view[sl['slot_id']]} | {'ok' if type_ok else sl['dock_type']} | "
+              f"{'ok' if weight_ok else str(sl['max_vehicle_weight_kg'])} | {'ok' if time_ok else 'before ' + hm(earliest)} | "
+              f"{'; '.join(clash) or '-'} | {', '.join(ev) or '-'} | {verdict} |")
+    t.data["precheck"] = results
+    feas = [r for r in results if r["feasible"]]
+    disagree = [r for r in results if r["view_status"] == "AVAILABLE" and (r["clash"] or r["events"])
+                and "DOCK_TYPE" not in r["reasons"] and "WEIGHT" not in r["reasons"]]
+    t.out()
+    t.out(f"Feasible in window: {', '.join(r['slot_id'] + ' ' + r['dock'] + ' ' + r['start'] for r in feas) or 'none'}.")
+    for r in disagree:
+        t.out(f"- `{r['slot_id']}` is **AVAILABLE in v_slot_availability but infeasible**: {', '.join(r['reasons'])} "
+              f"({'; '.join(r['clash'] + r['events'])}).")
+    if t.data["derived"]:
+        t.out()
+        t.out("Derived state (snapshot rows overwritten after the clock):")
+        for d in t.data["derived"]:
+            t.out(f"- `{d['appointment_id']}`: {d['note']}")
+
+
+def finish(t: Trace, args) -> int:
+    args.out.mkdir(parents=True, exist_ok=True)
+    mid = t.data["message"]["chat_message_id"]
+    (args.out / f"trace_{mid}.md").write_text("\n".join(t.lines) + "\n")
+    (args.out / f"trace_{mid}.json").write_text(json.dumps(t.data, indent=2, default=str))
+    print("\n".join(t.lines))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

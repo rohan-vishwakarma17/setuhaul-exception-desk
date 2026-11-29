@@ -1,0 +1,502 @@
+{
+  "seed_batch_0955": {
+    "fcfs": {
+      "policy": "FCFS",
+      "clock": "2026-08-04T04:25:00+00:00",
+      "facility_id": "FAC-JAI-01",
+      "jobs": [
+        {
+          "position": 1,
+          "shipment_id": "SHP1013",
+          "priority": "NORMAL",
+          "effective_priority": 3,
+          "requested": "09:19",
+          "waited_min": 36,
+          "ready": "11:15",
+          "outcome": "PROPOSED",
+          "dock": "D2",
+          "slot_id": "SLOT-JAI-020",
+          "local": "13:00\u201314:00",
+          "start": "2026-08-04T07:30:00+00:00",
+          "delay_min": 105,
+          "committable": false,
+          "needs": [
+            "ETA_CONFIDENCE"
+          ],
+          "reason_codes": [
+            "EARLIEST_FEASIBLE",
+            "NEEDS_ETA_CONFIDENCE"
+          ],
+          "changes_current": true
+        },
+        {
+          "position": 2,
+          "shipment_id": "SHP1012",
+          "priority": "NORMAL",
+          "effective_priority": 2,
+          "requested": "09:29",
+          "waited_min": 26,
+          "ready": "11:25",
+          "outcome": "PROPOSED",
+          "dock": "D1",
+          "slot_id": "SLOT-JAI-006",
+          "local": "13:00\u201313:45",
+          "start": "2026-08-04T07:30:00+00:00",
+          "delay_min": 95,
+          "committable": false,
+          "needs": [
+            "DRIVER_LATEST"
+          ],
+          "reason_codes": [
+            "EARLIEST_FEASIBLE",
+            "NEEDS_DRIVER_LATEST"
+          ],
+          "changes_current": false
+        },
+        {
+          "position": 3,
+          "shipment_id": "SHP1006",
+          "priority": "HIGH",
+          "effective_priority": 3,
+          "requested": "09:34",
+          "waited_min": 21,
+          "ready": "11:35",
+          "outcome": "PROPOSED",
+          "dock": "D3",
+          "slot_id": "SLOT-JAI-034",
+          "local": "13:00\u201313:45",
+          "start": "2026-08-04T07:30:00+00:00",
+          "delay_min": 60,
+          "committable": true,
+          "needs": [],
+          "reason_codes": [
+            "EARLIEST_FEASIBLE"
+          ],
+          "changes_current": true
+        },
+        {
+          "position": 4,
+          "shipment_id": "SHP1014",
+          "priority": "CRITICAL",
+          "effective_priority": 4,
+          "requested": "09:44",
+          "waited_min": 11,
+          "ready": "11:40",
+          "outcome": "PROPOSED",
+          "dock": "D4",
+          "slot_id": "SLOT-JAI-048",
+          "local": "13:00\u201314:15",
+          "start": "2026-08-04T07:30:00+00:00",
+          "delay_min": 80,
+          "committable": false,
+          "needs": [
+            "GROSS_WEIGHT"
+          ],
+          "reason_codes": [
+            "EARLIEST_FEASIBLE",
+            "NEEDS_GROSS_WEIGHT"
+          ],
+          "changes_current": true
+        }
+      ],
+      "released_pending": [
+        "SHP1013",
+        "SHP1014"
+      ],
+      "metrics": {
+        "requests": 4,
+        "served": 4,
+        "unserved": 0,
+        "weighted_delay_min": 1280,
+        "mean_delay_min": 85.0,
+        "changes_to_current": 3,
+        "priority_violations": 0
+      },
+      "priority_violations": []
+    },
+    "priority_ageing": {
+      "policy": "PRIORITY_AGEING",
+      "clock": "2026-08-04T04:25:00+00:00",
+      "facility_id": "FAC-JAI-01",
+      "jobs": [
+        {
+          "position": 1,
+          "shipment_id": "SHP1014",
+          "priority": "CRITICAL",
+          "effective_priority": 4,
+          "requested": "09:44",
+          "waited_min": 11,
+          "ready": "11:40",
+          "outcome": "PROPOSED",
+          "dock": "D2",
+          "slot_id": "SLOT-JAI-020",
+          "local": "13:00\u201314:15",
+          "start": "2026-08-04T07:30:00+00:00",
+          "delay_min": 80,
+          "committable": false,
+          "needs": [
+            "GROSS_WEIGHT"
+          ],
+          "reason_codes": [
+            "EARLIEST_FEASIBLE",
+            "NEEDS_GROSS_WEIGHT"
+          ],
+          "changes_current": true
+        },
+        {
+          "position": 2,
+          "shipment_id": "SHP1013",
+          "priority": "NORMAL",
+          "effective_priority": 3,
+          "requested": "09:19",
+          "waited_min": 36,
+          "ready": "11:15",
+          "outcome": "PROPOSED",
+          "dock": "D4",
+          "slot_id": "SLOT-JAI-048",
+          "local": "13:00\u201314:00",
+          "start": "2026-08-04T07:30:00+00:00",
+          "delay_min": 105,
+          "committable": false,
+          "needs": [
+            "ETA_CONFIDENCE"
+          ],
+          "reason_codes": [
+            "EARLIEST_FEASIBLE",
+            "NEEDS_ETA_CONFIDENCE"
+          ],
+          "changes_current": true
+        },
+        {
+          "position": 3,
+          "shipment_id": "SHP1006",
+          "priority": "HIGH",
+          "effective_priority": 3,
+          "requested": "09:34",
+          "waited_min": 21,
+          "ready": "11:35",
+          "outcome": "PROPOSED",
+          "dock": "D1",
+          "slot_id": "SLOT-JAI-006",
+          "local": "13:00\u201313:45",
+          "start": "2026-08-04T07:30:00+00:00",
+          "delay_min": 60,
+          "committable": true,
+          "needs": [],
+          "reason_codes": [
+            "EARLIEST_FEASIBLE"
+          ],
+          "changes_current": true
+        },
+        {
+          "position": 4,
+          "shipment_id": "SHP1012",
+          "priority": "NORMAL",
+          "effective_priority": 2,
+          "requested": "09:29",
+          "waited_min": 26,
+          "ready": "11:25",
+          "outcome": "PROPOSED",
+          "dock": "D3",
+          "slot_id": "SLOT-JAI-034",
+          "local": "13:00\u201313:45",
+          "start": "2026-08-04T07:30:00+00:00",
+          "delay_min": 95,
+          "committable": false,
+          "needs": [
+            "DRIVER_LATEST"
+          ],
+          "reason_codes": [
+            "EARLIEST_FEASIBLE",
+            "NEEDS_DRIVER_LATEST"
+          ],
+          "changes_current": false
+        }
+      ],
+      "released_pending": [
+        "SHP1013",
+        "SHP1014"
+      ],
+      "metrics": {
+        "requests": 4,
+        "served": 4,
+        "unserved": 0,
+        "weighted_delay_min": 1280,
+        "mean_delay_min": 85.0,
+        "changes_to_current": 3,
+        "priority_violations": 0
+      },
+      "priority_violations": []
+    },
+    "differences": [
+      {
+        "shipment_id": "SHP1013",
+        "fcfs": "D2 13:00\u201314:00",
+        "priority_ageing": "D4 13:00\u201314:00"
+      },
+      {
+        "shipment_id": "SHP1012",
+        "fcfs": "D1 13:00\u201313:45",
+        "priority_ageing": "D3 13:00\u201313:45"
+      },
+      {
+        "shipment_id": "SHP1006",
+        "fcfs": "D3 13:00\u201313:45",
+        "priority_ageing": "D1 13:00\u201313:45"
+      },
+      {
+        "shipment_id": "SHP1014",
+        "fcfs": "D4 13:00\u201314:15",
+        "priority_ageing": "D2 13:00\u201314:15"
+      }
+    ],
+    "note": "Proposals only. No booking is created by planning; drivers still select and the booking service commits."
+  },
+  "what_if_D3_D4_out_13_14": {
+    "fcfs": {
+      "policy": "FCFS",
+      "clock": "2026-08-04T04:25:00+00:00",
+      "facility_id": "FAC-JAI-01",
+      "jobs": [
+        {
+          "position": 1,
+          "shipment_id": "SHP1013",
+          "priority": "NORMAL",
+          "effective_priority": 3,
+          "requested": "09:19",
+          "waited_min": 36,
+          "ready": "11:15",
+          "outcome": "PROPOSED",
+          "dock": "D2",
+          "slot_id": "SLOT-JAI-020",
+          "local": "13:00\u201314:00",
+          "start": "2026-08-04T07:30:00+00:00",
+          "delay_min": 105,
+          "committable": false,
+          "needs": [
+            "ETA_CONFIDENCE"
+          ],
+          "reason_codes": [
+            "EARLIEST_FEASIBLE",
+            "NEEDS_ETA_CONFIDENCE"
+          ],
+          "changes_current": true
+        },
+        {
+          "position": 2,
+          "shipment_id": "SHP1012",
+          "priority": "NORMAL",
+          "effective_priority": 2,
+          "requested": "09:29",
+          "waited_min": 26,
+          "ready": "11:25",
+          "outcome": "PROPOSED",
+          "dock": "D1",
+          "slot_id": "SLOT-JAI-006",
+          "local": "13:00\u201313:45",
+          "start": "2026-08-04T07:30:00+00:00",
+          "delay_min": 95,
+          "committable": false,
+          "needs": [
+            "DRIVER_LATEST"
+          ],
+          "reason_codes": [
+            "EARLIEST_FEASIBLE",
+            "NEEDS_DRIVER_LATEST"
+          ],
+          "changes_current": false
+        },
+        {
+          "position": 3,
+          "shipment_id": "SHP1006",
+          "priority": "HIGH",
+          "effective_priority": 3,
+          "requested": "09:34",
+          "waited_min": 21,
+          "ready": "11:35",
+          "outcome": "PROPOSED",
+          "dock": "D1",
+          "slot_id": "SLOT-JAI-007",
+          "local": "14:00\u201314:45",
+          "start": "2026-08-04T08:30:00+00:00",
+          "delay_min": 120,
+          "committable": true,
+          "needs": [],
+          "reason_codes": [
+            "EARLIEST_FEASIBLE"
+          ],
+          "changes_current": true
+        },
+        {
+          "position": 4,
+          "shipment_id": "SHP1014",
+          "priority": "CRITICAL",
+          "effective_priority": 4,
+          "requested": "09:44",
+          "waited_min": 11,
+          "ready": "11:40",
+          "outcome": "PROPOSED",
+          "dock": "D2",
+          "slot_id": "SLOT-JAI-021",
+          "local": "14:00\u201315:15",
+          "start": "2026-08-04T08:30:00+00:00",
+          "delay_min": 140,
+          "committable": false,
+          "needs": [
+            "GROSS_WEIGHT"
+          ],
+          "reason_codes": [
+            "EARLIEST_FEASIBLE",
+            "NEEDS_GROSS_WEIGHT"
+          ],
+          "changes_current": true
+        }
+      ],
+      "released_pending": [
+        "SHP1013",
+        "SHP1014"
+      ],
+      "metrics": {
+        "requests": 4,
+        "served": 4,
+        "unserved": 0,
+        "weighted_delay_min": 2000,
+        "mean_delay_min": 115.0,
+        "changes_to_current": 3,
+        "priority_violations": 3
+      },
+      "priority_violations": [
+        "SHP1006 (HIGH) after SHP1013 (NORMAL) on a window it could use (D2 13:00)",
+        "SHP1006 (HIGH) after SHP1012 (NORMAL) on a window it could use (D1 13:00)",
+        "SHP1014 (CRITICAL) after SHP1013 (NORMAL) on a window it could use (D2 13:00)"
+      ]
+    },
+    "priority_ageing": {
+      "policy": "PRIORITY_AGEING",
+      "clock": "2026-08-04T04:25:00+00:00",
+      "facility_id": "FAC-JAI-01",
+      "jobs": [
+        {
+          "position": 1,
+          "shipment_id": "SHP1014",
+          "priority": "CRITICAL",
+          "effective_priority": 4,
+          "requested": "09:44",
+          "waited_min": 11,
+          "ready": "11:40",
+          "outcome": "PROPOSED",
+          "dock": "D2",
+          "slot_id": "SLOT-JAI-020",
+          "local": "13:00\u201314:15",
+          "start": "2026-08-04T07:30:00+00:00",
+          "delay_min": 80,
+          "committable": false,
+          "needs": [
+            "GROSS_WEIGHT"
+          ],
+          "reason_codes": [
+            "EARLIEST_FEASIBLE",
+            "NEEDS_GROSS_WEIGHT"
+          ],
+          "changes_current": true
+        },
+        {
+          "position": 2,
+          "shipment_id": "SHP1013",
+          "priority": "NORMAL",
+          "effective_priority": 3,
+          "requested": "09:19",
+          "waited_min": 36,
+          "ready": "11:15",
+          "outcome": "PROPOSED",
+          "dock": "D4",
+          "slot_id": "SLOT-JAI-049",
+          "local": "14:00\u201315:00",
+          "start": "2026-08-04T08:30:00+00:00",
+          "delay_min": 165,
+          "committable": false,
+          "needs": [
+            "ETA_CONFIDENCE"
+          ],
+          "reason_codes": [
+            "EARLIEST_FEASIBLE",
+            "NEEDS_ETA_CONFIDENCE"
+          ],
+          "changes_current": true
+        },
+        {
+          "position": 3,
+          "shipment_id": "SHP1006",
+          "priority": "HIGH",
+          "effective_priority": 3,
+          "requested": "09:34",
+          "waited_min": 21,
+          "ready": "11:35",
+          "outcome": "PROPOSED",
+          "dock": "D1",
+          "slot_id": "SLOT-JAI-007",
+          "local": "14:00\u201314:45",
+          "start": "2026-08-04T08:30:00+00:00",
+          "delay_min": 120,
+          "committable": true,
+          "needs": [],
+          "reason_codes": [
+            "YIELDED_TO_PROTECT_LATER_DEADLINE"
+          ],
+          "changes_current": true
+        },
+        {
+          "position": 4,
+          "shipment_id": "SHP1012",
+          "priority": "NORMAL",
+          "effective_priority": 2,
+          "requested": "09:29",
+          "waited_min": 26,
+          "ready": "11:25",
+          "outcome": "PROPOSED",
+          "dock": "D1",
+          "slot_id": "SLOT-JAI-006",
+          "local": "13:00\u201313:45",
+          "start": "2026-08-04T07:30:00+00:00",
+          "delay_min": 95,
+          "committable": false,
+          "needs": [
+            "DRIVER_LATEST"
+          ],
+          "reason_codes": [
+            "EARLIEST_FEASIBLE",
+            "NEEDS_DRIVER_LATEST"
+          ],
+          "changes_current": false
+        }
+      ],
+      "released_pending": [
+        "SHP1013",
+        "SHP1014"
+      ],
+      "metrics": {
+        "requests": 4,
+        "served": 4,
+        "unserved": 0,
+        "weighted_delay_min": 1640,
+        "mean_delay_min": 115.0,
+        "changes_to_current": 3,
+        "priority_violations": 0
+      },
+      "priority_violations": []
+    },
+    "differences": [
+      {
+        "shipment_id": "SHP1013",
+        "fcfs": "D2 13:00\u201314:00",
+        "priority_ageing": "D4 14:00\u201315:00"
+      },
+      {
+        "shipment_id": "SHP1014",
+        "fcfs": "D2 14:00\u201315:15",
+        "priority_ageing": "D2 13:00\u201314:15"
+      }
+    ],
+    "note": "Proposals only. No booking is created by planning; drivers still select and the booking service commits."
+  }
+}

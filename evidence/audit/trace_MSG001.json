@@ -1,0 +1,444 @@
+{
+  "as_of": "2026-08-04T09:34:00+05:30",
+  "knowable": {
+    "eta_updates": [
+      {
+        "eta_update_id": "ETA005",
+        "shipment_id": "SHP1006",
+        "source_type": "DRIVER_DECLARED",
+        "reported_by_driver_id": "DRV006",
+        "declared_eta_ts": "2026-08-04T10:50:00+05:30",
+        "confidence_code": "MEDIUM",
+        "delay_reason_code": "TRAFFIC",
+        "note": "Traffic after Shahpura.",
+        "created_at": "2026-08-04T08:50:00+05:30"
+      }
+    ],
+    "driver_exceptions": [
+      {
+        "exception_id": "EXC001",
+        "shipment_id": "SHP1006",
+        "driver_id": "DRV006",
+        "thread_id": "THR001",
+        "exception_type": "TRAFFIC",
+        "reported_at": "2026-08-04T09:34:00+05:30",
+        "reported_delay_min": 60,
+        "declared_eta_ts": "2026-08-04T11:20:00+05:30",
+        "earliest_acceptable_ts": "2026-08-04T12:00:00+05:30",
+        "latest_acceptable_ts": null,
+        "severity_code": "HIGH",
+        "exception_status": "NEEDS_INFORMATION",
+        "description": "Traffic delay will cause the original 10:00 slot to be missed.",
+        "dedupe_key": "DRV006-SHP1006-20260804-0934"
+      }
+    ],
+    "operational_messages": []
+  },
+  "later": {
+    "eta_updates": [
+      {
+        "eta_update_id": "ETA006",
+        "shipment_id": "SHP1006",
+        "source_type": "DRIVER_DECLARED",
+        "reported_by_driver_id": "DRV006",
+        "declared_eta_ts": "2026-08-04T11:20:00+05:30",
+        "confidence_code": "HIGH",
+        "delay_reason_code": "TRAFFIC",
+        "note": "Traffic worsened; latest estimate.",
+        "created_at": "2026-08-04T09:35:00+05:30"
+      }
+    ],
+    "driver_exceptions": [
+      {
+        "exception_id": "EXC009",
+        "shipment_id": "SHP1006",
+        "driver_id": "DRV006",
+        "thread_id": "THR009",
+        "exception_type": "TRAFFIC",
+        "reported_at": "2026-08-04T09:35:02+05:30",
+        "reported_delay_min": 60,
+        "declared_eta_ts": "2026-08-04T11:20:00+05:30",
+        "earliest_acceptable_ts": null,
+        "latest_acceptable_ts": null,
+        "severity_code": "LOW",
+        "exception_status": "DUPLICATE",
+        "description": "Duplicate message received through messaging retry.",
+        "dedupe_key": "DRV006-SHP1006-20260804-0934"
+      }
+    ]
+  },
+  "derived": [
+    {
+      "appointment_id": "APT1006",
+      "note": "row updated 2026-08-04T09:40:00+05:30 after clock; status taken as-is (unverifiable)"
+    },
+    {
+      "appointment_id": "APT1012A",
+      "note": "snapshot CANCELLED at 2026-08-04T09:40:00+05:30; derived CONFIRMED at clock"
+    },
+    {
+      "appointment_id": "APT1014A",
+      "note": "booked 2026-08-04T09:52:00+05:30 (after clock)"
+    },
+    {
+      "appointment_id": "APT1015A",
+      "note": "row updated 2026-08-04T16:30:00+05:30 after clock; status taken as-is (unverifiable)"
+    },
+    {
+      "appointment_id": "APT1016A",
+      "note": "snapshot CANCELLED at 2026-08-04T09:50:00+05:30; derived CONFIRMED at clock"
+    },
+    {
+      "appointment_id": "APT1017",
+      "note": "row updated 2026-08-04T10:00:00+05:30 after clock; status taken as-is (unverifiable)"
+    },
+    {
+      "appointment_id": "APT1018",
+      "note": "snapshot NO_SHOW written 2026-08-04T12:35:00+05:30; derived CONFIRMED, is_current=1 at clock"
+    },
+    {
+      "appointment_id": "APT1019",
+      "note": "snapshot CANCELLED at 2026-08-04T10:10:00+05:30; derived CONFIRMED at clock"
+    }
+  ],
+  "message": {
+    "chat_message_id": "MSG001",
+    "thread_id": "THR001",
+    "sender_type": "DRIVER",
+    "sender_reference": "DRV006",
+    "message_text": "Traffic after Shahpura. Reaching around 11:20. Any slot after 12?",
+    "message_ts": "2026-08-04T09:34:00+05:30",
+    "external_message_id": "wa-9001",
+    "is_duplicate": 0,
+    "parsed_intent": "REPORT_DELAY",
+    "extracted_eta_ts": "2026-08-04T11:20:00+05:30",
+    "requires_human_review": 0
+  },
+  "thread": {
+    "thread_id": "THR001",
+    "driver_id": "DRV006",
+    "shipment_id": "SHP1006",
+    "opened_at": "2026-08-04T09:34:00+05:30",
+    "closed_at": null,
+    "thread_status": "OPEN",
+    "thread_intent": "REPORT_DELAY"
+  },
+  "driver": {
+    "driver_id": "DRV006",
+    "carrier_id": "CAR003",
+    "driver_status": "ACTIVE"
+  },
+  "candidates": [
+    {
+      "shipment_id": "SHP1006",
+      "order_reference": "ORD-260804-006",
+      "current_status": "IN_TRANSIT",
+      "vehicle_id": "VEH015",
+      "destination_facility_id": "FAC-JAI-01",
+      "original_eta_ts": "2026-08-04T10:20:00+05:30",
+      "updated_at": "2026-08-04T09:40:00+05:30",
+      "gate_in_ts": null
+    },
+    {
+      "shipment_id": "SHP1021",
+      "order_reference": "ORD-260804-021",
+      "current_status": "ASSIGNED",
+      "vehicle_id": "VEH015",
+      "destination_facility_id": "FAC-GGN-01",
+      "original_eta_ts": "2026-08-04T14:00:00+05:30",
+      "updated_at": "2026-08-04T09:00:00+05:30",
+      "gate_in_ts": null
+    }
+  ],
+  "resolved_shipment": "SHP1006",
+  "eta_used": "2026-08-04T11:20:00+05:30",
+  "precheck": [
+    {
+      "slot_id": "SLOT-JAI-004",
+      "dock": "D1",
+      "start": "11:00",
+      "feasible": false,
+      "reasons": [
+        "BEFORE_EARLIEST"
+      ],
+      "view_status": "OCCUPIED",
+      "clash": [],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-018",
+      "dock": "D2",
+      "start": "11:00",
+      "feasible": false,
+      "reasons": [
+        "BEFORE_EARLIEST",
+        "INTERVAL_OVERLAP"
+      ],
+      "view_status": "OCCUPIED",
+      "clash": [
+        "APT1013A/SHP1013 PENDING_CONFIRMATION"
+      ],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-032",
+      "dock": "D3",
+      "start": "11:00",
+      "feasible": false,
+      "reasons": [
+        "BEFORE_EARLIEST",
+        "DOCK_EVENT",
+        "SLOT_BLOCKED"
+      ],
+      "view_status": "BLOCKED",
+      "clash": [],
+      "events": [
+        "DEVT001"
+      ]
+    },
+    {
+      "slot_id": "SLOT-JAI-046",
+      "dock": "D4",
+      "start": "11:00",
+      "feasible": false,
+      "reasons": [
+        "BEFORE_EARLIEST",
+        "INTERVAL_OVERLAP"
+      ],
+      "view_status": "OCCUPIED",
+      "clash": [
+        "APT1009/SHP1009 CONFIRMED"
+      ],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-060",
+      "dock": "D5",
+      "start": "11:00",
+      "feasible": false,
+      "reasons": [
+        "DOCK_TYPE",
+        "BEFORE_EARLIEST",
+        "INTERVAL_OVERLAP"
+      ],
+      "view_status": "OCCUPIED",
+      "clash": [
+        "APT1010/SHP1010 CONFIRMED"
+      ],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-073",
+      "dock": "D6",
+      "start": "11:00",
+      "feasible": false,
+      "reasons": [
+        "DOCK_TYPE",
+        "BEFORE_EARLIEST",
+        "INTERVAL_OVERLAP"
+      ],
+      "view_status": "OCCUPIED",
+      "clash": [
+        "APT1011/SHP1011 CONFIRMED"
+      ],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-005",
+      "dock": "D1",
+      "start": "12:00",
+      "feasible": false,
+      "reasons": [
+        "INTERVAL_OVERLAP"
+      ],
+      "view_status": "OCCUPIED",
+      "clash": [
+        "APT1017/SHP1017 CONFIRMED"
+      ],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-019",
+      "dock": "D2",
+      "start": "12:00",
+      "feasible": false,
+      "reasons": [
+        "INTERVAL_OVERLAP"
+      ],
+      "view_status": "AVAILABLE",
+      "clash": [
+        "APT1018/SHP1018 CONFIRMED"
+      ],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-033",
+      "dock": "D3",
+      "start": "12:00",
+      "feasible": false,
+      "reasons": [
+        "DOCK_EVENT",
+        "SLOT_BLOCKED"
+      ],
+      "view_status": "BLOCKED",
+      "clash": [],
+      "events": [
+        "DEVT001"
+      ]
+    },
+    {
+      "slot_id": "SLOT-JAI-047",
+      "dock": "D4",
+      "start": "12:00",
+      "feasible": false,
+      "reasons": [
+        "INTERVAL_OVERLAP"
+      ],
+      "view_status": "AVAILABLE",
+      "clash": [
+        "APT1009/SHP1009 CONFIRMED"
+      ],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-061",
+      "dock": "D5",
+      "start": "12:00",
+      "feasible": false,
+      "reasons": [
+        "DOCK_TYPE"
+      ],
+      "view_status": "AVAILABLE",
+      "clash": [],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-074",
+      "dock": "D6",
+      "start": "12:30",
+      "feasible": false,
+      "reasons": [
+        "DOCK_TYPE"
+      ],
+      "view_status": "AVAILABLE",
+      "clash": [],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-006",
+      "dock": "D1",
+      "start": "13:00",
+      "feasible": true,
+      "reasons": [],
+      "view_status": "AVAILABLE",
+      "clash": [],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-020",
+      "dock": "D2",
+      "start": "13:00",
+      "feasible": true,
+      "reasons": [],
+      "view_status": "AVAILABLE",
+      "clash": [],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-034",
+      "dock": "D3",
+      "start": "13:00",
+      "feasible": true,
+      "reasons": [],
+      "view_status": "AVAILABLE",
+      "clash": [],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-048",
+      "dock": "D4",
+      "start": "13:00",
+      "feasible": true,
+      "reasons": [],
+      "view_status": "AVAILABLE",
+      "clash": [],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-062",
+      "dock": "D5",
+      "start": "13:00",
+      "feasible": false,
+      "reasons": [
+        "DOCK_TYPE"
+      ],
+      "view_status": "AVAILABLE",
+      "clash": [],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-007",
+      "dock": "D1",
+      "start": "14:00",
+      "feasible": true,
+      "reasons": [],
+      "view_status": "AVAILABLE",
+      "clash": [],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-021",
+      "dock": "D2",
+      "start": "14:00",
+      "feasible": true,
+      "reasons": [],
+      "view_status": "AVAILABLE",
+      "clash": [],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-035",
+      "dock": "D3",
+      "start": "14:00",
+      "feasible": true,
+      "reasons": [],
+      "view_status": "AVAILABLE",
+      "clash": [],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-049",
+      "dock": "D4",
+      "start": "14:00",
+      "feasible": true,
+      "reasons": [],
+      "view_status": "AVAILABLE",
+      "clash": [],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-063",
+      "dock": "D5",
+      "start": "14:00",
+      "feasible": false,
+      "reasons": [
+        "DOCK_TYPE"
+      ],
+      "view_status": "AVAILABLE",
+      "clash": [],
+      "events": []
+    },
+    {
+      "slot_id": "SLOT-JAI-075",
+      "dock": "D6",
+      "start": "14:00",
+      "feasible": false,
+      "reasons": [
+        "DOCK_TYPE"
+      ],
+      "view_status": "AVAILABLE",
+      "clash": [],
+      "events": []
+    }
+  ]
+}

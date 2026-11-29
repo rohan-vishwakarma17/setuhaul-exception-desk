@@ -1,0 +1,56 @@
+{
+  "as_of": "2026-08-04T09:31:00+05:30",
+  "knowable": {},
+  "later": {},
+  "derived": [],
+  "message": {
+    "chat_message_id": "MSG016",
+    "thread_id": "THR010",
+    "sender_type": "DRIVER",
+    "sender_reference": "DRV004",
+    "message_text": "I will be late by 45 minutes.",
+    "message_ts": "2026-08-04T09:31:00+05:30",
+    "external_message_id": "wa-9010",
+    "is_duplicate": 0,
+    "parsed_intent": "REPORT_DELAY",
+    "extracted_eta_ts": null,
+    "requires_human_review": 1
+  },
+  "thread": {
+    "thread_id": "THR010",
+    "driver_id": "DRV004",
+    "shipment_id": null,
+    "opened_at": "2026-08-04T09:31:00+05:30",
+    "closed_at": null,
+    "thread_status": "WAITING_FOR_DRIVER",
+    "thread_intent": "UNKNOWN"
+  },
+  "driver": {
+    "driver_id": "DRV004",
+    "carrier_id": "CAR002",
+    "driver_status": "ACTIVE"
+  },
+  "candidates": [
+    {
+      "shipment_id": "SHP1004",
+      "order_reference": "ORD-260804-004",
+      "current_status": "WAITING",
+      "vehicle_id": "VEH004",
+      "destination_facility_id": "FAC-JAI-01",
+      "original_eta_ts": "2026-08-04T08:45:00+05:30",
+      "updated_at": "2026-08-04T09:30:00+05:30",
+      "gate_in_ts": "2026-08-04T09:25:00+05:30"
+    },
+    {
+      "shipment_id": "SHP1020",
+      "order_reference": "ORD-260804-020",
+      "current_status": "ASSIGNED",
+      "vehicle_id": "VEH004",
+      "destination_facility_id": "FAC-JAI-01",
+      "original_eta_ts": "2026-08-04T18:00:00+05:30",
+      "updated_at": "2026-08-04T09:00:00+05:30",
+      "gate_in_ts": null
+    }
+  ],
+  "resolved_shipment": null
+}

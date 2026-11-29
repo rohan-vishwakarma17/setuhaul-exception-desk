@@ -1,0 +1,41 @@
+{
+  "label": "REPLAY (scripted model, real tools)",
+  "runs": [
+    {
+      "scenario": "SHP1006",
+      "run_id": "replay-SHP1006-b22a2b",
+      "turns": 12,
+      "case": null,
+      "modes": [
+        "REPLAY"
+      ]
+    },
+    {
+      "scenario": "SHP1015",
+      "run_id": "replay-SHP1015-6aa5c2",
+      "turns": 4,
+      "case": "CASE-3A3B2B",
+      "modes": [
+        "REPLAY"
+      ]
+    },
+    {
+      "scenario": "THR010",
+      "run_id": "replay-THR010-f03eb8",
+      "turns": 4,
+      "case": null,
+      "modes": [
+        "REPLAY"
+      ]
+    },
+    {
+      "scenario": "THR011",
+      "run_id": "replay-THR011-788fb4",
+      "turns": 2,
+      "case": null,
+      "modes": [
+        "REPLAY"
+      ]
+    }
+  ]
+}

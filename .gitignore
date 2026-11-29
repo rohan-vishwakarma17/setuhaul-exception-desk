@@ -1,0 +1,22 @@
+# Official inputs: kept out of git until redistribution permission is confirmed.
+# inputs/MANIFEST.sha256 is committed so a reviewer can verify their own copy.
+inputs/*
+!inputs/MANIFEST.sha256
+!inputs/README.md
+
+data/build/
+__pycache__/
+*.pyc
+.venv/
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.DS_Store
+data/pg/
+data/*.log
+node_modules/
+web/dist/
+*.tsbuildinfo
+.claude/settings.local.json

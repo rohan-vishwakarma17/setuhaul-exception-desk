@@ -1,0 +1,98 @@
+{
+  "generated_at_utc": "2026-11-28T18:16:49+00:00",
+  "sqlite_version": "3.54.1",
+  "python": "3.12.16",
+  "rebuilt_db": "data/build/setuhaul_rebuilt.db",
+  "all_pass": true,
+  "checks": [
+    {
+      "check": "official inputs unchanged (sha256)",
+      "pass": true,
+      "detail": "6 files verified"
+    },
+    {
+      "check": "rebuilt table definitions equal shipped .db",
+      "pass": true,
+      "detail": "18 tables identical"
+    },
+    {
+      "check": "rebuilt view definitions equal shipped .db",
+      "pass": true,
+      "detail": "4 views identical"
+    },
+    {
+      "check": "rebuilt index definitions equal shipped .db",
+      "pass": true,
+      "detail": "7 indexs identical"
+    },
+    {
+      "check": "rebuilt row content equals shipped .db (all tables)",
+      "pass": true,
+      "detail": "18/18 tables content-identical"
+    },
+    {
+      "check": "table count == 18",
+      "pass": true,
+      "detail": 18
+    },
+    {
+      "check": "view set == the 4 documented views",
+      "pass": true,
+      "detail": [
+        "v_current_facility_queue",
+        "v_inbound_operational_state",
+        "v_latest_eta",
+        "v_slot_availability"
+      ]
+    },
+    {
+      "check": "row counts match database guide",
+      "pass": true,
+      "detail": {
+        "carriers": 4,
+        "drivers": 15,
+        "vehicle_types": 5,
+        "vehicles": 15,
+        "facilities": 2,
+        "docks": 9,
+        "facility_contacts": 5,
+        "facility_rules": 6,
+        "shipments": 21,
+        "eta_updates": 12,
+        "appointment_slots": 106,
+        "appointments": 20,
+        "dock_status_events": 3,
+        "facility_checkins": 5,
+        "chat_threads": 12,
+        "chat_messages": 20,
+        "driver_exceptions": 10,
+        "operational_messages": 5
+      }
+    },
+    {
+      "check": "total rows == 275 (72 + 146 + 57 per brief p6)",
+      "pass": true,
+      "detail": 275
+    },
+    {
+      "check": "partial unique index ux_active_appointment_per_slot",
+      "pass": true,
+      "detail": "CREATE UNIQUE INDEX ux_active_appointment_per_slot ON appointments(slot_id) WHERE appointment_status IN ('PENDING_CONFIRMATION','CONFIRMED','IN_PROGRESS')"
+    },
+    {
+      "check": "partial unique index ux_current_active_appointment_per_shipment",
+      "pass": true,
+      "detail": "CREATE UNIQUE INDEX ux_current_active_appointment_per_shipment ON appointments(shipment_id) WHERE is_current = 1 AND appointment_status IN ('PENDING_CONFIRMATION','CONFIRMED','IN_PROGRESS')"
+    },
+    {
+      "check": "PRAGMA foreign_key_check empty",
+      "pass": true,
+      "detail": "no violations"
+    },
+    {
+      "check": "PRAGMA integrity_check",
+      "pass": true,
+      "detail": "ok"
+    }
+  ]
+}
