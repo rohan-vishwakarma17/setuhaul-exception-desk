@@ -180,7 +180,7 @@
     {
       "step": "5 heavy dock maintenance → owned escalation",
       "outage": {
-        "outage_id": "OUT-RT-405e078e",
+        "outage_id": "OUT-RT-b7abf86e",
         "stale_holds": [],
         "at_risk_appointments": [
           "APT1011",
@@ -188,7 +188,7 @@
         ]
       },
       "case": {
-        "case_id": "CASE-84E8BC",
+        "case_id": "CASE-867C35",
         "trigger": "NO_FEASIBLE_SLOT",
         "owner_principal": "coord:FAC-JAI-01",
         "status": "OPEN",
@@ -198,7 +198,7 @@
         {
           "dock": "D6",
           "local": "11:00",
-          "detail": "OUT-RT-405e078e MAINTENANCE 09:40-21:30; appointment 11:00-12:30",
+          "detail": "OUT-RT-b7abf86e MAINTENANCE 09:40-21:30; appointment 11:00-12:30",
           "reasons": [
             "DOCK_OUTAGE",
             "INTERVAL_FREE"
@@ -207,7 +207,7 @@
         {
           "dock": "D6",
           "local": "12:30",
-          "detail": "OUT-RT-405e078e MAINTENANCE 09:40-21:30",
+          "detail": "OUT-RT-b7abf86e MAINTENANCE 09:40-21:30",
           "reasons": [
             "DOCK_OUTAGE"
           ]
@@ -215,7 +215,7 @@
         {
           "dock": "D6",
           "local": "14:00",
-          "detail": "OUT-RT-405e078e MAINTENANCE 09:40-21:30",
+          "detail": "OUT-RT-b7abf86e MAINTENANCE 09:40-21:30",
           "reasons": [
             "DOCK_OUTAGE"
           ]
@@ -223,7 +223,7 @@
         {
           "dock": "D6",
           "local": "15:30",
-          "detail": "OUT-RT-405e078e MAINTENANCE 09:40-21:30",
+          "detail": "OUT-RT-b7abf86e MAINTENANCE 09:40-21:30",
           "reasons": [
             "DOCK_OUTAGE"
           ]
@@ -231,7 +231,7 @@
         {
           "dock": "D6",
           "local": "17:00",
-          "detail": "OUT-RT-405e078e MAINTENANCE 09:40-21:30",
+          "detail": "OUT-RT-b7abf86e MAINTENANCE 09:40-21:30",
           "reasons": [
             "DOCK_OUTAGE"
           ]
@@ -363,5 +363,5 @@
       }
     ]
   },
-  "ran_at_utc": "2026-11-29T12:29:15+00:00"
+  "ran_at_utc": "2026-11-29T13:34:56+00:00"
 }

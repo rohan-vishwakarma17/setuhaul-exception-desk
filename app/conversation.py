@@ -48,7 +48,13 @@ Rules:
   unless the current booking is affected or the driver asks for a change. Call only the tools the answer needs.
 - Facts about trips, docks, times and bookings come ONLY from tool results. Never invent a time, dock or status.
 - Booking status words ("confirmed", "requested", "held") may only repeat what a tool returned.
-- Ask at most ONE short question per reply, and only when the missing fact changes the answer.
+- Ask at most ONE short question per reply (one question mark), and only when the missing fact changes the answer.
+- Whenever the driver states an arrival time, a delay or a range, call record_eta in that same turn before replying —
+  even if you also need to ask something. Never just acknowledge a stated time.
+- Several trips: if the driver's words identify one (order or shipment number, facility, city), call choose_trip with
+  it. Otherwise ask once which trip, and mention they can tap it above. Do not ask again if they already answered.
+- Never calculate durations, differences or "minutes late/early" yourself. Quote times and the "basis" text exactly as
+  tools return them.
   Before asking, call get_trip_context: never ask for what the backend already knows.
 - A repair time is not an arrival time. If a breakdown is not fixed, or "N minutes late" could be repair time,
   ask whether N minutes is the total delay to arrival.
@@ -351,8 +357,17 @@ class Tools:
                     if minutes_meaning == "REPAIR_TIME":
                         return {"recorded": False, "needs_clarification": "ARRIVAL_TIME",
                                 "ask": "A repair time is not an arrival time. When do you expect to reach the facility?"}
+                    cur = one(conn, """SELECT lower(service) AS st, status FROM ops.appointments WHERE shipment_id = %s AND is_current
+                                       AND status IN ('PENDING_CONFIRMATION','CONFIRMED')""", sid)
+                    two_bases = bool(cur) and (cur["status"] == "PENDING_CONFIRMATION"
+                                               or abs((cur["st"] - s["original_eta_ts"]).total_seconds()) > 30 * 60)
+                    if minutes_meaning == "UNKNOWN" and not two_bases:
+                        # one possible basis (plan = booking): "late by N" can only mean N after it — asking would add a turn
+                        # that changes nothing (decision 1). Found in the live eval (THR010 asked needlessly).
+                        minutes_meaning = "TOTAL_DELAY"
                     if minutes_meaning == "UNKNOWN":
-                        # "late by one hour" (MSG005): late against what, and is it final? Never guess a basis (decision 2).
+                        # "late by one hour" (MSG005) with two possible bases (plan 10:00 vs pending 11:00): late against
+                        # what, and is it final? Never guess a basis (decision 3).
                         st["pending_clarification"] = "DELAY_BASIS"
                         self._save(conn, st)
                         return {"recorded": False, "needs_clarification": "DELAY_BASIS",
@@ -613,6 +628,12 @@ def _checked_reply(pool, ctx, cid, adapter, sys_prompt, contents, tools, state, 
     if draft is None:
         draft = _model_reply(pool, cid, adapter, sys_prompt, contents, instruction)
     bad = _times_not_from_tools(pool, ctx, cid, tools, state, draft or "")
+    if draft and not bad and draft.count("?") > 1:        # one question per reply (decision 1); rewritten once
+        retry = _model_reply(pool, cid, adapter, sys_prompt, contents + [{"role": "model", "parts": [{"text": draft}]}],
+                             f"Your reply asks {draft.count('?')} questions. Rewrite it to ask only the single most important one. {instruction}")
+        if retry and retry.count("?") <= 1 and not _times_not_from_tools(pool, ctx, cid, tools, state, retry):
+            return retry, "MULTIPLE_QUESTIONS|REWRITTEN"
+        return draft, "MULTIPLE_QUESTIONS"                    # keep the model's words rather than fixed text
     if draft and not bad:
         return draft, None
     if draft:

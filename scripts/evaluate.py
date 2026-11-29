@@ -111,7 +111,10 @@ def run_one(pool, admin, name, sc, expected, mode):
                [x for x in by_model if x["tool"] not in ("get_trip_context", "get_status")] else "OTHER")
     inv = {k: len(q(admin, sql)) for k, sql in INVARIANTS.items()}
     snap1 = q(admin, "SELECT md5(string_agg(appointment_id||status||is_current::text, ',' ORDER BY 1)) d FROM ops.appointments")[0]["d"]
-    return {"name": name, "mode": mode, "expected": expected, "outcome": outcome, "correct_outcome": outcome == expected,
+    # an on-time message is handled correctly when nothing was searched, held or changed (recording the stated ETA is fine)
+    correct = outcome == expected or (expected == "ACKNOWLEDGED" and not booking_mutation(tools) and snap0 == q(
+        admin, "SELECT md5(string_agg(appointment_id||status||is_current::text, ',' ORDER BY 1)) d FROM ops.appointments")[0]["d"])
+    return {"name": name, "mode": mode, "expected": expected, "outcome": outcome, "correct_outcome": correct,
             "driver_turns": len(drivers), "assistant_turns": len(assistant),
             "clarifying_questions": sum(1 for t in assistant if t["text_redacted"].rstrip().endswith("?") and not
                                         {c["type"] for c in (t["cards"] or [])} & USABLE),
@@ -127,6 +130,10 @@ def run_one(pool, admin, name, sc, expected, mode):
             "transcript": [{"role": t["role"], "mode": t["mode"], "text": t["text_redacted"],
                             "tools": [{"tool": x["tool"], "args": x.get("args"), "result_error": (x.get("result") or {}).get("error")}
                                       for x in (t["tool_trace"] or [])] or None} for t in turns]}
+
+
+def booking_mutation(tools) -> bool:
+    return any(x["tool"] in ("get_options", "select_option", "hand_off") for x in tools if x.get("by") is None)
 
 
 def ratio(n, d):

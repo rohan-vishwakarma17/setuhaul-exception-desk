@@ -137,3 +137,26 @@ def test_second_chat_for_a_trip_continues_the_existing_one(pool, db, server):
     assert any(t["text"].startswith("[This is about trip") for t in r.json()["turns"])          # the tap moved with it
     # reopening the app (no trip named, two trips) resumes the latest chat instead of starting another
     assert drv.post("/api/chat/conversations", json={}).json()["conversation_id"] == first
+
+
+def test_two_questions_are_sent_back_once(pool, db, server):
+    """Found in live runs: replies asking two questions at once. The draft goes back once; the single-question rewrite is kept."""
+    fixture.build("morning")
+    cid = chat(pool, db, "driver:DRV013", "SHP1013", [("I am late by one hour.", [
+        {"call": "get_trip_context"},
+        {"text": "Is it fixed? And is one hour the total delay?"},
+        {"text": "What time do you now expect to reach the gate?"}])])
+    t = q(db, "SELECT text_raw, guard FROM ops.chat_turns WHERE conversation_id = %s AND role = 'ASSISTANT'", cid)[0]
+    assert t["guard"] == "MULTIPLE_QUESTIONS|REWRITTEN" and t["text_raw"].count("?") == 1
+
+
+def test_late_by_n_asks_only_when_there_are_two_bases(pool, db, server):
+    fixture.build("morning")
+    script = lambda: [{"call": "get_trip_context"}, {"call": "record_eta", "args": {"kind": "DELAY_MINUTES", "minutes": 45,  # noqa: E731
+                      "minutes_meaning": "UNKNOWN", "cause": "UNKNOWN", "hedged": False}}, {"text": "Noted."}]
+    one_basis = chat(pool, db, "driver:DRV004", "SHP1020", [("I will be late by 45 minutes.", script())])       # plan = booking 18:00
+    res = q(db, "SELECT tool_trace FROM ops.chat_turns WHERE conversation_id = %s AND role = 'ASSISTANT'", one_basis)[0]["tool_trace"][1]["result"]
+    assert res["recorded"] is True and res["expected_arrival_local"] == "18:45"
+    two_bases = chat(pool, db, "driver:DRV013", "SHP1013", [("I am late by 45 minutes.", script())])           # plan 10:00, pending 11:00
+    res = q(db, "SELECT tool_trace FROM ops.chat_turns WHERE conversation_id = %s AND role = 'ASSISTANT'", two_bases)[0]["tool_trace"][1]["result"]
+    assert res["recorded"] is False and res["needs_clarification"] == "DELAY_BASIS"

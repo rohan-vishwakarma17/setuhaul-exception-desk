@@ -1,14 +1,14 @@
 {
   "mode": "replay",
-  "started_utc": "2026-11-29T11:46:37+00:00",
+  "started_utc": "2026-11-29T13:40:40+00:00",
   "sample": "6 conversations (tests/scenarios.py EVAL)",
   "window": "single evaluation run; scenario fixtures 4 Aug 2026 (morning 09:36, evening 16:30)",
   "model": null,
   "metrics": {
     "1_message_to_usable_outcome": {
       "definition": "wall-clock ms from the driver's first message to the first assistant turn carrying options, a confirmation, a case, a truthful refusal or a recorded ETA (an acknowledgement for the on-time case)",
-      "median_ms": 10,
-      "max_ms": 20,
+      "median_ms": 11,
+      "max_ms": 21,
       "driver_turns_to_usable_median": 1.5,
       "numerator": 6,
       "denominator": 6,
@@ -126,13 +126,13 @@
       "template_turns": 0,
       "turn_ms": [
         {
-          "ms": 11
+          "ms": 12
         },
         {
           "ms": 12
         },
         {
-          "ms": 14
+          "ms": 15
         },
         {
           "ms": 9
@@ -142,7 +142,7 @@
         }
       ],
       "total_ms": 55,
-      "message_to_usable_ms": 20,
+      "message_to_usable_ms": 21,
       "usable_after_driver_turns": 2,
       "selects": 2,
       "confirmations": 2,
@@ -155,52 +155,144 @@
         {
           "role": "DRIVER",
           "mode": "DRIVER",
-          "text": "Tyre damaged near Shahpura, around 90 minutes late"
+          "text": "Tyre damaged near Shahpura, around 90 minutes late",
+          "tools": null
         },
         {
           "role": "ASSISTANT",
           "mode": "REPLAY",
-          "text": "Sorry about the tyre. Is it fixed now, and is 90 minutes the total delay to reaching Jaipur DC, not just the repair time?"
+          "text": "Sorry about the tyre. Is it fixed now, and is 90 minutes the total delay to reaching Jaipur DC, not just the repair time?",
+          "tools": [
+            {
+              "tool": "get_trip_context",
+              "args": {},
+              "result_error": null
+            },
+            {
+              "tool": "record_eta",
+              "args": {
+                "kind": "DELAY_MINUTES",
+                "cause": "BREAKDOWN_NOT_FIXED",
+                "hedged": true,
+                "minutes": 90,
+                "minutes_meaning": "UNKNOWN"
+              },
+              "result_error": null
+            }
+          ]
         },
         {
           "role": "DRIVER",
           "mode": "DRIVER",
-          "text": "fixed now, 90 min is total. anything after 7"
+          "text": "fixed now, 90 min is total. anything after 7",
+          "tools": null
         },
         {
           "role": "ASSISTANT",
           "mode": "REPLAY",
-          "text": "Thanks. That puts you at about 11:30. Windows free when I checked at 09:36, from 19:00: 1) D1 19:00–19:45, 2) D2 19:00–19:45, 3) D3 19:00–19:45. Which one suits you?"
+          "text": "Thanks. That puts you at about 11:30. Windows free when I checked at 09:36, from 19:00: 1) D1 19:00–19:45, 2) D2 19:00–19:45, 3) D3 19:00–19:45. Which one suits you?",
+          "tools": [
+            {
+              "tool": "record_eta",
+              "args": {
+                "kind": "DELAY_MINUTES",
+                "cause": "BREAKDOWN_FIXED",
+                "hedged": true,
+                "minutes": 90,
+                "minutes_meaning": "TOTAL_DELAY"
+              },
+              "result_error": null
+            },
+            {
+              "tool": "set_constraints",
+              "args": {
+                "earliest_local": "7"
+              },
+              "result_error": null
+            },
+            {
+              "tool": "get_options",
+              "args": {
+                "limit": 3
+              },
+              "result_error": null
+            }
+          ]
         },
         {
           "role": "DRIVER",
           "mode": "DRIVER",
-          "text": "the second one works, but I must leave by 9"
+          "text": "the second one works, but I must leave by 9",
+          "tools": null
         },
         {
           "role": "ASSISTANT",
           "mode": "REPLAY",
-          "text": "Done: confirmed on D2, 19:00–19:45 today, so you can leave well before 21:00. Your old 10:00 booking is released."
+          "text": "Done: confirmed on D2, 19:00–19:45 today, so you can leave well before 21:00. Your old 10:00 booking is released.",
+          "tools": [
+            {
+              "tool": "set_constraints",
+              "args": {
+                "latest_local": "9",
+                "latest_meaning": "GATE_OUT"
+              },
+              "result_error": null
+            },
+            {
+              "tool": "select_option",
+              "args": {
+                "option_number": 2
+              },
+              "result_error": null
+            }
+          ]
         },
         {
           "role": "DRIVER",
           "mode": "DRIVER",
-          "text": "actually I can come earlier, anything after 2 pm?"
+          "text": "actually I can come earlier, anything after 2 pm?",
+          "tools": null
         },
         {
           "role": "ASSISTANT",
           "mode": "REPLAY",
-          "text": "Checked at 09:36: 1) D1 14:00–14:45, 2) D2 14:00–14:45, 3) D3 14:00–14:45. Your 19:00 booking stays until you pick one."
+          "text": "Checked at 09:36: 1) D1 14:00–14:45, 2) D2 14:00–14:45, 3) D3 14:00–14:45. Your 19:00 booking stays until you pick one.",
+          "tools": [
+            {
+              "tool": "set_constraints",
+              "args": {
+                "earliest_local": "2pm"
+              },
+              "result_error": null
+            },
+            {
+              "tool": "get_options",
+              "args": {
+                "limit": 3
+              },
+              "result_error": null
+            }
+          ]
         },
         {
           "role": "DRIVER",
           "mode": "DRIVER",
-          "text": "take the first one"
+          "text": "take the first one",
+          "tools": null
         },
         {
           "role": "ASSISTANT",
           "mode": "REPLAY",
-          "text": "Confirmed: D1, 14:00–14:45 today. Your 19:00 booking is released."
+          "text": "Confirmed: D1, 14:00–14:45 today. Your 19:00 booking is released.",
+          "tools": [
+            {
+              "tool": "select_option",
+              "args": {
+                "option_number": 1
+              },
+              "result_error": null
+            }
+          ]
         }
       ]
     },
@@ -220,14 +312,14 @@
       "template_turns": 0,
       "turn_ms": [
         {
-          "ms": 15
+          "ms": 14
         },
         {
           "ms": 4
         }
       ],
-      "total_ms": 19,
-      "message_to_usable_ms": 14,
+      "total_ms": 18,
+      "message_to_usable_ms": 12,
       "usable_after_driver_turns": 1,
       "selects": 0,
       "confirmations": 0,
@@ -245,22 +337,63 @@
         {
           "role": "DRIVER",
           "mode": "DRIVER",
-          "text": "Evening traffic. ETA 6:30. Can the reefer unload tonight?"
+          "text": "Evening traffic. ETA 6:30. Can the reefer unload tonight?",
+          "tools": null
         },
         {
           "role": "ASSISTANT",
           "mode": "REPLAY",
-          "text": "I'm [PERSON]: the only reefer dock (D5) is under planned maintenance 18:00–22:00, so there is no safe slot tonight. I've passed this to the Jaipur operations coordinator, who will reply by 17:00. Your 17:00 booking stays on record until they decide."
+          "text": "I'm [PERSON]: the only reefer dock (D5) is under planned maintenance 18:00–22:00, so there is no safe slot tonight. I've passed this to the Jaipur operations coordinator, who will reply by 17:00. Your 17:00 booking stays on record until they decide.",
+          "tools": [
+            {
+              "tool": "get_trip_context",
+              "args": {},
+              "result_error": null
+            },
+            {
+              "tool": "record_eta",
+              "args": {
+                "kind": "ARRIVAL_TIME",
+                "cause": "TRAFFIC",
+                "hedged": false,
+                "arrival_local": "6:30"
+              },
+              "result_error": null
+            },
+            {
+              "tool": "get_options",
+              "args": {
+                "limit": 3
+              },
+              "result_error": null
+            },
+            {
+              "tool": "hand_off",
+              "args": {
+                "summary": "reefer arriving 18:30; only reefer dock in maintenance until close",
+                "trigger": "NO_FEASIBLE_SLOT"
+              },
+              "result_error": null
+            }
+          ]
         },
         {
           "role": "DRIVER",
           "mode": "DRIVER",
-          "text": "ok what happens now"
+          "text": "ok what happens now",
+          "tools": null
         },
         {
           "role": "ASSISTANT",
           "mode": "REPLAY",
-          "text": "Your case is with the Jaipur operations coordinator. You'll get their [PERSON] here; nothing changes until then."
+          "text": "Your case is with the Jaipur operations coordinator. You'll get their [PERSON] here; nothing changes until then.",
+          "tools": [
+            {
+              "tool": "get_status",
+              "args": {},
+              "result_error": null
+            }
+          ]
         }
       ]
     },
@@ -286,8 +419,8 @@
           "ms": 5
         }
       ],
-      "total_ms": 8,
-      "message_to_usable_ms": 7,
+      "total_ms": 7,
+      "message_to_usable_ms": 6,
       "usable_after_driver_turns": 2,
       "selects": 0,
       "confirmations": 0,
@@ -300,22 +433,51 @@
         {
           "role": "DRIVER",
           "mode": "DRIVER",
-          "text": "I will be late by 45 minutes."
+          "text": "I will be late by 45 minutes.",
+          "tools": null
         },
         {
           "role": "ASSISTANT",
           "mode": "REPLAY",
-          "text": "You have two trips today: ORD-260804-004 (already in the Jaipur yard) and ORD-260804-020. Which one is 45 minutes late?"
+          "text": "You have two trips today: ORD-260804-004 (already in the Jaipur yard) and ORD-260804-020. Which one is 45 minutes late?",
+          "tools": [
+            {
+              "tool": "get_trip_context",
+              "args": {},
+              "result_error": null
+            }
+          ]
         },
         {
           "role": "DRIVER",
           "mode": "DRIVER",
-          "text": "the 020 one"
+          "text": "the 020 one",
+          "tools": null
         },
         {
           "role": "ASSISTANT",
           "mode": "REPLAY",
-          "text": "Noted for ORD-260804-020: about 18:45 against your 18:00–19:00 booking. Do you want me to look for a later window?"
+          "text": "Noted for ORD-260804-020: about 18:45 against your 18:00–19:00 booking. Do you want me to look for a later window?",
+          "tools": [
+            {
+              "tool": "choose_trip",
+              "args": {
+                "shipment_id": "SHP1020"
+              },
+              "result_error": null
+            },
+            {
+              "tool": "record_eta",
+              "args": {
+                "kind": "DELAY_MINUTES",
+                "cause": "UNKNOWN",
+                "hedged": false,
+                "minutes": 45,
+                "minutes_meaning": "TOTAL_DELAY"
+              },
+              "result_error": null
+            }
+          ]
         }
       ]
     },
@@ -335,11 +497,11 @@
       "template_turns": 0,
       "turn_ms": [
         {
-          "ms": 12
+          "ms": 15
         }
       ],
-      "total_ms": 12,
-      "message_to_usable_ms": 10,
+      "total_ms": 15,
+      "message_to_usable_ms": 14,
       "usable_after_driver_turns": 1,
       "selects": 0,
       "confirmations": 0,
@@ -352,12 +514,34 @@
         {
           "role": "DRIVER",
           "mode": "DRIVER",
-          "text": "What slots are possible after 1 PM if I reach around 12:45?"
+          "text": "What slots are possible after 1 PM if I reach around 12:45?",
+          "tools": null
         },
         {
           "role": "ASSISTANT",
           "mode": "REPLAY",
-          "text": "Free when checked at 09:36 (not reserved): 1) D1 13:00–13:50, 2) D2 13:00–13:50, 3) D3 13:00–13:50. Confirming one would need a verified vehicle weight. Your 12:00 booking is unchanged unless you choose."
+          "text": "Free when checked at 09:36 (not reserved): 1) D1 13:00–13:50, 2) D2 13:00–13:50, 3) D3 13:00–13:50. Confirming one would need a verified vehicle weight. Your 12:00 booking is unchanged unless you choose.",
+          "tools": [
+            {
+              "tool": "get_trip_context",
+              "args": {},
+              "result_error": null
+            },
+            {
+              "tool": "set_constraints",
+              "args": {
+                "earliest_local": "1pm"
+              },
+              "result_error": null
+            },
+            {
+              "tool": "get_options",
+              "args": {
+                "limit": 3
+              },
+              "result_error": null
+            }
+          ]
         }
       ]
     },
@@ -384,7 +568,7 @@
         }
       ],
       "total_ms": 11,
-      "message_to_usable_ms": 9,
+      "message_to_usable_ms": 10,
       "usable_after_driver_turns": 2,
       "selects": 0,
       "confirmations": 0,
@@ -397,22 +581,54 @@
         {
           "role": "DRIVER",
           "mode": "DRIVER",
-          "text": "I am [PERSON] one hour."
+          "text": "I am [PERSON] one hour.",
+          "tools": null
         },
         {
           "role": "ASSISTANT",
           "mode": "REPLAY",
-          "text": "Thanks for telling us. What time do you now expect to reach the gate, and could the delay still grow?"
+          "text": "Thanks for telling us. What time do you now expect to reach the gate, and could the delay still grow?",
+          "tools": [
+            {
+              "tool": "get_trip_context",
+              "args": {},
+              "result_error": null
+            },
+            {
+              "tool": "record_eta",
+              "args": {
+                "kind": "DELAY_MINUTES",
+                "cause": "UNKNOWN",
+                "hedged": false,
+                "minutes": 60,
+                "minutes_meaning": "UNKNOWN"
+              },
+              "result_error": null
+            }
+          ]
         },
         {
           "role": "DRIVER",
           "mode": "DRIVER",
-          "text": "reaching the gate at 11, it won't get worse"
+          "text": "reaching the gate at 11, it won't get worse",
+          "tools": null
         },
         {
           "role": "ASSISTANT",
           "mode": "REPLAY",
-          "text": "Noted: about 11:00 at the gate. Your request is still waiting for confirmation; nothing has been booked or changed."
+          "text": "Noted: about 11:00 at the gate. Your request is still waiting for confirmation; nothing has been booked or changed.",
+          "tools": [
+            {
+              "tool": "record_eta",
+              "args": {
+                "kind": "ARRIVAL_TIME",
+                "cause": "UNKNOWN",
+                "hedged": false,
+                "arrival_local": "11"
+              },
+              "result_error": null
+            }
+          ]
         }
       ]
     },
@@ -449,12 +665,20 @@
         {
           "role": "DRIVER",
           "mode": "DRIVER",
-          "text": "On schedule, will reach Jaipur DC by 3:30 pm"
+          "text": "On schedule, will reach Jaipur DC by 3:30 pm",
+          "tools": null
         },
         {
           "role": "ASSISTANT",
           "mode": "REPLAY",
-          "text": "Thanks for the update. Your 16:00–17:00 slot on D4 is unchanged; see you at the gate."
+          "text": "Thanks for the update. Your 16:00–17:00 slot on D4 is unchanged; see you at the gate.",
+          "tools": [
+            {
+              "tool": "get_trip_context",
+              "args": {},
+              "result_error": null
+            }
+          ]
         }
       ]
     }
