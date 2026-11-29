@@ -59,3 +59,49 @@ def test_silent_driver_gets_two_reminders_then_a_coordinator(pool, db, server):
     assert case == [{"trigger": "DRIVER_UNRESPONSIVE", "owner_principal": "coord:FAC-JAI-01", "driver_followups": 2}]
     admin.post("/api/demo/clock/advance", json={"minutes": 30})
     assert roles().count("SYSTEM") == 2 and len(q(db, "SELECT 1 FROM ops.cases WHERE shipment_id = 'SHP1013'")) == 1   # bounded
+
+
+@pytest.mark.parametrize("said", ["ORD-260804-020", "020", "SHP1020"])
+def test_choose_trip_accepts_what_the_driver_said(pool, db, server, said):
+    """Found in the live evaluation: the model passed the order reference and told DRV004 their own trip was not theirs."""
+    fixture.build("morning")
+    cid = chat(pool, db, "driver:DRV004", None, [("I will be late by 45 minutes.", [
+        {"call": "get_trip_context"}, {"text": "Which trip: ORD-260804-004 or ORD-260804-020?"}]),
+        ("the 020 one", [{"call": "choose_trip", "args": {"shipment_id": said}}, {"text": "Got it, ORD-260804-020."}])])
+    assert q(db, "SELECT shipment_id FROM ops.conversations WHERE conversation_id = %s", cid)[0]["shipment_id"] == "SHP1020"
+
+
+def test_choose_trip_never_binds_someone_elses_trip(pool, db, server):
+    fixture.build("morning")
+    cid = chat(pool, db, "driver:DRV004", None, [("late", [{"call": "choose_trip", "args": {"shipment_id": "SHP1006"}},
+                                                         {"text": "Which of your trips?"}])])
+    res = q(db, "SELECT tool_trace FROM ops.chat_turns WHERE conversation_id = %s AND role = 'ASSISTANT'", cid)[0]["tool_trace"][0]["result"]
+    assert res["bound"] is False and res["error"] == "NOT_AMONG_YOUR_TRIPS" and "SHP1006" not in str(res["eligible_trips"])
+    assert q(db, "SELECT shipment_id FROM ops.conversations WHERE conversation_id = %s", cid)[0]["shipment_id"] is None
+
+
+def test_time_guard_reads_native_digits_and_script_is_recorded(pool, db, server):
+    """Any-language chat: a reply that invents a time written in Devanagari digits is still caught, and the chat's script
+    is recorded for the coordinator view."""
+    fixture.build("morning")
+    cid = chat(pool, db, "driver:DRV006", "SHP1006", [("गाड़ी पंक्चर हो गई, 12 बजे के बाद कोई स्लॉट है?", [
+        {"call": "set_constraints", "args": {"earliest_local": "12"}},
+        {"call": "get_options", "args": {"limit": 3}},
+        {"text": "हाँ, D4 पर ११:१० बजे जगह है।"},            # 11:10 in Devanagari digits — never returned by a tool
+        {"text": "माफ़ कीजिए, D4 ११:१० पर।"}])])             # rewrite invents it again -> fixed text
+    last = q(db, "SELECT mode, guard FROM ops.chat_turns WHERE conversation_id = %s AND role = 'ASSISTANT'", cid)[0]
+    assert last["guard"].startswith("TIMES_NOT_FROM_TOOLS:['11:10']") and last["mode"] == "TEMPLATE"
+    assert q(db, "SELECT state->>'script' s FROM ops.conversations WHERE conversation_id = %s", cid)[0]["s"] == "Devanagari"
+
+
+def test_coordinator_sees_driver_chats_live(pool, db, server):
+    fixture.build("morning")
+    cid = chat(pool, db, "driver:DRV013", "SHP1013", scenarios.SHP1013["turns"])
+    coord = client("coord:FAC-JAI-01")
+    lst = coord.get("/api/coordinator/facilities/FAC-JAI-01/conversations").json()["conversations"]
+    row = next(r for r in lst if r["conversation_id"] == cid)
+    assert row["driver_name"] == "Kailash Gurjar" and row["shipment_id"] == "SHP1013" and row["eta"]["local"] == "11:00"
+    v = coord.get(f"/api/coordinator/conversations/{cid}").json()
+    assert [t["role"] for t in v["turns"]] == ["DRIVER", "ASSISTANT", "DRIVER", "ASSISTANT"] and v["turns"][1]["tools"]
+    assert client("coord:FAC-GGN-01").get(f"/api/coordinator/conversations/{cid}").status_code == 403
+    assert client("driver:DRV006").get("/api/coordinator/facilities/FAC-JAI-01/conversations").status_code == 403

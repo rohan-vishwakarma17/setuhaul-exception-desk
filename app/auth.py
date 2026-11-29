@@ -13,12 +13,14 @@ creates ops.principals(principal_id = Supabase user id) with that role and scope
 """
 from __future__ import annotations
 
+import re
+
 import time
 from functools import lru_cache
 
 import jwt
 
-from app.booking import DomainError, one
+from app.booking import DomainError, one, rows
 from app.settings import settings
 
 DEV_ISSUER = "setuhaul-local-dev"
@@ -84,13 +86,21 @@ def verify(conn, authorization: str | None) -> dict:
 
 
 def _link_supabase_user(conn, claims: dict) -> dict:
+    """Staff sign in by email (linked in meta.auth_links). Drivers sign in by phone (Supabase phone OTP): the verified
+    number is matched to exactly one active driver, and a phone account can only ever be that driver."""
     email = (claims.get("email") or "").lower()
-    if not email:
-        raise DomainError("FORBIDDEN", 403, "No SetuHaul role for this account")
-    link = one(conn, "SELECT template_principal_id FROM meta.auth_links WHERE email = %s", email)
-    tpl = link and one(conn, "SELECT * FROM ops.principals WHERE principal_id = %s", link["template_principal_id"])
+    phone = re.sub(r"\D", "", claims.get("phone") or "")
+    tpl = None
+    if email:
+        link = one(conn, "SELECT template_principal_id FROM meta.auth_links WHERE email = %s", email)
+        tpl = link and one(conn, "SELECT * FROM ops.principals WHERE principal_id = %s", link["template_principal_id"])
+    if not tpl and phone:
+        drivers = rows(conn, """SELECT driver_id FROM ops.drivers WHERE active AND regexp_replace(coalesce(phone, ''), '\D', '', 'g') = %s""", phone)
+        if len(drivers) == 1:
+            tpl = one(conn, "SELECT * FROM ops.principals WHERE principal_id = %s AND role = 'DRIVER'", f"driver:{drivers[0]['driver_id']}")
     if not tpl:
-        raise DomainError("FORBIDDEN", 403, "This account is not linked to a SetuHaul role yet")
+        raise DomainError("FORBIDDEN", 403, "This account is not linked to a SetuHaul role yet"
+                          + (" (no active driver has this phone number)" if phone and not email else ""))
     with conn.transaction():
         conn.execute("""INSERT INTO ops.principals (principal_id, role, driver_id, facility_id, label, provenance)
                         VALUES (%s,%s,%s,%s,%s,'SUPABASE_LINK') ON CONFLICT (principal_id) DO UPDATE

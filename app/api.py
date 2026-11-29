@@ -555,6 +555,21 @@ def cron_daily(authorization: str | None = Header(None)):
     return live.load_base()
 
 
+@app.get("/api/coordinator/facilities/{fid}/conversations")
+def staff_conversations(fid: str, request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    maybe_tick()
+    with pool.connection() as conn:
+        return {"conversations": conversation.staff_list(conn, c, fid)}
+
+
+@app.get("/api/coordinator/conversations/{cid}")
+def staff_conversation(cid: str, request: Request, authorization: str | None = Header(None)):
+    c = ctx(request, authorization)
+    with pool.connection() as conn:
+        return conversation.staff_view(conn, c, cid)
+
+
 @app.get("/api/coordinator/ops-status")
 def ops_status(request: Request, authorization: str | None = Header(None)):
     c = ctx(request, authorization)

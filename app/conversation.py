@@ -18,6 +18,7 @@ import json
 import logging
 import os
 import re
+import unicodedata
 import uuid
 from datetime import datetime, timedelta
 
@@ -59,8 +60,10 @@ Rules:
   message, call set_constraints first, then select_option.
 - If get_options returns no options, or the driver asks for a person, or mentions an accident/injury/emergency,
   call hand_off. Never promise an outcome on a coordinator's behalf.
-- Never mention other drivers or their trucks. Keep replies under 70 words, plain and friendly. Reply in the
-  driver's language (English or Hinglish).
+- Never mention other drivers or their trucks. Keep replies under 70 words, plain and friendly.
+- LANGUAGE: reply in the language and script the driver last wrote in (Hindi, Hinglish, Marathi, Punjabi, Tamil,
+  Telugu, Bengali, Gujarati, Kannada, Urdu, English or any other). Understand mixed-language messages. Tool arguments
+  stay in English (times as "HH:MM" or bare numbers). Write clock times with ASCII digits (e.g. 13:00) in every language.
 """
 
 
@@ -75,7 +78,7 @@ S = lambda d, enum=None: {"type": "STRING", "description": d, **({"enum": enum} 
 TOOLS = {
     "get_trip_context": _tool("get_trip_context", "Current trip, facility, appointment, ETA evidence and constraints already known."),
     "choose_trip": _tool("choose_trip", "Bind this chat to one of the driver's own eligible trips.",
-                         {"shipment_id": S("shipment_id from get_trip_context.eligible_trips")}, ["shipment_id"]),
+                         {"shipment_id": S("the driver's trip: shipment_id or order_reference from get_trip_context.eligible_trips")}, ["shipment_id"]),
     "record_eta": _tool("record_eta", "Record the driver's new arrival estimate after validating what it means.", {
         "kind": S("what the driver gave", ["ARRIVAL_TIME", "DELAY_MINUTES", "RANGE"]),
         "arrival_local": S("HH:MM local (for ARRIVAL_TIME or RANGE start)"),
@@ -183,6 +186,57 @@ def view(conn, ctx: Ctx, cid: str) -> dict:
             "model": {"live_available": (a := default_adapter()).available, "provider": a.provider, "model": a.model or None}}
 
 
+# ---------------------------------------------------------------------- coordinator views of driver chats
+_FAC_OF = """COALESCE((SELECT destination_facility_id FROM ops.shipments s WHERE s.shipment_id = c.shipment_id),
+                     (SELECT destination_facility_id FROM ops.shipments s WHERE s.driver_id = c.driver_id
+                      AND s.current_status NOT IN ('CANCELLED','COMPLETED') ORDER BY original_eta_ts LIMIT 1))"""
+
+
+def staff_list(conn, ctx: Ctx, facility_id: str) -> list[dict]:
+    """Every driver chat touching this facility, newest activity first (coordinator 'Conversations' view)."""
+    booking.facility_scope(ctx, facility_id, ("COORDINATOR", "DEMO_ADMIN"))
+    out = rows(conn, f"""SELECT c.conversation_id, c.driver_id, d.display_name AS driver_name, c.shipment_id, s.order_reference, c.status,
+                            c.turn_count, c.state, c.updated_at, lt.role AS last_role, lt.text_raw AS last_text, lt.mode AS last_mode,
+                            to_char(lt.scenario_ts AT TIME ZONE 'Asia/Kolkata', 'DD Mon HH24:MI') AS last_at,
+                            k.case_id, k.status AS case_status, k.trigger AS case_trigger,
+                            a.status AS booking_status, dk.dock_code, to_char(lower(a.service) AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS booking_start
+                         FROM ops.conversations c
+                         JOIN ops.drivers d ON d.driver_id = c.driver_id
+                         LEFT JOIN ops.shipments s ON s.shipment_id = c.shipment_id
+                         LEFT JOIN LATERAL (SELECT role, text_raw, mode, scenario_ts FROM ops.chat_turns t WHERE t.conversation_id = c.conversation_id
+                                            AND t.role IN ('DRIVER','ASSISTANT','OPERATIONS') ORDER BY turn_id DESC LIMIT 1) lt ON true
+                         LEFT JOIN LATERAL (SELECT case_id, status, trigger FROM ops.cases x WHERE x.shipment_id = c.shipment_id
+                                            ORDER BY created_scenario DESC LIMIT 1) k ON true
+                         LEFT JOIN ops.appointments a ON a.shipment_id = c.shipment_id AND a.is_current
+                              AND a.status IN ('PENDING_CONFIRMATION','CONFIRMED','IN_PROGRESS')
+                         LEFT JOIN ops.docks dk ON dk.dock_id = a.dock_id
+                         WHERE {_FAC_OF} = %s ORDER BY c.updated_at DESC LIMIT 200""", facility_id)
+    for r in out:
+        st = r.pop("state") or {}
+        r.update(script=st.get("script", "Latin"), eta=st.get("eta"), constraints=st.get("constraints"),
+                 pending_question=st.get("pending_clarification"), updated_at=r["updated_at"].isoformat())
+    return out
+
+
+def staff_view(conn, ctx: Ctx, cid: str) -> dict:
+    """Full transcript (the coordinator sees the driver's own words) plus the structured state the backend extracted."""
+    c = one(conn, f"SELECT c.*, {_FAC_OF} AS facility_id FROM ops.conversations c WHERE c.conversation_id = %s", cid)
+    if not c:
+        raise DomainError("UNKNOWN_CONVERSATION", 404, "No such conversation")
+    booking.facility_scope(ctx, c["facility_id"], ("COORDINATOR", "DEMO_ADMIN"))
+    turns = rows(conn, """SELECT turn_id, role, text_raw AS text, mode, model, guard, cards, tool_trace,
+                          to_char(scenario_ts AT TIME ZONE 'Asia/Kolkata', 'DD Mon HH24:MI') AS at FROM ops.chat_turns
+                          WHERE conversation_id = %s ORDER BY turn_id""", cid)
+    for t in turns:
+        t["tools"] = [{"tool": x["tool"], "args": x.get("args"), "error": (x.get("result") or {}).get("error"),
+                       "by": x.get("by")} for x in (t.pop("tool_trace") or [])]
+    case = one(conn, "SELECT * FROM ops.cases WHERE shipment_id = %s ORDER BY created_scenario DESC LIMIT 1", c["shipment_id"]) if c["shipment_id"] else None
+    d = one(conn, "SELECT driver_id, display_name, phone FROM ops.drivers WHERE driver_id = %s", c["driver_id"])
+    return {"conversation_id": cid, "status": c["status"], "facility_id": c["facility_id"], "shipment_id": c["shipment_id"],
+            "driver": d, "state": c["state"], "turns": turns, "case": case and cases.case_view(case),
+            "model_calls": c["model_calls"], "tool_calls": c["tool_calls"]}
+
+
 # ---------------------------------------------------------------------- tools
 class Tools:
     def __init__(self, pool, ctx: Ctx, cid: str, turn_key: str):
@@ -245,9 +299,22 @@ class Tools:
             c, st = self._state(conn)
             if c["shipment_id"]:
                 return {"error": "ALREADY_BOUND", "shipment_id": c["shipment_id"]}
-            s = booking.driver_shipment(conn, self.ctx, shipment_id)        # own + open, else 403/409
+            # Resolve what the driver said ("SHP1020", "ORD-260804-020", "the 020 one") against the driver's OWN eligible
+            # trips only. Found live (eval THR010): the model passed the order reference, got the deliberately vague
+            # "not assigned to you" (same answer as someone else's trip) and told the driver their own trip wasn't theirs.
+            own = [t for t in booking.list_trips(conn, self.ctx) if t["eligible"]]
+            key = re.sub(r"[^a-z0-9]", "", str(shipment_id).lower())
+            match = [t for t in own if key and key in (re.sub(r"[^a-z0-9]", "", t["shipment_id"].lower()),
+                                                        re.sub(r"[^a-z0-9]", "", t["order_reference"].lower()))]
+            if not match and key.isdigit():
+                match = [t for t in own if t["shipment_id"].endswith(key) or t["order_reference"].endswith(key)]
+            if len(match) != 1:
+                return {"bound": False, "error": "NO_UNIQUE_MATCH" if match else "NOT_AMONG_YOUR_TRIPS",
+                        "message": "Ask the driver which of their own trips they mean.",
+                        "eligible_trips": [{"shipment_id": t["shipment_id"], "order_reference": t["order_reference"]} for t in own]}
+            s = booking.driver_shipment(conn, self.ctx, match[0]["shipment_id"])        # own + open, else 403/409
             self._save(conn, st, shipment_id=s["shipment_id"])
-            return {"bound": True, "order_reference": s["order_reference"]}
+            return {"bound": True, "shipment_id": s["shipment_id"], "order_reference": s["order_reference"]}
 
     def t_record_eta(self, kind: str, cause: str, hedged: bool, arrival_local: str | None = None, range_end_local: str | None = None,
                      minutes: int | None = None, minutes_meaning: str = "UNKNOWN") -> dict:
@@ -480,6 +547,23 @@ def _template(tools: Tools, conv_state: dict, reason: str) -> str:
     return "Sorry, I couldn't complete that. Your current booking is unchanged. Tap 'Ask a coordinator' if you need a person."
 
 
+def ascii_digits(text: str) -> str:
+    """Native numerals (११:२०, ১১:২০, ૧૧:૨૦, ١١:٢٠ …) to ASCII, so the time guard sees times written in any script."""
+    return "".join(str(unicodedata.digit(ch)) if ch.isdigit() and not ch.isascii() else ch for ch in text)
+
+
+SCRIPTS = [("Devanagari", 0x0900, 0x097F), ("Bengali", 0x0980, 0x09FF), ("Gurmukhi", 0x0A00, 0x0A7F), ("Gujarati", 0x0A80, 0x0AFF),
+           ("Odia", 0x0B00, 0x0B7F), ("Tamil", 0x0B80, 0x0BFF), ("Telugu", 0x0C00, 0x0C7F), ("Kannada", 0x0C80, 0x0CFF),
+           ("Malayalam", 0x0D00, 0x0D7F), ("Arabic/Urdu", 0x0600, 0x06FF)]
+
+
+def detect_script(text: str) -> str:
+    """Coarse script label for the coordinator view (the model handles the language itself)."""
+    counts = {name: sum(lo <= ord(ch) <= hi for ch in text) for name, lo, hi in SCRIPTS}
+    best = max(counts, key=counts.get)
+    return best if counts[best] >= 2 else "Latin"
+
+
 def _count_model_call(pool, cid: str) -> None:
     with pool.connection() as conn:
         used = conn.execute("UPDATE ops.conversations SET model_calls = model_calls + 1 WHERE conversation_id = %s RETURNING model_calls",
@@ -502,7 +586,7 @@ def _times_not_from_tools(pool, ctx: Ctx, cid: str, tools: "Tools", state: dict,
         for (tt,) in conn.execute("SELECT tool_trace FROM ops.chat_turns WHERE conversation_id = %s AND role = 'ASSISTANT'", (cid,)).fetchall():
             tools._note_times([t.get("result") for t in (tt or [])])
     tools._note_times(state)
-    stated = {f"{int(h):02d}:{m}" for h, m in re.findall(r"\b([01]?\d|2[0-3])[:.]([0-5]\d)\b", text)}
+    stated = {f"{int(h):02d}:{m}" for h, m in re.findall(r"\b([01]?\d|2[0-3])[:.]([0-5]\d)\b", ascii_digits(text))}
     return stated - set(tools.times)
 
 
@@ -555,7 +639,8 @@ def handle_message(pool, ctx: Ctx, cid: str, text: str, idem_key: str | None, ad
             redacted, pii = masker.mask(text)
             conn.execute("""INSERT INTO ops.chat_turns (conversation_id, role, text_raw, text_redacted, mode, idem_key, correlation_id, scenario_ts)
                             VALUES (%s,'DRIVER',%s,%s,'DRIVER',%s,%s,%s)""", (cid, text, redacted, idem_key, ctx.correlation_id, now))
-            conn.execute("UPDATE ops.conversations SET turn_count = turn_count + 1 WHERE conversation_id = %s", (cid,))
+            conn.execute("""UPDATE ops.conversations SET turn_count = turn_count + 1,
+                            state = state || jsonb_build_object('script', %s::text) WHERE conversation_id = %s""", (detect_script(text), cid))
             history = _history(conn, cid)
             state = conv["state"]
     tools = Tools(pool, ctx, cid, f"{cid}:{idem_key}")

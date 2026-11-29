@@ -53,7 +53,7 @@ def one(conn, sql: str, *args) -> dict | None:
 
 def clock_now(conn) -> datetime:
     """The one clock: LIVE = real time; SCENARIO = the injected clock used by tests and evidence replays."""
-    return conn.execute("SELECT CASE WHEN mode = 'LIVE' THEN now() ELSE scenario_now END FROM ops.clock WHERE id = 1").fetchone()[0]
+    return conn.execute("SELECT CASE WHEN mode = 'LIVE' THEN now() - live_lag ELSE scenario_now END FROM ops.clock WHERE id = 1").fetchone()[0]
 
 
 def audit(conn, ctx: Ctx, clock, action, entity, entity_id, outcome, detail=None) -> None:

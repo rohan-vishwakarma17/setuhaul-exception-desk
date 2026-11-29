@@ -98,6 +98,13 @@ SHP1013 = {   # MSG005 "I am late by one hour." — late against what, and is it
     ],
 }
 
+ON_TIME = {   # next best action: acknowledge, do not reschedule
+    "fixture": "morning", "principal": "driver:DRV008", "shipment": "SHP1019",
+    "turns": [("On schedule, will reach Jaipur DC by 3:30 pm", [
+        {"call": "get_trip_context"},
+        {"text": "Thanks for the update. Your 16:00–17:00 slot on D4 is unchanged; see you at the gate."}])],
+}
+
 FABRICATED_TIME = {
     "fixture": "morning", "principal": "driver:DRV006", "shipment": "SHP1006",
     "turns": [("any slot after 12?", [
@@ -119,3 +126,6 @@ FABRICATED_TIME_FIXED = {
 }
 
 ALL = {"SHP1006": SHP1006, "SHP1015": SHP1015, "THR010": THR010, "THR011": THR011}
+# evaluation corpus: (script, expected outcome)
+EVAL = {"SHP1006": (SHP1006, "CONFIRMED"), "SHP1015": (SHP1015, "ESCALATED"), "THR010": (THR010, "ETA_RECORDED"),
+        "THR011": (THR011, "OPTIONS_ONLY"), "SHP1013": (SHP1013, "ETA_RECORDED"), "ON_TIME": (ON_TIME, "ACKNOWLEDGED")}

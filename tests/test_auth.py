@@ -92,3 +92,18 @@ def test_dev_issuer_refused_when_dev_auth_off(monkeypatch, db):
     with pytest.raises(DomainError) as e:
         auth.verify(db, f"Bearer {tok}")
     assert e.value.http == 401
+
+
+def test_phone_sign_in_maps_to_that_driver_only(supabase, db):
+    """Driver chat page: Supabase phone OTP. The verified number selects exactly one active driver; never a staff role."""
+    p = auth.verify(db, f"Bearer {token(sub='5b1e8f3a-0000-4000-8000-0000000000aa', email='', phone='919000010006')}")
+    assert (p["role"], p["driver_id"]) == ("DRIVER", "DRV006")
+    with pytest.raises(DomainError) as e:
+        auth.verify(db, f"Bearer {token(sub='5b1e8f3a-0000-4000-8000-0000000000ab', email='', phone='919999999999')}")
+    assert e.value.http == 403 and "no active driver" in e.value.message
+    db.execute("UPDATE ops.drivers SET active = false WHERE driver_id = 'DRV007'")
+    try:
+        with pytest.raises(DomainError):
+            auth.verify(db, f"Bearer {token(sub='5b1e8f3a-0000-4000-8000-0000000000ac', email='', phone='919000010007')}")
+    finally:
+        db.execute("UPDATE ops.drivers SET active = true WHERE driver_id = 'DRV007'")

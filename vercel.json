@@ -4,12 +4,29 @@
   "buildCommand": "cd web && npm ci && npm run build",
   "outputDirectory": "web/dist",
   "functions": {
-    "api/index.py": { "maxDuration": 60, "excludeFiles": "{web,tests,evidence,docs,audit,inputs,data,scripts}/**" }
+    "api/index.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{web,tests,evidence,docs,audit,inputs,data,scripts}/**"
+    }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index" }
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/driver",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/driver/(.*)",
+      "destination": "/index.html"
+    }
   ],
   "crons": [
-    { "path": "/api/cron/daily", "schedule": "35 18 * * *" }
+    {
+      "path": "/api/cron/daily",
+      "schedule": "35 18 * * *"
+    }
   ]
 }

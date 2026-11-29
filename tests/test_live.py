@@ -33,7 +33,7 @@ def test_seed_moved_to_today_and_fed_in_at_its_time(server, db):
     """Load the base as if it were 07:00 today, then let the feed run to 10:00: the seed's morning happens through the
     same paths new data uses (ETA events, gate-ins, the D3 breakdown, legacy requests)."""
     try:
-        r = live.load_base(now=at(0, "07:00"))
+        r = live.load_base(now=at(0, "07:00"), anchor=False)
         assert r["offset_days"] == (datetime.now(IST).date() - live.BASE_DAY).days and r["feed_items"] > 10
         clock = q(db, "SELECT mode, base_day FROM ops.clock")[0]
         assert clock["mode"] == "LIVE" and clock["base_day"] == datetime.now(IST).date()
@@ -125,6 +125,9 @@ def test_runtime_data_survives_base_reload(live_base, db):
                                                  "end": at(3, "12:00").isoformat(), "reason": "leveller service", "kind": "MAINTENANCE"})
     assert out.status_code == 200, out.text
 
+    # found on the hosted reload: give the runtime claim an id the rebuilt seed claims will reuse (seed claim 3 moves aside)
+    db.execute("UPDATE ops.claims SET claim_id = 900000 WHERE claim_id = 3")
+    db.execute("UPDATE ops.claims SET claim_id = 3 WHERE appointment_id = %s", (aid,))
     r = live.load_base()                                                                   # the daily reload
     assert r["kept_runtime_rows"]["shipments"] >= 1 and r["kept_runtime_rows"]["appointments"] >= 1
     assert q(db, "SELECT provenance FROM ops.drivers WHERE driver_id = %s", did)[0]["provenance"] == "RUNTIME"
@@ -137,6 +140,26 @@ def test_runtime_data_survives_base_reload(live_base, db):
     assert q(db, "SELECT count(*) n FROM ops.appointments WHERE appointment_id = 'APT1006'")[0]["n"] == 1   # seed rebuilt
     assert client(f"driver:{did}").get("/api/driver/trips").json()["trips"][0]["shipment_id"] == sid
     assert_invariants(db)
+
+
+def test_anchor_to_now_story_clock(server, db):
+    """'Anchor to now': after a load the live clock reads 09:36 on today's date (the snapshot's story moment) and runs in
+    real time; seed events after 09:36 (e.g. SHP1014's chat request APT1014A at 09:52) are fed in when story time reaches them."""
+    try:
+        r = live.load_base()
+        assert r["story_clock_now"] == "09:36"
+        now = q(db, "SELECT now() - live_lag AS t FROM ops.clock")[0]["t"].astimezone(IST)
+        assert now.date() == datetime.now(IST).date() and now.strftime("%H:%M") in ("09:36", "09:37")
+        assert q(db, "SELECT count(*) n FROM ops.outages WHERE outage_id = 'DEVT001'")[0]["n"] == 1     # 09:16: already known
+        assert not q(db, "SELECT 1 FROM ops.appointments WHERE appointment_id = 'APT1014A'")           # 09:52: not yet
+        with psycopg.connect(settings.admin_database_url) as conn, conn.transaction():
+            live.apply_feed(conn, at(0, "10:00"), limit=200)
+        a = q(db, "SELECT provenance, status, quarantine_reason FROM ops.appointments WHERE appointment_id = 'APT1014A'")[0]
+        assert a["provenance"] == "SEED_FEED" and a["status"] == "PENDING_CONFIRMATION" and "WEIGHT" in a["quarantine_reason"]
+        assert q(db, "SELECT phone FROM ops.drivers WHERE driver_id = 'DRV006'")[0]["phone"] == "+919000010006"
+        assert_invariants(db)
+    finally:
+        fixture.build("morning")
 
 
 def test_live_clock_cannot_be_advanced(live_base, db):

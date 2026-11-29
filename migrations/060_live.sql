@@ -5,6 +5,8 @@
 ALTER TABLE ops.clock ADD COLUMN IF NOT EXISTS mode text NOT NULL DEFAULT 'SCENARIO' CHECK (mode IN ('SCENARIO', 'LIVE'));
 ALTER TABLE ops.clock ADD COLUMN IF NOT EXISTS base_day date;
 ALTER TABLE ops.clock ADD COLUMN IF NOT EXISTS day_offset integer;
+-- LIVE story clock: clock = now() - live_lag. Set at base load so the snapshot's 09:36 is the moment of loading.
+ALTER TABLE ops.clock ADD COLUMN IF NOT EXISTS live_lag interval NOT NULL DEFAULT '0';
 
 -- Drivers added at runtime carry a display name and contact details (PII: masked before any model call).
 -- owner-operators have no carrier

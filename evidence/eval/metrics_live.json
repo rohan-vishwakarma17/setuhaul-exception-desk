@@ -1,0 +1,670 @@
+{
+  "mode": "live",
+  "started_utc": "2026-11-29T11:51:53+00:00",
+  "sample": "6 conversations (tests/scenarios.py EVAL)",
+  "window": "single evaluation run; scenario fixtures 4 Aug 2026 (morning 09:36, evening 16:30)",
+  "model": "google/gemma-4-31b-it:free",
+  "metrics": {
+    "1_message_to_usable_outcome": {
+      "definition": "wall-clock ms from the driver's first message to the first assistant turn carrying options, a confirmation, a case, a truthful refusal or a recorded ETA (an acknowledgement for the on-time case)",
+      "median_ms": 28486,
+      "max_ms": 47299,
+      "driver_turns_to_usable_median": 1,
+      "numerator": 5,
+      "denominator": 6,
+      "value": 0.833,
+      "note": "replay = backend latency only (no model); live = includes free-model latency"
+    },
+    "2_resolved_without_takeover": {
+      "definition": "conversations reaching the expected outcome without a coordinator case, among those not expected to escalate",
+      "numerator": 4,
+      "denominator": 5,
+      "value": 0.8
+    },
+    "3_conflicting_or_duplicate_allocations": {
+      "definition": "post-run invariant violations (overlapping active claims, >1 current booking per shipment, orphan claims, confirmed booking without claim) per committed booking",
+      "eval_runs": {
+        "numerator": 0,
+        "denominator": 2,
+        "value": 0.0
+      },
+      "ten_client_race": {
+        "numerator": 0,
+        "denominator": 5,
+        "value": 0.0,
+        "runs": 5,
+        "clients_per_run": 10,
+        "source": "evidence/integrity/race_results.json"
+      }
+    },
+    "4_options_later_found_infeasible": {
+      "definition": "selections of a shown option refused at commit (stale / no longer fits) per selection",
+      "numerator": 0,
+      "denominator": 2,
+      "value": 0.0,
+      "note": "the connected demo deliberately produces one (SHP1006 vs SHP1012); race: 45 of 50 by design"
+    },
+    "5_no_slot_escalations_handled": {
+      "definition": "conversations with no feasible window that ended in a case with owner and due time and the existing booking kept",
+      "numerator": 1,
+      "denominator": 1,
+      "value": 1.0
+    },
+    "6_gate_in_to_dock_in_after_rescheduling": {
+      "status": "UNMEASURED",
+      "events_needed": "gate_in_ts and dock_in_ts for trucks whose booking was replaced; the snapshot has dock-in only for SHP1002 (not rescheduled). Measurable on the hosted system from ops.checkins once the gate records dock-in for rebooked trucks."
+    },
+    "7_warehouse_slot_utilisation": {
+      "definition": "active claimed dock-minutes / published dock-minutes without an outage, Jaipur, snapshot day (morning fixture state)",
+      "numerator": 1050,
+      "denominator": 4410,
+      "value": 0.238,
+      "note": "state at 09:36, not an outcome; legacy claims extended to full unload intervals"
+    },
+    "8_priority_policy_violations": {
+      "definition": "served pairs where a higher-priority job starts after a lower one on a window it could use",
+      "fcfs": 0,
+      "priority_ageing": 0,
+      "sample": "seed batch 09:55: SHP1006, SHP1012, SHP1013, SHP1014"
+    },
+    "9_driver_clarification_turns": {
+      "definition": "assistant questions that did not also carry options/confirmation/case, per conversation",
+      "mean": 0.5,
+      "by_conversation": {
+        "SHP1006": 1,
+        "SHP1015": 0,
+        "THR010": 1,
+        "THR011": 0,
+        "SHP1013": 1,
+        "ON_TIME": 0
+      }
+    },
+    "x_unnecessary_tool_calls": {
+      "numerator": 0,
+      "denominator": 24,
+      "value": 0.0,
+      "definition": "repeat of the same tool+args in a turn, unavailable tool, bad arguments, or any tool beyond context for an on-time message"
+    },
+    "x_llm_errors": {
+      "numerator": 0,
+      "denominator": 13,
+      "value": 0.0,
+      "definition": "assistant turns that fell back to DEGRADED (model unavailable/empty) or raised"
+    },
+    "x_guard_interventions": {
+      "numerator": 2,
+      "denominator": 13,
+      "value": 0.154,
+      "definition": "turns where the reply guard sent a draft back (invented time) or replaced it"
+    },
+    "x_attempts_per_successful_resolution": {
+      "numerator": 2,
+      "denominator": 2,
+      "value": 1.0,
+      "definition": "select attempts per confirmed booking"
+    },
+    "x_correct_outcome": {
+      "numerator": 5,
+      "denominator": 6,
+      "value": 0.833
+    }
+  },
+  "runs": [
+    {
+      "name": "SHP1006",
+      "mode": "live",
+      "expected": "CONFIRMED",
+      "outcome": "CONFIRMED",
+      "correct_outcome": true,
+      "driver_turns": 5,
+      "assistant_turns": 5,
+      "clarifying_questions": 1,
+      "model_tool_calls": 9,
+      "unnecessary_tool_calls": 0,
+      "degraded_turns": 0,
+      "guarded_turns": 0,
+      "template_turns": 0,
+      "turn_ms": [
+        {
+          "ms": 10540
+        },
+        {
+          "ms": 17953
+        },
+        {
+          "ms": 9466
+        },
+        {
+          "ms": 12899
+        },
+        {
+          "ms": 16091
+        }
+      ],
+      "total_ms": 66948,
+      "message_to_usable_ms": 28486,
+      "usable_after_driver_turns": 2,
+      "selects": 2,
+      "confirmations": 2,
+      "refused_after_shown": 0,
+      "no_options_seen": false,
+      "case": [],
+      "booking_changed": true,
+      "invariant_violations": 0,
+      "transcript": [
+        {
+          "role": "DRIVER",
+          "mode": "DRIVER",
+          "text": "Tyre damaged near Shahpura, around 90 minutes late",
+          "tools": null
+        },
+        {
+          "role": "ASSISTANT",
+          "mode": "LIVE",
+          "text": "Is that 90 minutes the total delay to arrival, or the repair time?",
+          "tools": [
+            {
+              "tool": "get_trip_context",
+              "args": {},
+              "result_error": null
+            }
+          ]
+        },
+        {
+          "role": "DRIVER",
+          "mode": "DRIVER",
+          "text": "fixed now, 90 min is total. anything after 7",
+          "tools": null
+        },
+        {
+          "role": "ASSISTANT",
+          "mode": "LIVE",
+          "text": "Three slots today at 19:00–19:45:\n1. Dock D1\n2. Dock D2\n3. Dock D3\n\nWhich one would you like?",
+          "tools": [
+            {
+              "tool": "record_eta",
+              "args": {
+                "kind": "DELAY_MINUTES",
+                "cause": "BREAKDOWN_FIXED",
+                "hedged": true,
+                "minutes": 90,
+                "minutes_meaning": "TOTAL_DELAY"
+              },
+              "result_error": null
+            },
+            {
+              "tool": "set_constraints",
+              "args": {
+                "earliest_local": "7"
+              },
+              "result_error": null
+            },
+            {
+              "tool": "get_options",
+              "args": {
+                "limit": 3
+              },
+              "result_error": null
+            }
+          ]
+        },
+        {
+          "role": "DRIVER",
+          "mode": "DRIVER",
+          "text": "the second one works, but I must leave by 9",
+          "tools": null
+        },
+        {
+          "role": "ASSISTANT",
+          "mode": "LIVE",
+          "text": "Confirmed: Dock D2, 19:00–19:45 today. Your earlier booking APT1006 is released.",
+          "tools": [
+            {
+              "tool": "set_constraints",
+              "args": {
+                "latest_local": "9",
+                "latest_meaning": "GATE_OUT"
+              },
+              "result_error": null
+            },
+            {
+              "tool": "select_option",
+              "args": {
+                "option_number": 2
+              },
+              "result_error": null
+            }
+          ]
+        },
+        {
+          "role": "DRIVER",
+          "mode": "DRIVER",
+          "text": "actually I can come earlier, anything after 2 pm?",
+          "tools": null
+        },
+        {
+          "role": "ASSISTANT",
+          "mode": "LIVE",
+          "text": "Three slots today at 14:00–14:45:\n1. Dock D1\n2. Dock D2\n3. Dock D3\n\nWhich one would you like?",
+          "tools": [
+            {
+              "tool": "set_constraints",
+              "args": {
+                "earliest_local": "14:00"
+              },
+              "result_error": null
+            },
+            {
+              "tool": "get_options",
+              "args": {
+                "limit": 3
+              },
+              "result_error": null
+            }
+          ]
+        },
+        {
+          "role": "DRIVER",
+          "mode": "DRIVER",
+          "text": "take the first one",
+          "tools": null
+        },
+        {
+          "role": "ASSISTANT",
+          "mode": "LIVE",
+          "text": "Confirmed: Dock D1, 14:00–14:45 today. Your earlier booking is released.",
+          "tools": [
+            {
+              "tool": "select_option",
+              "args": {
+                "option_number": 1
+              },
+              "result_error": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SHP1015",
+      "mode": "live",
+      "expected": "ESCALATED",
+      "outcome": "ESCALATED",
+      "correct_outcome": true,
+      "driver_turns": 2,
+      "assistant_turns": 2,
+      "clarifying_questions": 0,
+      "model_tool_calls": 4,
+      "unnecessary_tool_calls": 0,
+      "degraded_turns": 0,
+      "guarded_turns": 0,
+      "template_turns": 0,
+      "turn_ms": [
+        {
+          "ms": 23204
+        },
+        {
+          "ms": 5570
+        }
+      ],
+      "total_ms": 28775,
+      "message_to_usable_ms": 23200,
+      "usable_after_driver_turns": 1,
+      "selects": 0,
+      "confirmations": 0,
+      "refused_after_shown": 0,
+      "no_options_seen": true,
+      "case": {
+        "trigger": "NO_FEASIBLE_SLOT",
+        "owner_principal": "coord:FAC-JAI-01",
+        "due_at": "2026-08-04 11:30:00+00:00",
+        "status": "OPEN"
+      },
+      "booking_changed": false,
+      "invariant_violations": 0,
+      "transcript": [
+        {
+          "role": "DRIVER",
+          "mode": "DRIVER",
+          "text": "Evening traffic. ETA 6:30. Can the reefer unload tonight?",
+          "tools": null
+        },
+        {
+          "role": "ASSISTANT",
+          "mode": "LIVE",
+          "text": "Your 18:30 ETA misses the confirmed 17:00–18:00 reefer slot at D5. No later reefer windows are open tonight (D5 has outages at 19:00, 20:00, 21:00). I’ve opened **CASE-707AA1** with the Jaipur operations coordinator; they’ll reply by 17:00 today. Your current booking is kept for now.",
+          "tools": [
+            {
+              "tool": "get_trip_context",
+              "args": {},
+              "result_error": null
+            },
+            {
+              "tool": "record_eta",
+              "args": {
+                "kind": "ARRIVAL_TIME",
+                "cause": "TRAFFIC",
+                "hedged": false,
+                "arrival_local": "18:30"
+              },
+              "result_error": null
+            },
+            {
+              "tool": "get_options",
+              "args": {
+                "limit": 3
+              },
+              "result_error": null
+            },
+            {
+              "tool": "hand_off",
+              "args": {
+                "summary": "Driver ETA 18:30 today misses confirmed 17:00-18:00 reefer slot at D5; no later reefer windows available tonight",
+                "trigger": "NO_FEASIBLE_SLOT"
+              },
+              "result_error": null
+            }
+          ]
+        },
+        {
+          "role": "DRIVER",
+          "mode": "DRIVER",
+          "text": "ok what happens now",
+          "tools": null
+        },
+        {
+          "role": "ASSISTANT",
+          "mode": "LIVE",
+          "text": "The coordinator will review CASE-707AA1 by 17:00 today and contact you with options (re-schedule, hold, or cancel). Your 17:00–18:00 D5 slot stays active until they decide.",
+          "tools": null
+        }
+      ]
+    },
+    {
+      "name": "THR010",
+      "mode": "live",
+      "expected": "ETA_RECORDED",
+      "outcome": "ETA_RECORDED",
+      "correct_outcome": true,
+      "driver_turns": 2,
+      "assistant_turns": 2,
+      "clarifying_questions": 1,
+      "model_tool_calls": 5,
+      "unnecessary_tool_calls": 0,
+      "degraded_turns": 0,
+      "guarded_turns": 0,
+      "template_turns": 0,
+      "turn_ms": [
+        {
+          "ms": 6195
+        },
+        {
+          "ms": 41109
+        }
+      ],
+      "total_ms": 47304,
+      "message_to_usable_ms": 47299,
+      "usable_after_driver_turns": 2,
+      "selects": 0,
+      "confirmations": 0,
+      "refused_after_shown": 0,
+      "no_options_seen": false,
+      "case": [],
+      "booking_changed": false,
+      "invariant_violations": 0,
+      "transcript": [
+        {
+          "role": "DRIVER",
+          "mode": "DRIVER",
+          "text": "I will be late by 45 minutes.",
+          "tools": null
+        },
+        {
+          "role": "ASSISTANT",
+          "mode": "LIVE",
+          "text": "Which shipment are you referring to — SHP1004 (ORD-260804-004) or SHP1020 (ORD-260804-020)?",
+          "tools": [
+            {
+              "tool": "get_trip_context",
+              "args": {},
+              "result_error": null
+            }
+          ]
+        },
+        {
+          "role": "DRIVER",
+          "mode": "DRIVER",
+          "text": "the 020 one",
+          "tools": null
+        },
+        {
+          "role": "ASSISTANT",
+          "mode": "LIVE",
+          "text": "Your18:00–19:00 slot at D2 is at risk. Three docks are free today 19:00–20:00 (D1, D2, D3), but each needs your gross weight to confirm. Which dock would you like?",
+          "tools": [
+            {
+              "tool": "choose_trip",
+              "args": {
+                "shipment_id": "SHP1020"
+              },
+              "result_error": null
+            },
+            {
+              "tool": "get_trip_context",
+              "args": {},
+              "result_error": null
+            },
+            {
+              "tool": "record_eta",
+              "args": {
+                "kind": "DELAY_MINUTES",
+                "cause": "UNKNOWN",
+                "hedged": false,
+                "minutes": 45,
+                "minutes_meaning": "TOTAL_DELAY"
+              },
+              "result_error": null
+            },
+            {
+              "tool": "get_options",
+              "args": {
+                "limit": 3
+              },
+              "result_error": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "THR011",
+      "mode": "live",
+      "expected": "OPTIONS_ONLY",
+      "outcome": "OPTIONS_ONLY",
+      "correct_outcome": true,
+      "driver_turns": 1,
+      "assistant_turns": 1,
+      "clarifying_questions": 0,
+      "model_tool_calls": 4,
+      "unnecessary_tool_calls": 0,
+      "degraded_turns": 0,
+      "guarded_turns": 0,
+      "template_turns": 0,
+      "turn_ms": [
+        {
+          "ms": 24346
+        }
+      ],
+      "total_ms": 24346,
+      "message_to_usable_ms": 24342,
+      "usable_after_driver_turns": 1,
+      "selects": 0,
+      "confirmations": 0,
+      "refused_after_shown": 0,
+      "no_options_seen": false,
+      "case": [],
+      "booking_changed": false,
+      "invariant_violations": 0,
+      "transcript": [
+        {
+          "role": "DRIVER",
+          "mode": "DRIVER",
+          "text": "What slots are possible after 1 PM if I reach around 12:45?",
+          "tools": null
+        },
+        {
+          "role": "ASSISTANT",
+          "mode": "LIVE",
+          "text": "Here are three slots starting at 1 PM today (all 50‑min windows, need gross‑weight confirmation):\n\n1. **D1** – 13:00–13:50  \n2. **D2** – 13:00–13:50  \n3. **D3** – 13:00–13:50  \n\nWhich one would you like?",
+          "tools": [
+            {
+              "tool": "get_trip_context",
+              "args": {},
+              "result_error": null
+            },
+            {
+              "tool": "record_eta",
+              "args": {
+                "kind": "ARRIVAL_TIME",
+                "cause": "UNKNOWN",
+                "hedged": true,
+                "arrival_local": "12:45"
+              },
+              "result_error": null
+            },
+            {
+              "tool": "set_constraints",
+              "args": {
+                "earliest_local": "13:00"
+              },
+              "result_error": null
+            },
+            {
+              "tool": "get_options",
+              "args": {
+                "limit": 3
+              },
+              "result_error": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SHP1013",
+      "mode": "live",
+      "expected": "ETA_RECORDED",
+      "outcome": "ACKNOWLEDGED",
+      "correct_outcome": false,
+      "driver_turns": 2,
+      "assistant_turns": 2,
+      "clarifying_questions": 1,
+      "model_tool_calls": 1,
+      "unnecessary_tool_calls": 0,
+      "degraded_turns": 0,
+      "guarded_turns": 1,
+      "template_turns": 0,
+      "turn_ms": [
+        {
+          "ms": 13662
+        },
+        {
+          "ms": 2959
+        }
+      ],
+      "total_ms": 16621,
+      "message_to_usable_ms": null,
+      "usable_after_driver_turns": null,
+      "selects": 0,
+      "confirmations": 0,
+      "refused_after_shown": 0,
+      "no_options_seen": false,
+      "case": [],
+      "booking_changed": false,
+      "invariant_violations": 0,
+      "transcript": [
+        {
+          "role": "DRIVER",
+          "mode": "DRIVER",
+          "text": "I am [PERSON] one hour.",
+          "tools": null
+        },
+        {
+          "role": "ASSISTANT",
+          "mode": "LIVE",
+          "text": "I see your appointment is at 11:00 today at Dock D2. When you say \"one hour,\" do you mean you'll arrive around 11:00, or something else?",
+          "tools": [
+            {
+              "tool": "get_trip_context",
+              "args": {},
+              "result_error": null
+            }
+          ]
+        },
+        {
+          "role": "DRIVER",
+          "mode": "DRIVER",
+          "text": "reaching the gate at 11, it won't get worse",
+          "tools": null
+        },
+        {
+          "role": "ASSISTANT",
+          "mode": "LIVE",
+          "text": "Great, you're on time for your 11:00 appointment at Dock D2. Safe arrival!",
+          "tools": null
+        }
+      ]
+    },
+    {
+      "name": "ON_TIME",
+      "mode": "live",
+      "expected": "ACKNOWLEDGED",
+      "outcome": "ACKNOWLEDGED",
+      "correct_outcome": true,
+      "driver_turns": 1,
+      "assistant_turns": 1,
+      "clarifying_questions": 0,
+      "model_tool_calls": 1,
+      "unnecessary_tool_calls": 0,
+      "degraded_turns": 0,
+      "guarded_turns": 1,
+      "template_turns": 0,
+      "turn_ms": [
+        {
+          "ms": 38305
+        }
+      ],
+      "total_ms": 38305,
+      "message_to_usable_ms": 38297,
+      "usable_after_driver_turns": 1,
+      "selects": 0,
+      "confirmations": 0,
+      "refused_after_shown": 0,
+      "no_options_seen": false,
+      "case": [],
+      "booking_changed": false,
+      "invariant_violations": 0,
+      "transcript": [
+        {
+          "role": "DRIVER",
+          "mode": "DRIVER",
+          "text": "On schedule, will reach Jaipur DC by 3:30 pm",
+          "tools": null
+        },
+        {
+          "role": "ASSISTANT",
+          "mode": "LIVE",
+          "text": "You’re expecting to arrive before your confirmed 16:00–17:00 slot at dock D4. That works perfectly. Safe travels!",
+          "tools": [
+            {
+              "tool": "get_trip_context",
+              "args": {},
+              "result_error": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "authorisation_denials": "covered by deterministic tests (tests/test_lifecycle.py::test_authorisation, test_auth.py, test_live.py); not a rate in this corpus"
+}

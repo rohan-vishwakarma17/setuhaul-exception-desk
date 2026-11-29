@@ -100,7 +100,11 @@ class Builder:
             self.c.execute("INSERT INTO ops.slots VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
                            (s["slot_id"], s["facility_id"], s["dock_id"], s["slot_start_ts"], s["slot_end_ts"], status,
                             s["block_reason"] if status == "BLOCKED" else None, prov))
-        self.c.execute("INSERT INTO ops.drivers SELECT driver_id, carrier_id, 'SEED' FROM source.drivers")
+        # Names and phones are copied so drivers can sign in by phone and coordinators can recognise them (seen only by
+        # signed-in, linked accounts; masked before any model call). Phones normalised to E.164.
+        self.c.execute("""INSERT INTO ops.drivers (driver_id, carrier_id, provenance, display_name, phone, active)
+                          SELECT driver_id, carrier_id, 'SEED', driver_name, '+' || regexp_replace(phone, '[^0-9]', '', 'g'),
+                                 driver_status = 'ACTIVE' FROM source.drivers""")
 
     # ------------------------------------------------------------------ shipments, check-ins, ETAs, outages
     def shipments(self) -> None:
@@ -285,8 +289,8 @@ class Builder:
 
     # ------------------------------------------------------------------ principals and synthetic extras
     def principals(self) -> None:
-        self.c.execute("""INSERT INTO ops.principals SELECT 'driver:' || driver_id, 'DRIVER', driver_id, NULL, driver_id, 'DEV_IDENTITY'
-                          FROM ops.drivers""")
+        self.c.execute("""INSERT INTO ops.principals SELECT 'driver:' || driver_id, 'DRIVER', driver_id, NULL,
+                          driver_id || COALESCE(' · ' || display_name, '') || COALESCE(' · ' || phone, ''), 'DEV_IDENTITY' FROM ops.drivers""")
         for fid in POLICY:
             self.c.execute("INSERT INTO ops.principals VALUES (%s,'COORDINATOR',NULL,%s,%s,'DEV_IDENTITY')", (f"coord:{fid}", fid, f"Coordinator {fid}"))
             self.c.execute("INSERT INTO ops.principals VALUES (%s,'WAREHOUSE',NULL,%s,%s,'DEV_IDENTITY')", (f"wh:{fid}", fid, f"Warehouse sandbox {fid}"))

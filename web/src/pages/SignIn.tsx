@@ -66,6 +66,7 @@ export default function SignIn() {
       const { data, error } = await client!.auth.signInWithPassword({ email: email.trim(), password });
       if (error || !data.session) throw new Error(error?.message ?? "Sign-in failed");
       const me = await api<Principal>("/api/me", { token: data.session.access_token });
+      if (me.role === "DRIVER") throw Object.assign(new Error("Drivers use the driver app at /driver (phone sign-in)."), { code: "DRIVER" });
       saveSession({ mode: "supabase", me });
       route(me);
     } catch (e: any) {
@@ -74,10 +75,10 @@ export default function SignIn() {
     } finally { setBusy(null); setPassword(""); }
   }
 
-  const groups: [string, string][] = [["DRIVER", "Drivers (phone view)"], ["COORDINATOR", "Coordinators"], ["WAREHOUSE", "Warehouse sandbox"], ["DEMO_ADMIN", "Demo"]];
+  const groups: [string, string][] = [["COORDINATOR", "Coordinators"], ["WAREHOUSE", "Warehouse sandbox"], ["DEMO_ADMIN", "Demo"]];
   return (
     <main className="signin">
-      <h1>SetuHaul exception desk</h1>
+      <h1>SetuHaul coordinator portal</h1>
       <p className="lede">Drivers report delays in plain language; coordinators see who needs a decision. Every booking is decided by code and checked by the database.</p>
       {err && <p className="error" role="alert">{err}</p>}
       {!cfg && !err && <p className="muted">Loading…</p>}
@@ -93,10 +94,7 @@ export default function SignIn() {
             <input id="pw" type="password" autoComplete={creating ? "new-password" : "current-password"} required minLength={creating ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} />
             <button type="submit" disabled={!!busy}>{busy === "supabase" ? "Please wait…" : creating ? "Create account" : "Sign in"}</button>
           </form>
-          <button className="link" onClick={() => { setCreating(!creating); setErr(null); setInfo(null); }}>
-            {creating ? "I already have an account" : "New driver? Create your account"}
-          </button>
-          <p className="muted small">Use the e-mail your coordinator registered for you. An account only sees data once that e-mail is linked to a driver or coordinator.</p>
+          <p className="muted small">Coordinator and warehouse accounts are set up by the administrator. <strong>Drivers:</strong> use the <a href="/driver">driver app</a> with your phone number.</p>
         </section>
       )}
 

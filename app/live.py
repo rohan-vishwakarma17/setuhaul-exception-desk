@@ -152,6 +152,8 @@ def _restore(conn, table: str, upsert: bool) -> int:
     cols = [c for c, _ in _columns(conn, table)]
     col_list = ", ".join(cols)
     if table == "claims":   # a reload may have rebuilt a seed claim on a window a runtime booking already holds
+        # restored claims take fresh ids: the rebuilt seed claims restart the sequence (nothing references claim_id)
+        col_list = ", ".join(c for c in cols if c != "claim_id")
         n = 0
         for (cid,) in conn.execute("SELECT claim_id FROM keep_claims ORDER BY claim_id").fetchall():
             try:
@@ -183,12 +185,21 @@ def _fix_sequences(conn) -> None:
         conn.execute(f"SELECT setval(pg_get_serial_sequence('ops.{t}', '{c}'), GREATEST((SELECT max({c}) FROM ops.{t}), 1))")
 
 
-def load_base(now: datetime | None = None) -> dict:
-    """Rebuild the seed for today; keep everything added at runtime. One transaction; serialised by an advisory lock."""
+STORY_MOMENT = datetime(2026, 8, 4, 9, 36, tzinfo=IST)     # the snapshot's "now": SHP1006 has just reported (morning fixture)
+
+
+def load_base(now: datetime | None = None, anchor: bool = True) -> dict:
+    """Rebuild the seed for today; keep everything added at runtime. One transaction; serialised by an advisory lock.
+
+    anchor=True (decision 2026-11-29, "anchor to now"): the seed is rebuilt at the snapshot's 09:36 state, moved to today's
+    date, and the live clock runs at now() - lag so that 09:36 is the moment of loading — every dummy driver's story is live
+    whenever the base is (re)loaded. anchor=False keeps clock = real time and builds the seed as of the same time of day."""
     now = now or datetime.now(timezone.utc)
     day = today_ist(now)
     offset = (day - BASE_DAY).days
-    equivalent = now - timedelta(days=offset)
+    equivalent = STORY_MOMENT if anchor else now - timedelta(days=offset)
+    story_now = equivalent + timedelta(days=offset)
+    lag = now - story_now
     with psycopg.connect(settings.admin_database_url, **pg_kwargs(settings.admin_database_url)) as conn, conn.transaction():
         conn.execute("SELECT pg_advisory_xact_lock(4242)")
         kept = {}
@@ -214,12 +225,13 @@ def load_base(now: datetime | None = None) -> dict:
         _fix_sequences(conn)
         add_pii_terms(conn)
         conn.execute("""UPDATE ops.clock SET mode = 'LIVE', scenario_now = %s, fixture = 'live', base_day = %s, day_offset = %s,
-                        updated_at = now() WHERE id = 1""", (now, day, offset))
-        conn.execute("UPDATE ops.facility_policy SET no_show_watch_from = %s", (now,))
+                        live_lag = %s, updated_at = now() WHERE id = 1""", (story_now, day, offset, lag))
+        conn.execute("UPDATE ops.facility_policy SET no_show_watch_from = %s", (story_now,))
         feed = _build_feed(conn, equivalent, offset)
         booking.audit(conn, FEED, now, "load_base", "clock", "1", "LIVE",
                       {"day": day.isoformat(), "offset_days": offset, "kept": kept, "slots_generated": slots, "feed_items": feed})
     return {"day": day.isoformat(), "offset_days": offset, "equivalent_snapshot_time": equivalent.astimezone(IST).strftime("%H:%M"),
+            "story_clock_now": story_now.astimezone(IST).strftime("%H:%M"), "clock_lag_min": round(lag.total_seconds() / 60),
             "kept_runtime_rows": {k: v for k, v in kept.items() if v}, "restored": restored, "slots_generated": slots, "feed_items": feed}
 
 

@@ -4,7 +4,7 @@
   "fixture": "morning",
   "entry_point": "HTTP API",
   "result": "PASS",
-  "ran_at_utc": "2026-11-29T11:40:13+00:00",
+  "ran_at_utc": "2026-11-29T12:02:47+00:00",
   "checks": [
     {
       "check": "APT1005 flagged at risk for the outage",
