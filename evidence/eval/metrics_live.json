@@ -1,15 +1,15 @@
 {
   "mode": "live",
-  "started_utc": "2026-11-29T13:35:03+00:00",
+  "started_utc": "2026-11-29T13:58:12+00:00",
   "sample": "6 conversations (tests/scenarios.py EVAL)",
   "window": "single evaluation run; scenario fixtures 4 Aug 2026 (morning 09:36, evening 16:30)",
   "model": "google/gemma-4-31b-it:free",
   "metrics": {
     "1_message_to_usable_outcome": {
       "definition": "wall-clock ms from the driver's first message to the first assistant turn carrying options, a confirmation, a case, a truthful refusal or a recorded ETA (an acknowledgement for the on-time case)",
-      "median_ms": 27460,
-      "max_ms": 104495,
-      "driver_turns_to_usable_median": 1.0,
+      "median_ms": 44214,
+      "max_ms": 70872,
+      "driver_turns_to_usable_median": 1.5,
       "numerator": 6,
       "denominator": 6,
       "value": 1.0,
@@ -69,11 +69,11 @@
     },
     "9_driver_clarification_turns": {
       "definition": "assistant questions that did not also carry options/confirmation/case, per conversation",
-      "mean": 0.5,
+      "mean": 0.67,
       "by_conversation": {
         "SHP1006": 1,
         "SHP1015": 0,
-        "THR010": 1,
+        "THR010": 2,
         "THR011": 0,
         "SHP1013": 1,
         "ON_TIME": 0
@@ -81,9 +81,9 @@
     },
     "x_unnecessary_tool_calls": {
       "numerator": 1,
-      "denominator": 27,
-      "value": 0.037,
-      "definition": "repeat of the same tool+args in a turn, unavailable tool, bad arguments, or any tool beyond context for an on-time message"
+      "denominator": 26,
+      "value": 0.038,
+      "definition": "repeat of the same tool+args in a turn, unavailable tool, bad arguments, or an options search / booking / hand-off for an on-time message"
     },
     "x_llm_errors": {
       "numerator": 0,
@@ -119,30 +119,30 @@
       "driver_turns": 5,
       "assistant_turns": 5,
       "clarifying_questions": 1,
-      "model_tool_calls": 11,
+      "model_tool_calls": 9,
       "unnecessary_tool_calls": 0,
       "degraded_turns": 0,
       "guarded_turns": 0,
       "template_turns": 0,
       "turn_ms": [
         {
-          "ms": 25106
+          "ms": 16135
         },
         {
-          "ms": 79395
+          "ms": 41713
         },
         {
-          "ms": 23647
+          "ms": 12935
         },
         {
-          "ms": 10516
+          "ms": 15768
         },
         {
-          "ms": 5963
+          "ms": 4500
         }
       ],
-      "total_ms": 144626,
-      "message_to_usable_ms": 104495,
+      "total_ms": 91051,
+      "message_to_usable_ms": 57844,
       "usable_after_driver_turns": 2,
       "selects": 2,
       "confirmations": 2,
@@ -161,7 +161,7 @@
         {
           "role": "ASSISTANT",
           "mode": "LIVE",
-          "text": "Is the vehicle fixed now, and is that 90 minutes the total delay to reaching the facility (not just the repair time)?",
+          "text": "Is the tyre fixed now, and is the 90 minutes the total delay to reach the facility (not just repair time)?",
           "tools": [
             {
               "tool": "record_eta",
@@ -172,11 +172,6 @@
                 "minutes": 90,
                 "minutes_meaning": "UNKNOWN"
               },
-              "result_error": null
-            },
-            {
-              "tool": "get_trip_context",
-              "args": {},
               "result_error": null
             }
           ]
@@ -190,13 +185,8 @@
         {
           "role": "ASSISTANT",
           "mode": "LIVE",
-          "text": "Your new ETA is 11:30 (90 min after the 10:00 start). Since you need a slot after 7 PM, here are three options for today:\n\n1. Dock D1 – 19:00–19:45  \n2. Dock D2 – 19:00–19:45  \n3. Dock D3 – 19:00–19:45  \n\nAll are available now. Which one would you like?",
+          "text": "Three slots today at 19:00–19:45:\n1. Dock D1\n2. Dock D2\n3. Dock D3\n\nWhich one would you like?",
           "tools": [
-            {
-              "tool": "get_trip_context",
-              "args": {},
-              "result_error": null
-            },
             {
               "tool": "record_eta",
               "args": {
@@ -233,7 +223,7 @@
         {
           "role": "ASSISTANT",
           "mode": "LIVE",
-          "text": "Confirmed: Dock D2, 19:00–19:45 today. You must be out by 21:00. Your earlier booking APT1006 is released. Safe travels!",
+          "text": "Confirmed: Dock D2, 19:00–19:45 today. You must leave by 21:00. Your earlier booking APT1006 is released.",
           "tools": [
             {
               "tool": "set_constraints",
@@ -261,14 +251,12 @@
         {
           "role": "ASSISTANT",
           "mode": "LIVE",
-          "text": "Here are three slots for today after 2 PM (all 14:00–14:45):\n\n1. Dock D1  \n2. Dock D2  \n3. Dock D3  \n\nWhich one would you like?",
+          "text": "Three slots today at 14:00–14:45:\n1. Dock D1\n2. Dock D2\n3. Dock D3\n\nWhich one would you like?",
           "tools": [
             {
               "tool": "set_constraints",
               "args": {
-                "latest_local": "21:00",
-                "earliest_local": "14:00",
-                "latest_meaning": "GATE_OUT"
+                "earliest_local": "14:00"
               },
               "result_error": null
             },
@@ -290,7 +278,7 @@
         {
           "role": "ASSISTANT",
           "mode": "LIVE",
-          "text": "Confirmed: Dock D1, 14:00–14:45 today. Your earlier booking APT-RT-121230b0ce is released. Safe travels!",
+          "text": "Confirmed: Dock D1, 14:00–14:45 today. Your earlier booking is released.",
           "tools": [
             {
               "tool": "select_option",
@@ -319,14 +307,14 @@
       "template_turns": 0,
       "turn_ms": [
         {
-          "ms": 25522
+          "ms": 48034
         },
         {
-          "ms": 2658
+          "ms": 3198
         }
       ],
-      "total_ms": 28181,
-      "message_to_usable_ms": 25518,
+      "total_ms": 51232,
+      "message_to_usable_ms": 48029,
       "usable_after_driver_turns": 1,
       "selects": 0,
       "confirmations": 0,
@@ -350,7 +338,7 @@
         {
           "role": "ASSISTANT",
           "mode": "LIVE",
-          "text": "Your 18:30 ETA misses the confirmed 17:00–18:00 reefer slot at D5. No reefer docks are free tonight (outages at 19:00, 20:00, 21:00). I’ve opened case **CASE-BF6D52** with the Jaipur coordinator — they’ll reply by 17:00. Your current booking is kept for now.",
+          "text": "Your ETA 18:30 is after the 17:00–18:00 window. No reefer docks are free tonight at Jaipur DC — D5 has outages at 19:00, 20:00 and 21:00.\n\nI’ve opened a case (CASE-C5E220) with the Jaipur operations coordinator. They’ll get back to you by 17:00 today. Your current booking (APT1015A, D5) stays in place for now.",
           "tools": [
             {
               "tool": "get_trip_context",
@@ -377,7 +365,7 @@
             {
               "tool": "hand_off",
               "args": {
-                "summary": "Driver ETA 18:30 misses confirmed 17:00-18:00 reefer slot; no reefer docks available tonight due to outages",
+                "summary": "Driver ETA 18:30, no reefer slots tonight at Jaipur DC",
                 "trigger": "NO_FEASIBLE_SLOT"
               },
               "result_error": null
@@ -393,7 +381,7 @@
         {
           "role": "ASSISTANT",
           "mode": "LIVE",
-          "text": "The coordinator will review by 17:00 and let you know if the 17:00–18:00 slot at D5 can still be used or if a new slot is needed. Keep your current booking until they confirm.",
+          "text": "The coordinator will review the case and contact you by 17:00 today with a decision on tonight’s reefer unload. Your existing appointment (APT1015A, D5) remains unchanged until then.",
           "tools": null
         }
       ]
@@ -406,7 +394,7 @@
       "correct_outcome": true,
       "driver_turns": 2,
       "assistant_turns": 2,
-      "clarifying_questions": 1,
+      "clarifying_questions": 2,
       "model_tool_calls": 4,
       "unnecessary_tool_calls": 0,
       "degraded_turns": 0,
@@ -414,14 +402,14 @@
       "template_turns": 0,
       "turn_ms": [
         {
-          "ms": 43488
+          "ms": 51207
         },
         {
-          "ms": 20042
+          "ms": 19668
         }
       ],
-      "total_ms": 63530,
-      "message_to_usable_ms": 63526,
+      "total_ms": 70875,
+      "message_to_usable_ms": 70872,
       "usable_after_driver_turns": 2,
       "selects": 0,
       "confirmations": 0,
@@ -440,7 +428,7 @@
         {
           "role": "ASSISTANT",
           "mode": "LIVE",
-          "text": "Which trip are you referring to? You have two at SetuHaul Jaipur Distribution Centre:\n1. SHP1004 (ORD-260804-004) – already in yard\n2. SHP1020 (ORD-260804-020) – assigned\n\nYou can tap the one above.",
+          "text": "Which trip are you referring to — ORD-260804-004 (already in yard) or ORD-260804-020?",
           "tools": [
             {
               "tool": "get_trip_context",
@@ -458,12 +446,12 @@
         {
           "role": "ASSISTANT",
           "mode": "LIVE",
-          "text": "Your new ETA is **18:45 today** (45 minutes after the booked 18:00 start). That puts you outside your confirmed 18:00–19:00 window at Dock D2.\n\nWant me to check for later slots today?",
+          "text": "Your new expected arrival is **18:45 today** (45 minutes after the booked 18:00 start). This affects your 18:00–19:00 slot at dock D2.\n\nWould you like me to check alternative windows?",
           "tools": [
             {
               "tool": "choose_trip",
               "args": {
-                "shipment_id": "SHP1020"
+                "shipment_id": "ORD-260804-020"
               },
               "result_error": null
             },
@@ -479,7 +467,7 @@
                 "cause": "UNKNOWN",
                 "hedged": false,
                 "minutes": 45,
-                "minutes_meaning": "UNKNOWN"
+                "minutes_meaning": "TOTAL_DELAY"
               },
               "result_error": null
             }
@@ -503,11 +491,11 @@
       "template_turns": 0,
       "turn_ms": [
         {
-          "ms": 29408
+          "ms": 35254
         }
       ],
-      "total_ms": 29408,
-      "message_to_usable_ms": 29403,
+      "total_ms": 35254,
+      "message_to_usable_ms": 35250,
       "usable_after_driver_turns": 1,
       "selects": 0,
       "confirmations": 0,
@@ -526,7 +514,7 @@
         {
           "role": "ASSISTANT",
           "mode": "LIVE",
-          "text": "Here are the slots after 1 PM today (all 13:00–13:50, 50‑min unload):\n\n1. Dock D1  \n2. Dock D2  \n3. Dock D3  \n\nEach needs a gross‑weight ticket before it can be confirmed. Which one would you like?",
+          "text": "Available today after 1 PM (earliest 13:00):\n1. Dock D1 – 13:00–13:50\n2. Dock D2 – 13:00–13:50\n3. Dock D3 – 13:00–13:50\n\nAll need gross‑weight confirmation before booking. Which one would you like?",
           "tools": [
             {
               "tool": "get_trip_context",
@@ -570,22 +558,22 @@
       "driver_turns": 2,
       "assistant_turns": 2,
       "clarifying_questions": 1,
-      "model_tool_calls": 3,
+      "model_tool_calls": 2,
       "unnecessary_tool_calls": 0,
       "degraded_turns": 0,
-      "guarded_turns": 0,
+      "guarded_turns": 1,
       "template_turns": 0,
       "turn_ms": [
         {
-          "ms": 19279
+          "ms": 29910
         },
         {
-          "ms": 24136
+          "ms": 10493
         }
       ],
-      "total_ms": 43415,
-      "message_to_usable_ms": 19276,
-      "usable_after_driver_turns": 1,
+      "total_ms": 40403,
+      "message_to_usable_ms": 40399,
+      "usable_after_driver_turns": 2,
       "selects": 0,
       "confirmations": 0,
       "refused_after_shown": 0,
@@ -603,21 +591,11 @@
         {
           "role": "ASSISTANT",
           "mode": "LIVE",
-          "text": "You're looking at about 10:36 arrival — that fits your 11:00–12:00 slot at D2 (today). Your appointment is still pending confirmation. Anything else you need?",
+          "text": "Do you mean you'll arrive in one hour, or are you one hour late for the 11:00 appointment?",
           "tools": [
             {
               "tool": "get_trip_context",
               "args": {},
-              "result_error": null
-            },
-            {
-              "tool": "record_eta",
-              "args": {
-                "kind": "ARRIVAL_TIME",
-                "cause": "UNKNOWN",
-                "hedged": true,
-                "arrival_local": "10:36"
-              },
               "result_error": null
             }
           ]
@@ -631,7 +609,7 @@
         {
           "role": "ASSISTANT",
           "mode": "LIVE",
-          "text": "You're set — 11:00 arrival fits your 11:00–12:00 window at D2 (today). Safe entry!",
+          "text": "You're on time for your 11:00–12:00 appointment. Safe arrival.",
           "tools": [
             {
               "tool": "record_eta",
@@ -656,18 +634,18 @@
       "driver_turns": 1,
       "assistant_turns": 1,
       "clarifying_questions": 0,
-      "model_tool_calls": 1,
+      "model_tool_calls": 3,
       "unnecessary_tool_calls": 1,
       "degraded_turns": 0,
-      "guarded_turns": 1,
+      "guarded_turns": 0,
       "template_turns": 0,
       "turn_ms": [
         {
-          "ms": 23020
+          "ms": 26901
         }
       ],
-      "total_ms": 23020,
-      "message_to_usable_ms": 23018,
+      "total_ms": 26901,
+      "message_to_usable_ms": 26897,
       "usable_after_driver_turns": 1,
       "selects": 0,
       "confirmations": 0,
@@ -686,16 +664,28 @@
         {
           "role": "ASSISTANT",
           "mode": "LIVE",
-          "text": "You're on track — your 15:30 arrival is 30 minutes before your 16:00–17:00 appointment at Jaipur DC. No changes needed.",
+          "text": "You're on track. Your appointment is confirmed for **today 16:00–17:00 at dock D4**. Safe drive.",
           "tools": [
+            {
+              "tool": "choose_trip",
+              "args": {
+                "trip_id": "Jaipur DC"
+              },
+              "result_error": "TOOL_NOT_AVAILABLE"
+            },
             {
               "tool": "record_eta",
               "args": {
                 "kind": "ARRIVAL_TIME",
-                "cause": "UNKNOWN",
+                "cause": "OTHER",
                 "hedged": false,
                 "arrival_local": "15:30"
               },
+              "result_error": null
+            },
+            {
+              "tool": "get_trip_context",
+              "args": {},
               "result_error": null
             }
           ]

@@ -104,8 +104,8 @@ def run_one(pool, admin, name, sc, expected, mode):
             if k in seen or res.get("error") in ("TOOL_NOT_AVAILABLE", "BAD_ARGUMENTS"):
                 unnecessary += 1
             seen.add(k)
-    if expected == "ACKNOWLEDGED":
-        unnecessary += sum(1 for x in by_model if x["tool"] not in ("get_trip_context", "get_status"))
+    if expected == "ACKNOWLEDGED":     # recording the stated arrival is right; searching, holding or handing off is not
+        unnecessary += sum(1 for x in by_model if x["tool"] in ("get_options", "select_option", "hand_off"))
     outcome = ("CONFIRMED" if confirmed else "ESCALATED" if case else "OPTIONS_ONLY" if any(x["tool"] == "get_options" for x in tools)
                and expected == "OPTIONS_ONLY" else "ETA_RECORDED" if eta_recorded else "ACKNOWLEDGED" if assistant and not
                [x for x in by_model if x["tool"] not in ("get_trip_context", "get_status")] else "OTHER")
@@ -217,8 +217,8 @@ def main() -> int:
                                          "mean": round(statistics.mean(r["clarifying_questions"] for r in runs), 2),
                                          "by_conversation": {r["name"]: r["clarifying_questions"] for r in runs}},
         "x_unnecessary_tool_calls": {**ratio(sum(r["unnecessary_tool_calls"] for r in runs), sum(r["model_tool_calls"] for r in runs)),
-                                     "definition": "repeat of the same tool+args in a turn, unavailable tool, bad arguments, or any tool beyond "
-                                                   "context for an on-time message"},
+                                     "definition": "repeat of the same tool+args in a turn, unavailable tool, bad arguments, or an options search / "
+                                                   "booking / hand-off for an on-time message"},
         "x_llm_errors": {**ratio(sum(r["degraded_turns"] for r in runs) + sum(1 for r in runs for t in r["turn_ms"] if t.get("error")), asst_turns),
                          "definition": "assistant turns that fell back to DEGRADED (model unavailable/empty) or raised"},
         "x_guard_interventions": {**ratio(sum(r["guarded_turns"] for r in runs), asst_turns),

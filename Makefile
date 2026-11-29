@@ -1,12 +1,17 @@
 PY ?= python3
+PY312 ?= $(shell command -v python3.12 || echo python3)
 VENV := .venv/bin/python
 
-.PHONY: setup rebuild audit traces m1 pg db import fixture serve web test race report m2 conversations smoke m3 scenarios clean
+.PHONY: setup dev rebuild audit traces m1 pg db import fixture serve web test race report m2 conversations smoke m3 scenarios eval eval-live drills load browser browser-hosted m4 deploy clean
 
 ## One-time: Python 3.12 venv with pinned dependencies, local Postgres cluster
 setup:
-	/opt/homebrew/bin/python3.12 -m venv .venv && $(VENV) -m pip install -q -r requirements.lock
+	$(PY312) -m venv .venv && $(VENV) -m pip install -q -r requirements.lock -r requirements-dev.txt
+	$(VENV) -m playwright install chromium >/dev/null
 	scripts/pg_local.sh start
+
+## One command, from a clean checkout (with inputs/ present): install, build the database and UI, run the app
+dev: setup db web serve
 
 ## Milestone 1 ---------------------------------------------------------------
 rebuild:
@@ -73,6 +78,26 @@ m3: web test conversations smoke
 scenarios: pg
 	$(VENV) -m pytest -q tests/test_scenarios.py
 	$(VENV) scripts/scenario_index.py
+
+## Milestone 4 — evaluation, drills, load, browser (evidence/*)
+eval: pg
+	LLM_PROVIDER=none $(VENV) scripts/evaluate.py --mode replay
+eval-live: pg
+	$(VENV) scripts/evaluate.py --mode live
+drills: pg
+	$(VENV) scripts/failure_drills.py
+load: pg
+	$(VENV) scripts/load_run.py
+browser: pg web
+	$(VENV) scripts/browser_smoke.py local
+browser-hosted:
+	$(VENV) scripts/browser_smoke.py hosted
+m4: test scenarios eval drills browser
+
+## Hosted: Supabase (DB + Auth) + Vercel — see docs/07 and scripts/deploy.py
+deploy:
+	$(VENV) scripts/deploy.py supabase
+	$(VENV) scripts/deploy.py vercel
 
 clean:
 	rm -rf data/build

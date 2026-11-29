@@ -4,7 +4,7 @@
   "fixture": "morning",
   "entry_point": "seed import + conversation engine (REPLAY)",
   "result": "PASS",
-  "ran_at_utc": "2026-11-29T13:43:38+00:00",
+  "ran_at_utc": "2026-11-29T14:05:37+00:00",
   "checks": [
     {
       "check": "seed: EXC009 kept as DUPLICATE, not a second open request",

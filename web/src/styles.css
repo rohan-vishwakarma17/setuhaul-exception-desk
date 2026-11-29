@@ -167,3 +167,4 @@ tr.muted td { opacity: .6; }
 .turn-driver { background: rgba(31,95,191,.08); justify-self: end; }
 .turn-assistant, .turn-system, .turn-operations { background: var(--panel, #fff); }
 @media (max-width: 800px) { .convs { grid-template-columns: 1fr; height: auto; } }
+.pre { white-space: pre-wrap; }

@@ -131,6 +131,16 @@ def maybe_tick() -> None:
         _w.tick(pool)
 
 
+def after_reply() -> None:
+    """Local server: deliver notifications at once (tests rely on it). Serverless: the driver's request returns as soon as
+    the reply is stored; due work runs on the throttled per-request tick instead (found in the hosted browser smoke:
+    the reply was visible but the composer still said 'Sending…' while the full worker tick ran)."""
+    if SERVERLESS:
+        maybe_tick()
+    else:
+        worker.tick(pool)
+
+
 @app.get("/api/driver/trips")
 def trips(request: Request, authorization: str | None = Header(None)):
     c = ctx(request, authorization)
@@ -289,7 +299,7 @@ def chat_view(cid: str, request: Request, authorization: str | None = Header(Non
 def chat_message(cid: str, body: MsgIn, request: Request, authorization: str | None = Header(None),
                  idempotency_key: str | None = Header(None)):
     out = conversation.handle_message(pool, ctx(request, authorization), cid, body.text, idempotency_key)
-    worker.tick(pool)
+    after_reply()
     with pool.connection() as conn:
         return {**out, **{k: v for k, v in conversation.view(conn, ctx(request, authorization), out["conversation_id"]).items() if k == "turns"}}
 
@@ -299,7 +309,7 @@ def chat_action(cid: str, body: ActionIn, request: Request, authorization: str |
                 idempotency_key: str | None = Header(None)):
     c = ctx(request, authorization)
     out = conversation.structured_action(pool, c, cid, body.action, body.option_number, idempotency_key, shipment_id=body.shipment_id)
-    worker.tick(pool)
+    after_reply()
     with pool.connection() as conn:     # the chat may have continued in the trip's existing conversation
         return conversation.view(conn, c, out["conversation_id"])
 

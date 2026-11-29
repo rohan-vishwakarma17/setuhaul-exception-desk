@@ -1,0 +1,38 @@
+{
+  "target": "local",
+  "ran_at_utc": "2026-11-29T14:07:08+00:00",
+  "checks": [
+    {
+      "check": "coordinator dev sign-in \u2192 exceptions board",
+      "pass": true,
+      "s": 1.7
+    },
+    {
+      "check": "manage tab lists shipments",
+      "pass": true,
+      "s": 0.1
+    },
+    {
+      "check": "driver page: pick DRV006, choose trip, send a message, get a reply",
+      "pass": true,
+      "s": 0.3
+    },
+    {
+      "check": "driver taps Show options \u2192 option cards",
+      "pass": true,
+      "s": 2.7
+    },
+    {
+      "check": "coordinator Driver chats shows that chat with transcript",
+      "pass": true,
+      "s": 0.3
+    }
+  ],
+  "screenshots": [
+    "docs/screenshots/local-coordinator-board.png",
+    "docs/screenshots/local-driver-chat.png",
+    "docs/screenshots/local-driver-chats.png",
+    "docs/screenshots/local-driver-options.png",
+    "docs/screenshots/local-manage.png"
+  ]
+}

@@ -1,14 +1,14 @@
 {
   "mode": "replay",
-  "started_utc": "2026-11-29T13:40:40+00:00",
+  "started_utc": "2026-11-29T14:03:29+00:00",
   "sample": "6 conversations (tests/scenarios.py EVAL)",
   "window": "single evaluation run; scenario fixtures 4 Aug 2026 (morning 09:36, evening 16:30)",
   "model": null,
   "metrics": {
     "1_message_to_usable_outcome": {
       "definition": "wall-clock ms from the driver's first message to the first assistant turn carrying options, a confirmation, a case, a truthful refusal or a recorded ETA (an acknowledgement for the on-time case)",
-      "median_ms": 11,
-      "max_ms": 21,
+      "median_ms": 12,
+      "max_ms": 19,
       "driver_turns_to_usable_median": 1.5,
       "numerator": 6,
       "denominator": 6,
@@ -83,7 +83,7 @@
       "numerator": 0,
       "denominator": 25,
       "value": 0.0,
-      "definition": "repeat of the same tool+args in a turn, unavailable tool, bad arguments, or any tool beyond context for an on-time message"
+      "definition": "repeat of the same tool+args in a turn, unavailable tool, bad arguments, or an options search / booking / hand-off for an on-time message"
     },
     "x_llm_errors": {
       "numerator": 0,
@@ -126,13 +126,13 @@
       "template_turns": 0,
       "turn_ms": [
         {
-          "ms": 12
+          "ms": 10
         },
         {
-          "ms": 12
+          "ms": 11
         },
         {
-          "ms": 15
+          "ms": 16
         },
         {
           "ms": 9
@@ -141,8 +141,8 @@
           "ms": 8
         }
       ],
-      "total_ms": 55,
-      "message_to_usable_ms": 21,
+      "total_ms": 54,
+      "message_to_usable_ms": 19,
       "usable_after_driver_turns": 2,
       "selects": 2,
       "confirmations": 2,
@@ -312,14 +312,14 @@
       "template_turns": 0,
       "turn_ms": [
         {
-          "ms": 14
+          "ms": 15
         },
         {
           "ms": 4
         }
       ],
-      "total_ms": 18,
-      "message_to_usable_ms": 12,
+      "total_ms": 19,
+      "message_to_usable_ms": 14,
       "usable_after_driver_turns": 1,
       "selects": 0,
       "confirmations": 0,
@@ -416,11 +416,11 @@
           "ms": 3
         },
         {
-          "ms": 5
+          "ms": 6
         }
       ],
-      "total_ms": 7,
-      "message_to_usable_ms": 6,
+      "total_ms": 9,
+      "message_to_usable_ms": 7,
       "usable_after_driver_turns": 2,
       "selects": 0,
       "confirmations": 0,
@@ -501,7 +501,7 @@
         }
       ],
       "total_ms": 15,
-      "message_to_usable_ms": 14,
+      "message_to_usable_ms": 13,
       "usable_after_driver_turns": 1,
       "selects": 0,
       "confirmations": 0,

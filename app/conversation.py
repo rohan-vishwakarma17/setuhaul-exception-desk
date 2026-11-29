@@ -70,6 +70,8 @@ Rules:
 - LANGUAGE: reply in the language and script the driver last wrote in (Hindi, Hinglish, Marathi, Punjabi, Tamil,
   Telugu, Bengali, Gujarati, Kannada, Urdu, English or any other). Understand mixed-language messages. Tool arguments
   stay in English (times as "HH:MM" or bare numbers). Write clock times with ASCII digits (e.g. 13:00) in every language.
+  Hindi written in Latin letters (Hinglish, e.g. "mera tyre theek ho gaya") gets a Hinglish reply, not English.
+- Plain text only: no Markdown (no **bold**, no headings). Short numbered lines are fine.
 """
 
 
@@ -221,7 +223,7 @@ def staff_list(conn, ctx: Ctx, facility_id: str) -> list[dict]:
                          LEFT JOIN ops.appointments a ON a.shipment_id = c.shipment_id AND a.is_current
                               AND a.status IN ('PENDING_CONFIRMATION','CONFIRMED','IN_PROGRESS')
                          LEFT JOIN ops.docks dk ON dk.dock_id = a.dock_id
-                         WHERE {_FAC_OF} = %s ORDER BY c.updated_at DESC LIMIT 200""", facility_id)
+                         WHERE {_FAC_OF} = %s AND c.status <> 'CLOSED' ORDER BY c.updated_at DESC LIMIT 200""", facility_id)
     for r in out:
         st = r.pop("state") or {}
         r.update(script=st.get("script", "Latin"), eta=st.get("eta"), constraints=st.get("constraints"),

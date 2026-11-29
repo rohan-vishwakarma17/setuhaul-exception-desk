@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
+import RichText from "../components/RichText";
 import { api, idemKey } from "../api";
 
 type Card = { type: string; [k: string]: any };
@@ -114,7 +115,7 @@ export default function Driver() {
         {v.turns.map((t) => (
           <li key={t.turn_id} className={`bubble ${t.role === "DRIVER" ? "me" : t.role === "OPERATIONS" ? "ops" : t.role === "SYSTEM" ? "sys" : "bot"}`}>
             {t.role !== "DRIVER" && <span className="who-label">{t.role === "SYSTEM" ? "Notification" : MODE_LABEL[t.mode] ?? t.mode}</span>}
-            <p>{t.text}</p>
+            <p className="pre"><RichText text={t.text} /></p>
             {t.cards.map((c, i) => <CardView key={i} c={c} latest={c === latestOptions} disabled={busy || handedOff} onChoose={(n) => act("choose", n)} onAct={act} />)}
             <span className="at">{t.at}</span>
           </li>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import RichText from "../components/RichText";
 import { api, session } from "../api";
 
 /** Coordinator view of every driver chat at the facility, live. */
@@ -35,7 +36,7 @@ export default function Conversations() {
           <button key={c.conversation_id} className={`queue-item ${sel === c.conversation_id ? "active" : ""}`} onClick={() => setSel(c.conversation_id)}>
             <span className="row"><strong>{c.driver_name ?? c.driver_id}</strong><span className="muted small">{c.last_at}</span></span>
             <span className="small">{c.order_reference ?? "trip not chosen yet"} · {c.script !== "Latin" ? c.script + " · " : ""}{c.status}</span>
-            <span className="small muted clamp">{c.last_role === "DRIVER" ? "🚚 " : "↩ "}{c.last_text}</span>
+            <span className="small muted clamp">{c.last_role === "DRIVER" ? "🚚 " : "↩ "}{(c.last_text ?? "").replace(/\*\*/g, "")}</span>
             <span className="small">
               {c.eta?.local && <span className="pill">ETA {c.eta.local}</span>}
               {c.booking_status && <span className="pill pill-ok">{c.booking_status} {c.dock_code} {c.booking_start}</span>}
@@ -62,7 +63,7 @@ export default function Conversations() {
               {v.turns.map((t: any) => (
                 <li key={t.turn_id} className={`turn turn-${t.role.toLowerCase()}`}>
                   <span className="muted small">{t.at} · {t.role}{t.mode && t.role !== "DRIVER" ? ` · ${t.mode}` : ""}{t.guard ? ` · guard ${t.guard}` : ""}</span>
-                  <p>{t.text}</p>
+                  <p><RichText text={t.text} /></p>
                   {t.tools?.length > 0 && <p className="small muted">tools: {t.tools.map((x: any) => x.tool + (x.error ? ` (${x.error})` : "")).join(", ")}</p>}
                 </li>
               ))}
