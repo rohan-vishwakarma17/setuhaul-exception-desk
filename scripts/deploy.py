@@ -115,8 +115,14 @@ def vercel() -> None:
     vc = ["npx", "--yes", "vercel@latest", *tok]
     if not (ROOT / ".vercel" / "project.json").exists():
         subprocess.run([*vc, "link", "--yes", "--project", "setuhaul-exception-desk"], cwd=ROOT, check=True)
+    # The Vercel CLI no longer removes a variable without a person approving it (--yes is refused), so existing
+    # variables are left as they are; change a value in the Vercel dashboard. Only missing variables are added.
+    listed = subprocess.run([*vc, "env", "ls", "production"], cwd=ROOT, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    existing = {ln.split()[0] for ln in listed.stdout.splitlines() if ln.strip() and ln.split()[0].isupper()}
     for k, v in values.items():
-        subprocess.run([*vc, "env", "rm", k, "production", "--yes"], cwd=ROOT, capture_output=True)
+        if k in existing:
+            print(f"  env {k}: already set (left unchanged)")
+            continue
         r = subprocess.run([*vc, "env", "add", k, "production"], cwd=ROOT, input=v, text=True, capture_output=True)
         if r.returncode:
             raise SystemExit(f"Failed to set Vercel environment variable {k}; deployment stopped.")
