@@ -271,7 +271,7 @@ function Facility({ fid, run, busy, admin }: { fid: string; run: Run; busy: bool
         <div className="card">
           <strong>Base data</strong>
           <p className="small muted">Rebuilds the seed for today. Everything added here (drivers, vehicles, shipments and their bookings, docks, hours, outages) is kept. Runs automatically on the first request of each day.</p>
-          <button className="ghost" disabled={busy} onClick={() => confirm("Reload today's base data?") && run(() => api("/api/admin/base/reload", { body: {} }), (r: any) => `Base data reloaded for ${r.day}; ${r.feed_items} seed events queued for later today.`)}>Reload base data</button>
+          <button className="ghost" disabled={busy} onClick={() => confirm("Reload today's base data?") && run(() => api("/api/admin/base/reload", { body: {} }), (r: any) => `Base data reloaded for ${r.day}; ${r.feed_items} seed events queued for later today.` + (r.demo_cast ? ` Presentation cast: ${r.demo_cast.trips} trips rebuilt for ${r.demo_cast.drivers} drivers.` : ""))}>Reload base data</button>
         </div>
       )}
     </section>

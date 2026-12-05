@@ -1,6 +1,6 @@
 """Deploy to the hosted stack: Supabase (Postgres + Auth) and Vercel (React static + FastAPI function).
 
-  python scripts/deploy.py supabase   # migrate, app-role password, private seed import, today's base data, admin links
+  python scripts/deploy.py supabase   # migrate, app-role password, private seed import, today's base data + cast, admin links
   python scripts/deploy.py vercel     # copy configuration into Vercel's encrypted env store (production), then deploy
 
 Reads .env. Never prints a secret: values go to subprocesses through stdin or environment, never argv or stdout.
@@ -73,9 +73,11 @@ def supabase() -> None:
         if r.returncode:
             sys.exit(f"{script} failed:\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}")
     from app import live
-    print("4/6 base data for today …")
-    out = live.load_base()
-    print(f"    day {out['day']}, seed moved {out['offset_days']} days, {out['slots_generated']} slots, {out['feed_items']} seed events queued")
+    print("4/6 base data for today + presentation cast …")
+    os.environ["SETUHAUL_DEMO_CAST"] = "1"        # the hosted deployment rebuilds the cast on every reload (docs/03, 2026-12-05)
+    out = live.reload_day()
+    print(f"    day {out['day']}, seed moved {out['offset_days']} days, {out['slots_generated']} slots, {out['feed_items']} seed events queued"
+          f", cast {out.get('demo_cast', {}).get('trips', 0)} trips")
     admins = [e.strip().lower() for e in env.get("ADMIN_EMAILS", "").split(",") if e.strip()]
     with psycopg.connect(session, autocommit=True) as c:
         for e in admins:
@@ -108,7 +110,7 @@ def vercel() -> None:
     values.update({"DATABASE_URL": app_url, "ADMIN_DATABASE_URL": session, "SUPABASE_PUBLISHABLE_KEY": pub or "",
                    "SETUHAUL_JWT_SECRET": env["SETUHAUL_JWT_SECRET_PROD"], "CRON_SECRET": env["CRON_SECRET"],
                    "SETUHAUL_ENV": "prod", "SETUHAUL_ALLOW_DEV_AUTH": "0", "SETUHAUL_WORKER": "0", "LLM_PROVIDER": "openrouter",
-                   "SETUHAUL_ENABLE_DEMO_RESET": "0", "OPENROUTER_REASONING_TOKENS": env.get("OPENROUTER_REASONING_TOKENS", "1024")})
+                   "SETUHAUL_ENABLE_DEMO_RESET": "0", "SETUHAUL_DEMO_CAST": "1", "OPENROUTER_REASONING_TOKENS": env.get("OPENROUTER_REASONING_TOKENS", "1024")})
     tok = ["--token", env["VERCEL_TOKEN"]] if env.get("VERCEL_TOKEN") else []
     vc = ["npx", "--yes", "vercel@latest", *tok]
     if not (ROOT / ".vercel" / "project.json").exists():

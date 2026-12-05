@@ -235,6 +235,29 @@ def load_base(now: datetime | None = None, anchor: bool = True) -> dict:
             "kept_runtime_rows": {k: v for k, v in kept.items() if v}, "restored": restored, "slots_generated": slots, "feed_items": feed}
 
 
+def reload_day(now: datetime | None = None, only_if_stale: bool = False) -> dict:
+    """The daily reload used by the cron, the first request of a new day and the admin action: base data for today, then
+    (when SETUHAUL_DEMO_CAST=1, i.e. hosted) the presentation cast rebuilt around the new story clock. A session lock
+    serialises whole reloads, so two instances noticing the new day cannot build the cast twice."""
+    from app import demo_cast
+    with psycopg.connect(settings.admin_database_url, autocommit=True, **pg_kwargs(settings.admin_database_url)) as lock:
+        lock.execute("SELECT pg_advisory_lock(4243)")
+        if only_if_stale:
+            c = one(lock, "SELECT base_day FROM ops.clock WHERE id = 1")
+            if c and c["base_day"] and c["base_day"] >= today_ist(now):
+                return {}
+        cleared = 0
+        if demo_cast.enabled():
+            with psycopg.connect(settings.admin_database_url, **pg_kwargs(settings.admin_database_url)) as conn, conn.transaction():
+                cleared = demo_cast.clear(conn)
+        out = load_base(now)
+        if demo_cast.enabled():
+            built = demo_cast.build()
+            out["demo_cast"] = {"cleared_trips": cleared, "drivers": len(built["drivers"]), "trips": len(built["trips"]),
+                                "booked": sum(any(n.startswith(("CONFIRMED", "AWAITING")) for n in t["notes"]) for t in built["trips"])}
+        return out
+
+
 def add_pii_terms(conn) -> None:
     """Names and plates entered at runtime are masked before any model call, like the seed's."""
     conn.execute("""INSERT INTO ops.pii_terms (term, kind) SELECT DISTINCT lower(t), k FROM (
@@ -496,7 +519,7 @@ def maintain(force: bool = False) -> dict:
         if not c or c["mode"] != "LIVE":
             return {}
         if c["base_day"] and c["base_day"] < today_ist():
-            return {"reloaded": load_base()}
+            return {"reloaded": reload_day(only_if_stale=True)}
         with conn.transaction():
             now = clock_now(conn)
             applied = apply_feed(conn, now)

@@ -5,7 +5,7 @@ PY ?= python3
 PY312 ?= $(shell command -v python3.12 || echo python3)
 VENV := .venv/bin/python
 
-.PHONY: setup dev rebuild audit traces m1 pg db import fixture serve web test race report m2 conversations smoke m3 scenarios eval eval-live drills load browser browser-hosted m4 deploy clean
+.PHONY: setup dev rebuild audit traces m1 pg db import fixture serve web test race report m2 conversations smoke m3 scenarios eval eval-live drills load browser browser-hosted m4 demo-cast deploy clean
 
 ## One-time: Python 3.12 venv with pinned dependencies, local Postgres cluster
 setup:
@@ -98,6 +98,10 @@ browser-hosted:
 m4: test scenarios eval drills browser
 
 ## Hosted: Supabase (DB + Auth) + Vercel — see docs/07 and scripts/deploy.py
+## Reset the local dev database to today with the presentation cast (hosted: scripts/demo_extras.py --hosted)
+demo-cast: pg
+	$(VENV) scripts/demo_extras.py
+
 deploy:
 	$(VENV) scripts/deploy.py supabase
 	$(VENV) scripts/deploy.py vercel

@@ -627,16 +627,16 @@ def base_reload(request: Request, authorization: str | None = Header(None)):
     c = ctx(request, authorization)
     if c.principal["role"] != "DEMO_ADMIN":
         raise DomainError("FORBIDDEN", 403, "Admin only")
-    return live.load_base()
+    return live.reload_day()
 
 
 @app.get("/api/cron/daily")
 def cron_daily(authorization: str | None = Header(None)):
-    """Vercel Cron (daily): reload the base data for the new day. Protected by CRON_SECRET."""
+    """Vercel Cron (daily): reload the base data (and, hosted, the presentation cast) for the new day. Protected by CRON_SECRET."""
     secret = os.environ.get("CRON_SECRET")
     if not secret or authorization != f"Bearer {secret}":
         raise DomainError("FORBIDDEN", 403, "Cron only")
-    return live.load_base()
+    return live.reload_day()
 
 
 @app.get("/api/coordinator/facilities/{fid}/conversations")

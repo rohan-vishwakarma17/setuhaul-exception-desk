@@ -106,3 +106,23 @@ Owners: **SetuHaul Ops** (head of operations), **Warehouse** (facility planner),
   `GET …/plan`. Phases = allow-listed docs, staff only.
 - **Test:** `tests/test_tower.py` (slot check uses the rules; a pass books through select with invariants intact; facility
   scoping; staff-only cases/integrity/docs; path traversal 404). Browser: local 5/5, hosted 6/6.
+
+## Addendum 2026-12-05: presentation cast on the hosted demo
+
+- **Decision:** the hosted demo adds 13 synthetic drivers (each with a vehicle) and 14 trips to the snapshot's fifteen,
+  so a presentation can show every situation the desk handles from a real phone sign-in: on time, late and at risk,
+  reefer, heavy, at the gate, unloading, third-party approval pending, critical priority, not yet departed, two trips
+  for one driver, booked for tomorrow and an uncertain delay (`app/demo_cast.py`). The trips are created through the
+  same services as everything else (create shipment, options → select, declared ETA, gate check-ins). Bookings therefore
+  obey the feasibility check, the claim constraint and the audit log, and Gurugram requests still wait for the warehouse.
+- **Daily rebuild:** with `SETUHAUL_DEMO_CAST=1` (hosted only; off locally and in tests) every reload (00:05 IST cron,
+  first request of a new day, the admin's *Reload base data*) deletes the cast's trips and the cast drivers' chats, reloads
+  the base data and builds the trips again around the new 09:36 story clock. The drivers and vehicles are created once and
+  kept. A session advisory lock serialises whole reloads, so two instances noticing the new day cannot build the cast
+  twice. `scripts/demo_extras.py --hosted` runs the same reload on demand and registers the drivers' test phone numbers.
+- **Data honesty:** the cast is labelled synthetic in the README. Its rows are provenance `RUNTIME` with order references
+  `ORD-DX-*`, and verified gross weights are estimated (tare by vehicle type plus load), as the snapshot's own committable
+  trips are marked `SYNTHETIC`. None of it is presented as academy data.
+- **Test:** `tests/test_live.py::test_presentation_cast_is_rebuilt_for_today_on_each_reload`: 14 trips on today's date
+  with confirmed, in-progress and warehouse-pending bookings; a visitor's chat is reset; a second reload replaces rather
+  than duplicates; a reload that finds today loaded does nothing; invariants hold throughout.

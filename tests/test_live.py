@@ -188,3 +188,37 @@ def test_public_demo_drivers_are_reset_by_the_nightly_reload(live_base, db):
     assert q(db, "SELECT status FROM ops.appointments WHERE appointment_id = 'APT1006'")[0]["status"] == "CONFIRMED"   # seed state back
     assert q(db, "SELECT 1 FROM ops.drivers WHERE driver_id = %s", kept)
     assert_invariants(db)
+
+
+def test_presentation_cast_is_rebuilt_for_today_on_each_reload(server, db, monkeypatch):
+    """Hosted (SETUHAUL_DEMO_CAST=1): the daily reload also rebuilds the 13-driver presentation cast and its 14 trips around
+    the new story clock, through the normal booking services. A visitor's chat as a cast driver is reset like a seed
+    driver's; a second reload replaces the trips instead of duplicating them; a reload that finds today loaded does nothing."""
+    from app import demo_cast
+    monkeypatch.setenv("SETUHAUL_DEMO_CAST", "1")
+    try:
+        r = live.reload_day()
+        assert r["story_clock_now"] == "09:36" and r["demo_cast"]["trips"] == 14 and r["demo_cast"]["drivers"] == 13
+        assert r["demo_cast"]["booked"] >= 6
+        trips = q(db, """SELECT s.shipment_id, s.driver_id, s.original_eta_ts, s.provenance, a.status FROM ops.shipments s
+                         LEFT JOIN ops.appointments a ON a.shipment_id = s.shipment_id AND a.is_current WHERE s.order_reference LIKE 'ORD-DX-%%'""")
+        assert len(trips) == 14 and {t["provenance"] for t in trips} == {"RUNTIME"}
+        assert min(t["original_eta_ts"] for t in trips).astimezone(IST).date() == datetime.now(IST).date()
+        assert {"CONFIRMED", "IN_PROGRESS"} <= {t["status"] for t in trips}
+        assert q(db, "SELECT count(*) n FROM ops.holds WHERE state = 'AWAITING_WAREHOUSE' AND shipment_id IN (SELECT shipment_id FROM ops.shipments WHERE order_reference LIKE 'ORD-DX-%%')")[0]["n"] == 1
+        assert_invariants(db)
+
+        did = q(db, "SELECT driver_id FROM ops.drivers WHERE phone = %s", demo_cast.PHONES[8])[0]["driver_id"]
+        drv = client(f"driver:{did}")
+        assert len(drv.get("/api/driver/trips").json()["trips"]) == 1
+        cid = drv.post("/api/chat/conversations", json={}).json()["conversation_id"]
+
+        r2 = live.reload_day()
+        assert r2["demo_cast"]["cleared_trips"] == 14 and r2["demo_cast"]["trips"] == 14
+        assert q(db, "SELECT count(*) n FROM ops.shipments WHERE order_reference LIKE 'ORD-DX-%%'")[0]["n"] == 14
+        assert q(db, "SELECT count(*) n FROM ops.drivers WHERE phone = ANY(%s)", demo_cast.PHONES)[0]["n"] == 13
+        assert not q(db, "SELECT 1 FROM ops.conversations WHERE conversation_id = %s", cid)
+        assert live.reload_day(only_if_stale=True) == {}
+        assert_invariants(db)
+    finally:
+        fixture.build("morning")

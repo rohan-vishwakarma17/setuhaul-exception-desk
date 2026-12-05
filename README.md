@@ -41,9 +41,14 @@ type a number below, tap *Send code* and enter the code. These are test numbers:
 | Deepak Saini | 90000 10010 | 285129 | reefer with a single compatible dock |
 | Kailash Gurjar | 90000 10013 | 881724 | an uncertain delay |
 | Rajesh Kumar | 90000 10001 | 248577 | only asking about options |
+| Harpreet Kaur | 90000 10019 | 519250 | booked, now 2.5 h late: move the booking |
+| Sunita Devi | 90000 10024 | 512888 | Gurugram request waiting for warehouse approval |
+| Javed Ansari | 90000 10026 | 410077 | critical-priority load with no booking yet |
 
 <details>
-<summary>All fifteen demo drivers</summary>
+<summary>All 28 demo drivers</summary>
+
+The snapshot's fifteen drivers:
 
 | Driver | Phone | Code |
 |---|---|---|
@@ -63,7 +68,26 @@ type a number below, tap *Send code* and enter the code. These are test numbers:
 | Pradeep Jat | 90000 10014 | 111041 |
 | Mohammed Salim | 90000 10015 | 367149 |
 
-The codes are valid until 27 February 2027 (`python scripts/supabase_phone_setup.py` renews them).
+Thirteen more drivers (presentation cast, `app/demo_cast.py`) with trips covering the remaining situations. These
+trips are synthetic, are not part of the academy snapshot, and are rebuilt with the rest of the demo every night:
+
+| Driver | Phone | Code | Situation after the reload |
+|---|---|---|---|
+| Suresh Bairwa | 90000 10018 | 175985 | On time, confirmed window |
+| Harpreet Kaur | 90000 10019 | 519250 | Booked, now 2.5 h late: booking at risk |
+| Faizan Qureshi | 90000 10020 | 696797 | Reefer load, booked on the refrigerated dock |
+| Bhupendra Rathore | 90000 10021 | 725121 | 28 t heavy load, no booking yet (only the heavy dock fits) |
+| Lokesh Meghwal | 90000 10022 | 504455 | At the gate early, booked for later |
+| Anil Kumawat | 90000 10023 | 603628 | In the dock, unloading |
+| Sunita Devi | 90000 10024 | 512888 | Gurugram (third-party): request sent for warehouse approval |
+| Rakesh Tanwar | 90000 10025 | 946951 | Gurugram, no booking yet |
+| Javed Ansari | 90000 10026 | 410077 | CRITICAL priority, no booking yet |
+| Dinesh Godara | 90000 10027 | 644697 | Not departed yet; evening arrival, no booking |
+| Prakash Verma | 90000 10028 | 638061 | Two trips (Jaipur today, booked; Gurugram tomorrow, open): which one? |
+| Naveen Shekhawat | 90000 10029 | 564589 | Booked for tomorrow morning |
+| Om Prakash Saini | 90000 10030 | 880017 | Unsure delay (low-confidence range), no booking |
+
+The codes are valid until 5 March 2027 (`python scripts/supabase_phone_setup.py` renews them).
 </details>
 
 Then write something like *"tyre puncture near Shahpura, around 90 minutes late, anything after 1 pm?"* in English,
@@ -82,9 +106,10 @@ that would change data is disabled and refused by the server.
    versus priority-and-ageing on the open requests.
 
 The demo is shared: previous visitors may have changed a trip or handed its chat to a coordinator. Try another driver
-if a conversation is already handed off. Activity on the seeded demo trips resets nightly at 00:05 IST; separately
-created runtime records are retained when the base data is rebuilt.
+if a conversation is already handed off. Activity on the seeded demo trips and the presentation cast's trips resets
+nightly at 00:05 IST; separately created runtime records are retained when the base data is rebuilt.
 The clock is anchored so the snapshot's 09:36 is the moment of that rebuild, and its later events arrive at their time.
+To restart the story at 09:36 just before a presentation, run `python scripts/demo_extras.py --hosted`.
 
 ## Product walkthrough
 
@@ -136,7 +161,7 @@ engine, scheduling, jobs and time, access control, failure handling and how the 
 | Failure drills (database down, model timeout, usage cap, worker killed) | **4 / 4** pass | real processes |
 | Browser journeys with real logins | local 5 / 5, hosted 6 / 6 | Chromium |
 | Brief scenarios replayed | **14 / 14** | THR011 … SHP1019 |
-| Automated tests | **120** pass, also in CI from a clean checkout | real 4-worker server and PostgreSQL |
+| Automated tests | **121** pass, also in CI from a clean checkout | real 4-worker server and PostgreSQL |
 
 Not measured yet: gate-in to dock-in waiting after rescheduling, coordinator time saved (no manual baseline), outcomes
 with real drivers. Details and denominators: [evaluation](docs/10_evaluation.md); the brief's rubric mapped to evidence:
@@ -172,7 +197,7 @@ repository).
 
 ```bash
 make dev        # install, local PostgreSQL, import, build the UI, serve http://127.0.0.1:8000 (local sign-in)
-make test       # 120 integration tests on a real 4-worker server + PostgreSQL
+make test       # 121 integration tests on a real 4-worker server + PostgreSQL
 make race       # the ten-client contention proof
 make m4         # scenarios, evaluation, failure drills, browser smoke tests
 make deploy     # Supabase + Vercel (see docs/07)

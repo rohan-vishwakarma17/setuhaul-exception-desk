@@ -13,7 +13,7 @@ git clone https://github.com/rohan-vishwakarma17/setuhaul-exception-desk.git
 cd setuhaul-exception-desk
 cp /path/to/official/inputs/* inputs/          # the six files from the FDE Academy challenge pack
 make setup                                     # venv + pinned deps + Chromium for browser tests + local Postgres
-make test                                      # → 120 passed (4-worker API + Postgres, no model needed)
+make test                                      # → 121 passed (4-worker API + Postgres, no model needed)
 make race                                      # → 13 passed; integrity report regenerated
 make scenarios                                 # → 14/14 scenarios passed
 ```
@@ -45,6 +45,9 @@ Python dependency set was checked in a separate Python 3.12 environment against 
 | Documentation browser checks | Seven diagrams render; invalid syntax falls back; mobile width, rapid navigation and error recovery pass | [browser output](../evidence/portfolio/documentation-browser.txt) |
 | Dependency advisories | No findings for the checked Python pins or frontend lockfile at the recorded scan time | [advisory results](../evidence/portfolio/dependency-audit.json) |
 | Hosted reviewer pages | Six pages plus mobile architecture checked | [reviewer results](../evidence/portfolio/hosted-reviewer.json) |
+
+On 5 Dec 2026 the presentation-cast test (`tests/test_live.py`) brought the suite to **121 passing tests**
+locally ([test output](../evidence/test_results.txt)); the table above records the portfolio-review run.
 
 CI builds the UI and runs the documentation browser checks without private inputs. When the academy input secret is
 available, it also rebuilds the database and runs the full test suite, race checks and scenario suite. Current runs:

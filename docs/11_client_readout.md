@@ -32,7 +32,8 @@ emergencies) with a due time; they confirm no-shows and can take over any chat. 
 automatic.
 
 **Limits and open risks.**
-- Demo data: the academy snapshot, moved to today; no real drivers or measured coordinator time saved yet.
+- Demo data: the academy snapshot, moved to today, plus 13 synthetic presentation drivers rebuilt daily on the hosted
+  demo; no real drivers or measured coordinator time saved yet.
 - Phone login uses Supabase *test numbers*; real phones need an SMS provider (paid).
 - Free-tier model: replies take ~20–60 s and depend on free-tier availability; the honest fallback keeps the booking
   path working.

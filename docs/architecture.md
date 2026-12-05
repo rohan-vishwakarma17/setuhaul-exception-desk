@@ -77,6 +77,7 @@ app/
   cases.py         case triggers, take-over, messages, resolution, no-show flags, driver nudges
   worker.py        durable jobs: facility batches, outbox delivery, escalation routing
   live.py          live clock, daily base reload, seed feed
+  demo_cast.py     hosted presentation cast: 13 extra drivers, 14 trips rebuilt on each reload
   admin.py         coordinator data entry: drivers, vehicles, shipments, check-ins, docks, hours, outages
   tower.py         workbench read models: slot grid, slot check, case history, live integrity, docs
   fixture.py       builds scenario states from the snapshot (morning, evening, race10, ...)
@@ -315,7 +316,9 @@ codes; it never reads chat text and never books.
 the base data is rebuilt at its 09:36 state and anchored so that moment is now, and the snapshot's later events
 (gate-ins, ETAs, outages) are fed in at their time. Anything coordinators add (drivers, vehicles, shipments, docks,
 hours, outages, and the bookings and chats on those shipments) is kept across reloads. Activity on the seed trucks,
-including everything the public demo logins do, is reset every night.
+including everything the public demo logins do, is reset every night. On the hosted demo the same reload also rebuilds
+a synthetic presentation cast (13 drivers, 14 trips covering the remaining situations) through the normal booking
+services, so its trips always sit on today's date ([decision register, 2026-12-05](03_decision_register.md)).
 
 ## 10. Identity and access
 
